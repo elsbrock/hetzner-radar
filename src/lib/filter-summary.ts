@@ -1,66 +1,106 @@
 import { DISK_UNIT_GB, defaultFilter, type ServerFilter } from '@server-radar/core';
 import { LOCATION_NAMES, formatSize } from './format';
 
-/**
- * A filter as a few short phrases, for alert lists and the like:
- * ["AMD", "≥ 64 GB RAM", "NVMe 2–4 drives", "Helsinki"]. Only what differs
- * from the default filter is mentioned.
- */
-export function describeFilter(f: ServerFilter): string[] {
-	const out: string[] = [];
-	const d = defaultFilter;
+/** One way a filter differs from the default, and how to undo just that. */
+export interface FilterPart {
+	label: string;
+	/** Puts the fields behind this part back to the default, in place. */
+	clear: (f: ServerFilter) => void;
+}
 
-	if (f.showStandard && !f.showAuction) out.push('Standard servers');
-	else if (f.showStandard && f.showAuction) out.push('Auction + standard');
+type Field = keyof ServerFilter;
+
+/** Puts the named fields back to the default filter's values. */
+const reset =
+	(...keys: Field[]) =>
+	(f: ServerFilter) => {
+		for (const key of keys) Object.assign(f, { [key]: structuredClone(defaultFilter[key]) });
+	};
+
+const DRIVES: { label: string; count: Field; size: Field; mode: Field }[] = [
+	{ label: 'NVMe', count: 'ssdNvmeCount', size: 'ssdNvmeInternalSize', mode: 'ssdNvmeSizeMode' },
+	{
+		label: 'SATA SSD',
+		count: 'ssdSataCount',
+		size: 'ssdSataInternalSize',
+		mode: 'ssdSataSizeMode'
+	},
+	{ label: 'HDD', count: 'hddCount', size: 'hddInternalSize', mode: 'hddSizeMode' }
+];
+
+/**
+ * What one drive type is narrowed to, without its name: "2 drives, ≥ 1 TB
+ * each", "none"; null when it is not narrowed.
+ */
+export function describeDrives(f: ServerFilter, type: 'nvme' | 'sata' | 'hdd'): string | null {
+	const drive = DRIVES[['nvme', 'sata', 'hdd'].indexOf(type)];
+	return driveText(f, drive);
+}
+
+function driveText(f: ServerFilter, drive: (typeof DRIVES)[number]): string | null {
+	const d = defaultFilter;
+	const count = range(f[drive.count] as [number, number], d[drive.count] as [number, number], (v) =>
+		String(v)
+	);
+	const size = range(f[drive.size] as [number, number], d[drive.size] as [number, number], (v) =>
+		formatSize(v * DISK_UNIT_GB)
+	);
+	const sizeChanged = size || f[drive.mode] !== d[drive.mode];
+	if (count === '0' && !sizeChanged) return 'none';
+	const parts = [count && `${count} ${/^[≥≤ ]*1$/.test(count) ? 'drive' : 'drives'}`];
+	if (size) parts.push(`${size}${f[drive.mode] === 'total' ? ' total' : ' each'}`);
+	return parts.filter(Boolean).join(', ') || null;
+}
+
+/**
+ * A filter as short, separately removable parts: ["AMD", "≥ 64 GB RAM",
+ * "NVMe 2–4 drives", "Helsinki"]. Only what differs from the default filter
+ * is a part.
+ */
+export function filterParts(f: ServerFilter): FilterPart[] {
+	const out: FilterPart[] = [];
+	const d = defaultFilter;
+	const add = (label: string | null | false, clear: FilterPart['clear']) => {
+		if (label) out.push({ label, clear });
+	};
+
+	const type = reset('showAuction', 'showStandard');
+	if (f.showStandard && !f.showAuction) add('Standard servers', type);
+	else if (f.showStandard && f.showAuction) add('Auction + standard', type);
+	else if (!f.showStandard && !f.showAuction) add('No server type', type);
 
 	// CPU
-	if (f.selectedCpuModels.length > 0) out.push(list(f.selectedCpuModels.map(shortCpu), 2));
-	else if (f.cpuAMD !== f.cpuIntel) out.push(f.cpuAMD ? 'AMD' : 'Intel');
-	if (f.cpuCount > 1) out.push(`${f.cpuCount}+ CPUs`);
-	push(
-		out,
-		range(f.cpuCores, d.cpuCores, (v) => String(v)),
-		'cores'
-	);
-	push(
-		out,
-		range(f.cpuThreads, d.cpuThreads, (v) => String(v)),
-		'threads'
-	);
+	const cpu = reset('selectedCpuModels', 'cpuAMD', 'cpuIntel');
+	if (f.selectedCpuModels.length > 0) add(list(f.selectedCpuModels.map(shortCpu), 2), cpu);
+	else if (f.cpuAMD !== f.cpuIntel) add(f.cpuAMD ? 'AMD' : 'Intel', cpu);
+	if (f.cpuCount > 1) add(`${f.cpuCount}+ CPUs`, reset('cpuCount'));
+	add(unit(range(f.cpuCores, d.cpuCores, String), 'cores'), reset('cpuCores'));
+	add(unit(range(f.cpuThreads, d.cpuThreads, String), 'threads'), reset('cpuThreads'));
 
 	// Memory
-	push(out, range(f.ramInternalSize, d.ramInternalSize, ram), 'RAM');
-	if (f.extrasECC !== null) out.push(f.extrasECC ? 'ECC' : 'no ECC');
+	add(unit(range(f.ramInternalSize, d.ramInternalSize, ram), 'RAM'), reset('ramInternalSize'));
+	if (f.extrasECC !== null) add(f.extrasECC ? 'ECC' : 'no ECC', reset('extrasECC'));
 
 	// Storage
-	const drives: [string, keyof ServerFilter, keyof ServerFilter, keyof ServerFilter][] = [
-		['NVMe', 'ssdNvmeCount', 'ssdNvmeInternalSize', 'ssdNvmeSizeMode'],
-		['SATA SSD', 'ssdSataCount', 'ssdSataInternalSize', 'ssdSataSizeMode'],
-		['HDD', 'hddCount', 'hddInternalSize', 'hddSizeMode']
-	];
-	const diskParts: string[] = [];
-	for (const [label, countKey, sizeKey, modeKey] of drives) {
-		const count = range(f[countKey] as [number, number], d[countKey] as [number, number], (v) =>
-			String(v)
-		);
-		const size = range(f[sizeKey] as [number, number], d[sizeKey] as [number, number], (v) =>
-			formatSize(v * DISK_UNIT_GB)
-		);
-		const sizeChanged = size || f[modeKey] !== d[modeKey];
-		if (count === '0' && !sizeChanged) {
-			diskParts.push(`no ${label}`);
-			continue;
-		}
-		const parts = [count && `${count} ${/^[≥≤ ]*1$/.test(count) ? 'drive' : 'drives'}`];
-		if (size) parts.push(`${size}${f[modeKey] === 'total' ? ' total' : ' each'}`);
-		const text = parts.filter(Boolean).join(', ');
-		if (text) diskParts.push(`${label} ${text}`);
-	}
-	if (diskParts.length > 1 && f.diskMode === 'or') out.push(diskParts.join(' or '));
-	else out.push(...diskParts);
+	const drives = DRIVES.flatMap((drive) => {
+		const text = driveText(f, drive);
+		if (!text) return [];
+		return [
+			{
+				label: text === 'none' ? `no ${drive.label}` : `${drive.label} ${text}`,
+				clear: reset(drive.count, drive.size, drive.mode)
+			}
+		];
+	});
+	if (drives.length > 1 && f.diskMode === 'or') {
+		add(drives.map((p) => p.label).join(' or '), (target) => {
+			for (const p of drives) p.clear(target);
+			reset('diskMode')(target);
+		});
+	} else out.push(...drives);
 
 	// Extras
-	const extras: [keyof ServerFilter, string][] = [
+	const extras: [Field, string][] = [
 		['extrasGPU', 'GPU'],
 		['extrasINIC', 'Intel NIC'],
 		['extrasHWR', 'hardware RAID'],
@@ -68,27 +108,41 @@ export function describeFilter(f: ServerFilter): string[] {
 	];
 	for (const [key, label] of extras) {
 		const value = f[key];
-		if (value === true) out.push(label);
-		else if (value === false) out.push(`no ${label}`);
+		if (value === true) add(label, reset(key));
+		else if (value === false) add(`no ${label}`, reset(key));
 	}
 
 	// Location
+	const location = reset('selectedDatacenters', 'locationGermany', 'locationFinland');
 	if (f.selectedDatacenters.length > 0) {
-		out.push(
+		add(
 			list(
 				f.selectedDatacenters.map((dc) => LOCATION_NAMES[dc.toUpperCase()] ?? dc),
 				3
-			)
+			),
+			location
 		);
 	} else if (f.locationGermany !== f.locationFinland) {
-		out.push(f.locationGermany ? 'Germany' : 'Finland');
+		add(f.locationGermany ? 'Germany' : 'Finland', location);
+	} else if (!f.locationGermany && !f.locationFinland) {
+		add('No location', location);
 	}
 
-	return out.length > 0 ? out : ['Any server'];
+	return out;
 }
 
-function push(out: string[], text: string | null, unit: string) {
-	if (text) out.push(`${text} ${unit}`);
+/**
+ * A filter as a few short phrases, for alert lists and the like:
+ * ["AMD", "≥ 64 GB RAM", "NVMe 2–4 drives", "Helsinki"]. Only what differs
+ * from the default filter is mentioned.
+ */
+export function describeFilter(f: ServerFilter): string[] {
+	const parts = filterParts(f).map((p) => p.label);
+	return parts.length > 0 ? parts : ['Any server'];
+}
+
+function unit(text: string | null, name: string): string | null {
+	return text && `${text} ${name}`;
 }
 
 function ram(exp: number): string {

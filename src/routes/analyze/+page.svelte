@@ -16,6 +16,8 @@
 	import Readout from '$lib/ui/Readout.svelte';
 	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import FilterPanel from '$lib/components/filter/FilterPanel.svelte';
+	import ActiveFilters, { type Chip } from '$lib/components/filter/ActiveFilters.svelte';
+	import { filterParts } from '$lib/filter-summary';
 	import ListingTable from '$lib/components/listings/ListingTable.svelte';
 	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
 	import PriceHistory from '$lib/components/listings/PriceHistory.svelte';
@@ -119,12 +121,41 @@
 	}
 
 	const limit = $derived(maxPrice.trim() === '' ? null : Number(maxPrice));
+	const underLimit = (l: Listing, max: number | null) =>
+		max === null || !Number.isFinite(max) || display(monthlyPrice(l, prefs.view)) <= max;
 	const matching = $derived(
-		data.listings.filter(
-			(l) =>
-				matchesFilter(filter, l) &&
-				(limit === null || !Number.isFinite(limit) || display(monthlyPrice(l, prefs.view)) <= limit)
-		)
+		data.listings.filter((l) => matchesFilter(filter, l) && underLimit(l, limit))
+	);
+
+	/** Each part of the search, with how many more servers its removal would show. */
+	const chips: Chip[] = $derived.by(() => {
+		const base = $state.snapshot(filter) as ServerFilter;
+		const count = (f: ServerFilter, max: number | null) =>
+			data.listings.filter((l) => matchesFilter(f, l) && underLimit(l, max)).length;
+		const out: Chip[] = filterParts(base).map((part) => {
+			const without = structuredClone(base);
+			part.clear(without);
+			return {
+				label: part.label,
+				gain: count(without, limit) - matching.length,
+				clear: () => part.clear(filter)
+			};
+		});
+		if (limit !== null && Number.isFinite(limit)) {
+			out.push({
+				label: `≤ ${prefs.currency === 'USD' ? '$' : '€'}${limit} a month`,
+				gain: count(base, null) - matching.length,
+				clear: () => (maxPrice = '')
+			});
+		}
+		return out;
+	});
+	/** The parts whose removal would bring servers back, most first. */
+	const ways = $derived(
+		chips
+			.filter((c) => c.gain > 0)
+			.toSorted((a, b) => b.gain - a.gain)
+			.slice(0, 3)
 	);
 	const sorted = $derived(sortListings(matching, sort, prefs.view));
 	const groups: ListingGroup[] = $derived(
@@ -297,6 +328,10 @@
 					</div>
 				</div>
 
+				{#if chips.length}
+					<div class="mt-3"><ActiveFilters {chips} onclearall={reset} /></div>
+				{/if}
+
 				<p class="mt-3 mb-2 text-label text-ink-3" aria-live="polite">
 					{matching.length.toLocaleString('en-US')}
 					{matching.length === 1 ? 'server' : 'servers'}{grouped
@@ -306,10 +341,23 @@
 
 				{#if matching.length === 0}
 					<EmptyState title="No servers match this filter" icon={SearchX}>
-						Widen a range or pick more locations or CPUs. You can also create an alert, and we’ll
-						tell you once a matching server shows up.
+						{#if ways.length}
+							Drop one part of it to see servers again. Or create an alert, and we’ll tell you once
+							a matching server shows up.
+						{:else}
+							Widen a range or pick more locations or CPUs. You can also create an alert, and we’ll
+							tell you once a matching server shows up.
+						{/if}
 						{#snippet actions()}
-							<Button onclick={reset}><RotateCcw class="size-4" /> Reset filter</Button>
+							{#each ways as way (way.label)}
+								<Button onclick={way.clear}>
+									Without “{way.label}”: {way.gain}
+									{way.gain === 1 ? 'server' : 'servers'}
+								</Button>
+							{/each}
+							<Button variant="ghost" onclick={reset}
+								><RotateCcw class="size-4" /> Reset filter</Button
+							>
 						{/snippet}
 					</EmptyState>
 				{:else}
