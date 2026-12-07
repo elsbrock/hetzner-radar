@@ -5,30 +5,122 @@
 
 import { DAY_FILE_VERSION, daysBefore, dayFileKey, HISTORY_EXTEND_MAX_DAYS, utcDay, type DayFile, type Listing } from '@server-radar/core';
 import type { Env } from '../env';
+import type { HetznerAuctionFeedServer } from '../auctions/feed';
 import { normalizeAuction, normalizeStandard } from '../auctions/normalize';
 import { extendAllHistory, rebuildHistory } from '../auctions/publish';
-import { AUCTION_FIXTURES, AUCTION_TICK_MS, driftedPrice, hash, STANDARD_FIXTURES, withPrice } from './fixtures';
+import { AUCTION_FIXTURES, AUCTION_TICK_MS, driftedPrice, hash, roundCents, STANDARD_FIXTURES, withPrice } from './fixtures';
 
 const DAY_MS = 86_400_000;
 
 /** Enough for every history range to show locally. */
 export const MAX_SEED_DAYS = 730;
 
+/** Fixture auctions may have been listed up to this many days before the seeded range. */
+const OLDER_THAN_RANGE_DAYS = 120;
+/**
+ * The auction count is this multiple of the fixture count, swinging by
+ * POPULATION_SWING over POPULATION_PERIOD_DAYS. Every fixture is listed on the
+ * last day, so the extra servers are what leave.
+ */
+const POPULATION_SCALE = 1.3;
+const POPULATION_SWING = 0.05;
+const POPULATION_PERIOD_DAYS = 240;
+/** Lifetimes of synthesised servers, in days. */
+const MIN_LIFE_DAYS = 3;
+const MAX_LIFE_DAYS = 60;
+/** Market prices are this much higher per year before the last seeded day. */
+const MARKET_DRIFT_PER_YEAR = 0.04;
+/** Synthesised servers are fixture servers with their id moved by this step per copy. */
+const CLONE_ID_STEP = 100_000_000;
+
+/** One auction server's stay in the seeded range. `start` and `end` are inclusive day offsets from the first day. */
+interface Life {
+	raw: HetznerAuctionFeedServer;
+	start: number;
+	end: number;
+}
+
+/**
+ * The auction price on `day` for a server listed until `end`. The price drops
+ * by a fixed step every few days, counting back from `end`, and the market
+ * drifts underneath. The last day of a fixture's life is its fixture price.
+ */
+function priceOn(raw: HetznerAuctionFeedServer, day: number, end: number, last: number): number {
+	const base = raw.Prices.monthly.EUR;
+	const every = 4 + (hash(raw.Id, 4) % 10);
+	const phase = hash(raw.Id, 5) % every;
+	const step = base * (0.005 + (hash(raw.Id, 6) % 4) * 0.005);
+	const stepsLeft = Math.floor((end - day + phase) / every);
+	const market = 1 + (MARKET_DRIFT_PER_YEAR * (last - day)) / 365;
+	return roundCents((base + stepsLeft * step) * market);
+}
+
+/**
+ * Which servers are listed in the range. Every fixture is listed through the
+ * last day. Departed servers are clones of fixtures, spawned whenever the
+ * count falls short of the target and dropped when it runs over.
+ */
+function seedLives(days: number): Life[] {
+	const last = days - 1;
+	const fixtures: Life[] = AUCTION_FIXTURES.map((raw) => ({
+		raw,
+		start: -OLDER_THAN_RANGE_DAYS + (hash(raw.Id, 3) % (days + OLDER_THAN_RANGE_DAYS)),
+		end: last,
+	}));
+	const lives: Life[] = [...fixtures];
+
+	const active: Life[] = [];
+	const copies = new Map<number, number>();
+	let spawned = 0;
+	for (let day = 0; day <= last; day++) {
+		const listedFixtures = fixtures.filter((l) => l.start <= day).length;
+		const wave = Math.sin((2 * Math.PI * day) / POPULATION_PERIOD_DAYS);
+		const target = Math.round(AUCTION_FIXTURES.length * POPULATION_SCALE * (1 + POPULATION_SWING * wave));
+		const needed = Math.max(0, target - listedFixtures);
+
+		for (let i = active.length - 1; i >= 0; i--) {
+			if (active[i].end < day) active.splice(i, 1);
+		}
+		while (active.length > needed) active.shift()!.end = day - 1;
+		while (active.length < needed) {
+			const base = AUCTION_FIXTURES[hash(spawned, 7) % AUCTION_FIXTURES.length];
+			const copy = (copies.get(base.Id) ?? 0) + 1;
+			copies.set(base.Id, copy);
+			const life = MIN_LIFE_DAYS + (hash(spawned, 8) % (MAX_LIFE_DAYS - MIN_LIFE_DAYS + 1));
+			const clone: Life = {
+				raw: { ...base, Id: base.Id + CLONE_ID_STEP * copy },
+				start: day,
+				end: Math.min(day + life - 1, last),
+			};
+			spawned++;
+			active.push(clone);
+			lives.push(clone);
+		}
+	}
+	return lives;
+}
+
 /**
  * The day files for the `days` days before `today`, oldest first. Each day
- * keeps a deterministic subset of auctions, each at the price it had that day.
+ * lists the servers whose stay covers it, each at the price it had that day.
  */
 export function buildSeedDays(days: number, today: string): DayFile[] {
+	// Fixtures end the range at the price the live feed gives them at the end of
+	// yesterday, so the first import today carries on from the seeded history.
+	const lastTick = Math.floor((Date.parse(`${today}T00:00:00Z`) - 5 * 60_000) / AUCTION_TICK_MS);
+	const lives = seedLives(days).map((l) =>
+		l.raw.Id < CLONE_ID_STEP ? { ...l, raw: withPrice(l.raw, driftedPrice(l.raw.Prices.monthly.EUR, l.raw.Id, lastTick)) } : l,
+	);
 	const files: DayFile[] = [];
 	for (let back = days; back >= 1; back--) {
 		const day = daysBefore(today, back);
 		const startMs = Date.parse(`${day}T00:00:00Z`);
 		const endAt = new Date(startMs + DAY_MS - 5 * 60_000);
-		const tick = Math.floor((startMs + DAY_MS / 2) / AUCTION_TICK_MS);
+		const index = days - back;
 
-		const auctions: Listing[] = AUCTION_FIXTURES.filter((s) => hash(s.Id, back) % 10 !== 0).map((s) =>
-			normalizeAuction(withPrice(s, driftedPrice(s.Prices.monthly.EUR, s.Id, tick)), endAt),
-		);
+		const auctions: Listing[] = lives
+			.filter((l) => l.start <= index && index <= l.end)
+			.map((l) => normalizeAuction(withPrice(l.raw, priceOn(l.raw, index, l.end, days - 1)), endAt));
 		const standard = STANDARD_FIXTURES.flatMap((p) => normalizeStandard(p, endAt));
 
 		files.push({

@@ -28,12 +28,18 @@ export function roundCents(value: number): number {
 	return Math.round(value * 100) / 100;
 }
 
+/** Ticks in one round of a listing's price walk: three days. */
+const DRIFT_CYCLE_TICKS = 3 * 24 * 12;
+
 /**
- * The price a listing has at `tick`. Every 12 ticks some listings drop by 1 to
- * 3 EUR, and they never fall below 80% of their base price.
+ * The price a listing has at `tick`. Every 12 ticks it drops by 1 to 3 EUR,
+ * never below 80% of its base price, and each listing starts again from its
+ * base on its own three-day round, as if listed anew. Counted from the epoch
+ * alone, every price would long since sit on its floor.
  */
 export function driftedPrice(base: number, id: number, tick: number): number {
-	const steps = Math.floor((tick + (hash(id) % 12)) / 12);
+	const round = (tick + (hash(id, 2) % DRIFT_CYCLE_TICKS)) % DRIFT_CYCLE_TICKS;
+	const steps = Math.floor((round + (hash(id) % 12)) / 12);
 	const drop = 1 + (hash(id, 1) % 3);
 	const floor = roundCents(base * 0.8);
 	return Math.max(floor, roundCents(base - steps * drop));

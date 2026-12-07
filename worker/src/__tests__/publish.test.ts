@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	daysBefore,
+	type DayFile,
 	decodeHistory,
 	dayFileKey,
 	HISTORY_ALL_KEY,
@@ -14,7 +15,7 @@ import {
 import { extendAllHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from '../auctions/publish';
 import { allHistoryDue, historyRebuildDue } from '../auctions/run-import';
 import { buildSeedDays } from '../dev/seed';
-import { AUCTION_TICK_MS, auctionFeedAt } from '../dev/fixtures';
+import { AUCTION_FIXTURES, AUCTION_TICK_MS, auctionFeedAt, driftedPrice, withPrice } from '../dev/fixtures';
 
 /** In-memory KV: values are stored as JSON text, like the real namespace. */
 function fakeKv(): KVNamespace {
@@ -264,6 +265,57 @@ describe('buildSeedDays', () => {
 		const series = priceOf(id);
 		expect(series.length).toBeGreaterThan(1);
 		expect(Math.min(...series)).toBeLessThanOrEqual(series[0]);
+	});
+
+	describe('auction history over a year', () => {
+		const files = buildSeedDays(400, '2026-12-07');
+		const auctionsOn = (file: DayFile) => file.listings.filter((l) => l.server_type === 'auction');
+
+		it('lists every fixture on the last day at the price the live feed gives it then', () => {
+			const last = new Map(auctionsOn(files[files.length - 1]).map((l) => [l.id, l.price]));
+			const tick = Math.floor((Date.parse('2026-12-07T00:00:00Z') - 5 * 60_000) / AUCTION_TICK_MS);
+			const live = (raw: (typeof AUCTION_FIXTURES)[number]) =>
+				withPrice(raw, driftedPrice(raw.Prices.monthly.EUR, raw.Id, tick)).Prices.monthly.EUR;
+			for (const raw of AUCTION_FIXTURES) {
+				expect(last.get(raw.Id)).toBeCloseTo(live(raw), 2);
+			}
+		});
+
+		it('has departures on most days', () => {
+			let withDeparture = 0;
+			for (let i = 1; i < files.length; i++) {
+				const today = new Set(auctionsOn(files[i]).map((l) => l.id));
+				if (auctionsOn(files[i - 1]).some((l) => !today.has(l.id))) withDeparture++;
+			}
+			expect(withDeparture / (files.length - 1)).toBeGreaterThan(0.8);
+		});
+
+		it('keeps the daily auction count within 15 % of its average', () => {
+			const counts = files.map((f) => auctionsOn(f).length);
+			const average = counts.reduce((a, b) => a + b, 0) / counts.length;
+			for (const count of counts) {
+				expect(count).toBeGreaterThanOrEqual(0.85 * average);
+				expect(count).toBeLessThanOrEqual(1.15 * average);
+			}
+		});
+
+		it('never raises the price of a listing during its life', () => {
+			const series = new Map<number, number[]>();
+			for (const file of files) {
+				for (const l of auctionsOn(file)) series.set(l.id, [...(series.get(l.id) ?? []), l.price]);
+			}
+			for (const prices of series.values()) {
+				for (let i = 1; i < prices.length; i++) expect(prices[i]).toBeLessThanOrEqual(prices[i - 1]);
+			}
+		});
+
+		it('builds the maximum range in a few seconds', () => {
+			const started = Date.now();
+			buildSeedDays(730, '2026-12-07');
+			const elapsed = Date.now() - started;
+			console.info(`buildSeedDays(730) took ${elapsed} ms`);
+			expect(elapsed).toBeLessThan(10_000);
+		});
 	});
 });
 
