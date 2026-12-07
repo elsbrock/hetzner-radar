@@ -36,8 +36,10 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 
 ## Data
 
-- **KV `DATA`**: `snapshot:v2` (every listing now offered), `history:90d`, and `history:all` with
-  its small `history:all:meta` (all derived from the day files, rebuildable).
+- **KV `DATA`**: `snapshot:v2` (every listing now offered), `history:90d`, and the long history:
+  one `history:month:YYYY-MM` per calendar month with the small `history:months` record (all
+  derived from the day files, rebuildable). `history:all` with `history:all:meta` is no longer
+  written; the app reads it until it reads the months.
 - **R2 `ARCHIVE`** (bucket `server-radar`): `history/days/YYYY-MM-DD.json`, one per UTC day,
   lowest price per listing. The archive; never deleted by the engine.
 - **D1 `DB`**: user data only (users, alerts, alert history, cloud alerts). No listings.
@@ -51,12 +53,13 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
    (optional; on failure the previous snapshot's standard listings are kept for the tick).
 2. Normalise, publish the snapshot, fold today's day file.
 3. Rebuild the history from the last 90 day files at most hourly, and on the first import of
-   each UTC day. With each rebuild, and on every import while it is behind, extend the all-time
-   history by up to 30 day files from where it left off (`extendAllHistory`). A day file older
-   than its first day (a backfill) makes it start over; a day file it cannot read stops it until
-   fixed. It does not see a rewritten day file behind where it left off: delete `history:all` and
-   it rebuilds from the archive, starting with the next history rebuild. Failures are logged and
-   do not fail the import.
+   each UTC day. With each rebuild, and on every import while it is behind, build one month of
+   the long history (`extendMonthlyHistory`): the oldest month missing or built before it ended,
+   else the current month on a rebuild. Day files are read one at a time, so an import never
+   holds more than a month. A day file older than the first (a backfill) makes it start over; a
+   day file it cannot read stops it until fixed. A final month does not see a rewritten day file:
+   delete `history:months` and every month rebuilds, starting with the next history rebuild.
+   Failures are logged and do not fail the import.
 4. Match price alerts with `packages/core` (`matchesFilter`, `meetsTarget`). Each alert is
    notified, then recorded and deleted in one D1 batch. `ALERTS_MODE=dry-run` only logs.
 

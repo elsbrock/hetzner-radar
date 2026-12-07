@@ -34,11 +34,14 @@ minute (`AUCTION_IMPORT_INTERVAL_MS`) `AuctionImportDO`:
    (`history/days/YYYY-MM-DD.json`, lowest price per listing that UTC day),
 5. hourly and on the first import of each UTC day, rebuilds the **90-day
    history** from the day files and writes it to KV (`history:90d`),
-6. with that rebuild, and on every import while it is behind, extends the
-   **all-time history** (`history:all`, same format, with a small
-   `history:all:meta`) by up to 30 day files from where it left off. It
-   never reads the whole archive again; a day file older than its first day
-   (a backfill) makes it start over,
+6. with that rebuild, and on every import while it is behind, builds the
+   **long history** one calendar month at a time: each month is its own KV
+   value (`history:month:YYYY-MM`, same format), and the small
+   `history:months` records which months are built and what they cover. A
+   month built after it ended is final; the current month is built again
+   with each rebuild. No step holds more than a month, reading its day files
+   one at a time, so the history can grow without limit. A day file older
+   than the first one (a backfill) makes it start over,
 7. matches price alerts (below).
 
 `CloudAvailabilityDO` polls the Hetzner Cloud API every 60 seconds, writes
@@ -221,6 +224,10 @@ The archive starts with a one-off backfill from v1, run at cutover with
   For the same reason v1's history is exported from D1 once, not queried.
 - **Rebuilding the all-time history from every day file.** Hundreds of R2
   reads and over 100 MB of JSON per rebuild, growing every day.
+- **One all-time history value** (`history:all`, extended 30 days at a time).
+  With v1's history from May 2025 it encodes to 28.6 MiB, over KV's 25 MiB
+  per value, and decodes to about 241 MiB of heap, where a Worker has 128
+  MB. A month is at most a few MB stored and about 23 MB to build.
 - **A UI component library** (Flowbite, bits-ui). We need about twenty
   primitives. Native elements cover the hard accessibility parts, and an
   in-house set does not force migrations on us.
