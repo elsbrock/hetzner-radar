@@ -26,7 +26,9 @@ listing-days over 90 days. Nothing here needs an analytical database.
 minute (`AUCTION_IMPORT_INTERVAL_MS`) `AuctionImportDO`:
 
 1. fetches the auction feed and the fixed-price ("standard") catalogue,
-2. normalises both into `Listing` records (`packages/core`),
+2. normalises both into `Listing` records (`packages/core`), keeping
+   Hetzner's next scheduled price reduction as `next_reduce_at` (null for a
+   fixed price; the landing page counts down to it),
 3. writes the **snapshot** to KV (`snapshot:v2`),
 4. folds the listings into today's **day file** in R2
    (`history/days/YYYY-MM-DD.json`, lowest price per listing that UTC day),
@@ -69,14 +71,18 @@ format), `Listing`, the snapshot and history formats, constants, pricing and
 the CPU spec table. It exports one predicate:
 
 ```ts
-matchesFilter(filter: ServerFilter, listing: Listing): boolean
+matchesFilter(filter: ServerFilter, listing: Listing, options?: MatchOptions): boolean
 ```
 
-The browser, the alert engine and MCP alerts all call it. There is no SQL
-matcher. One exception: MCP's `search_auctions` takes its own query (the
-`ServerFilter` features plus a CPU substring) and filters the snapshot with
-its own predicate in `src/lib/server/mcp/search.ts`. Alerts created through
-MCP are stored as `ServerFilter` and matched by `matchesFilter`.
+(`options` only lets the filter panel count what each CPU or datacenter
+option would match without that option filtering itself out.)
+
+The browser, the alert engine, MCP search and MCP alerts all call it. There is
+no SQL matcher. MCP's `search_auctions` builds a `ServerFilter` from its query
+and adds only what a `ServerFilter` cannot say (a CPU substring, a minimum
+benchmark score, drive counts, a net price range) in
+`src/lib/server/mcp/search.ts`. Alerts created through MCP are stored as
+`ServerFilter` and matched the same way.
 Its semantics are the v1 DuckDB matcher's (the reference implementation), and
 it was proven equal to both v1 SQL matchers over the conformance cross-product
 before they were deleted.
