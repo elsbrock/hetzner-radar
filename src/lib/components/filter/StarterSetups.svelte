@@ -14,6 +14,8 @@
 		$props();
 	const uid = $props.id();
 
+	const servers = (n: number) => (n === 1 ? '1 server' : `${n} servers`);
+
 	const setups = $derived(
 		SETUPS.flatMap((setup) => {
 			const filter = setup.filter();
@@ -38,12 +40,17 @@
 						type="button"
 						class="rounded-md border border-line-strong px-3 py-2 text-left whitespace-nowrap hover:border-ink-3 hover:bg-surface lg:flex lg:size-full lg:flex-col lg:whitespace-normal"
 						onclick={() => onpick(setup.filter())}
+						aria-label="{setup.label}: {setup.detail}. {servers(setup.count)} from {prefs.price(
+							setup.from,
+							true
+						)}"
 					>
 						<span class="block text-sm font-medium text-ink">{setup.label}</span>
 						<span class="block text-label text-balance text-ink-3">
 							{setup.detail}<span class="lg:hidden">&nbsp;·</span>
 							<span class="lg:block"
-								><span class="figure text-ink-2">{setup.count}</span> from
+								><span class="figure text-ink-2">{setup.count}</span>
+								{setup.count === 1 ? 'server' : 'servers'} from
 								<span class="figure text-ink-2">{prefs.price(setup.from, true)}</span></span
 							>
 						</span>

@@ -67,6 +67,7 @@
 	/** What each machine usually costs, by configKey; fetched once, empty until then or on failure. */
 	let contexts: Record<string, PriceContext> = $state({});
 
+	// The comparison is an extra: if it cannot load, rows simply go without it.
 	onMount(() => {
 		fetch('/api/price-context')
 			.then((r) => (r.ok ? r.json() : null))
