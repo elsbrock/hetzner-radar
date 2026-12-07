@@ -2,11 +2,7 @@
 	import { onMount } from 'svelte';
 	import { monthlyPrice } from '@server-radar/core';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import Bell from '@lucide/svelte/icons/bell';
 	import Bot from '@lucide/svelte/icons/bot';
-	import Cloud from '@lucide/svelte/icons/cloud';
-	import History from '@lucide/svelte/icons/history';
-	import Mail from '@lucide/svelte/icons/mail';
 	import Seo from '$lib/components/shell/Seo.svelte';
 	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
 	import Logo from '$lib/components/shell/Logo.svelte';
@@ -84,27 +80,30 @@
 
 	const features = [
 		{
-			icon: History,
 			title: 'Auction and standard servers',
+			cadence: 'Every minute',
 			body: 'Every server in Hetzner’s auction and standard range in one search, filtered by CPU, memory, drives and location, with the price history behind each one so you can tell a real deal from a normal day.',
 			href: '/analyze',
 			cta: 'Search servers'
 		},
 		{
-			icon: Cloud,
 			title: 'Cloud availability',
-			body: 'Which Hetzner Cloud server types can be ordered where, checked every minute, with the history of when capacity came and went.',
+			cadence: 'Every minute',
+			body: 'Which Hetzner Cloud server types can be ordered where, with the history of when capacity came and went.',
 			href: '/cloud-status',
 			cta: 'See cloud availability'
 		},
 		{
-			icon: Bell,
 			title: 'Alerts',
-			body: 'Name a price for a search, or pick cloud types and locations. We tell you by email, Discord or webhook the moment it happens.',
+			cadence: 'Email · Discord · webhook',
+			body: 'Name a price for a search, or pick cloud types and locations. You hear the moment it happens.',
 			href: '/alerts',
 			cta: 'Set up an alert'
 		}
 	];
+
+	/** Sections of the page: a rule across, then the heading. */
+	const section = 'mx-auto max-w-7xl px-4 pt-16 sm:px-6';
 </script>
 
 <Seo
@@ -115,13 +114,18 @@
 />
 
 <section class="relative isolate overflow-hidden border-b border-line">
-	<div class="page-band absolute inset-0 -z-10" aria-hidden="true"></div>
 	<div
-		class="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-16"
+		class="radar-grid absolute inset-0 -z-10 [mask-image:linear-gradient(to_left,black,transparent_75%)]"
+		aria-hidden="true"
+	></div>
+	<div
+		class="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-10 pb-12 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-14"
 	>
 		<div>
-			<p class="eyebrow">Hetzner server auction · Live</p>
-			<h1 class="mt-4 text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.03em] sm:text-5xl">
+			<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
+			<h1
+				class="mt-5 text-[2.5rem] leading-[1.04] font-semibold tracking-[-0.03em] sm:text-[3.25rem]"
+			>
 				Track Hetzner server prices and availability over time
 			</h1>
 			<p class="mt-5 max-w-xl text-lg text-ink-2">
@@ -137,19 +141,12 @@
 					<GitHubMark class="size-4" /> Open source
 				</Button>
 			</div>
-			<div class="mt-6">
-				<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
-			</div>
 		</div>
 
 		<div>
 			{#if data.contacts.length}
 				<Scope contacts={data.contacts} bind:active />
-				<p
-					class="mt-2 text-center font-mono text-[0.6875rem] tracking-[0.12em] text-ink-3 uppercase"
-				>
-					Closer to the centre is cheaper
-				</p>
+				<p class="eyebrow mt-2 text-center">Closer to the centre is cheaper</p>
 			{:else}
 				<div class="mx-auto w-full max-w-[22rem] opacity-80">
 					<Logo class="size-full" />
@@ -159,8 +156,10 @@
 	</div>
 </section>
 
-<section aria-label="Right now" class="border-b border-line bg-surface">
-	<div class="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-6 px-4 py-7 sm:px-6 md:grid-cols-4">
+<section aria-label="Right now" class="border-b border-line">
+	<div
+		class="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-6 px-4 py-6 sm:px-6 md:grid-cols-4 md:gap-x-0 md:divide-x md:divide-line md:*:px-6 md:*:first:pl-0"
+	>
 		<Stat
 			label="In the auction"
 			value={fmt(data.auctions)}
@@ -170,7 +169,7 @@
 			label="Cheapest now"
 			value={cheapest === null ? '—' : prefs.price(cheapest)}
 			tone="accent"
-			note="per month"
+			note="per month, {prefs.vatLabel}"
 		/>
 		<Stat
 			label="CPU models"
@@ -188,79 +187,83 @@
 </section>
 
 {#if data.contacts.length}
-	<section class="mx-auto max-w-6xl px-4 pt-14 sm:px-6" aria-labelledby="contacts">
-		<p class="eyebrow">On the scope</p>
-		<div class="mt-2 flex flex-wrap items-end justify-between gap-3">
+	<section class={section} aria-labelledby="contacts">
+		<div class="flex flex-wrap items-baseline justify-between gap-3">
 			<h2 id="contacts" class="text-title">Cheapest by CPU right now</h2>
 			<a class="link text-sm" href="/analyze?sort=price">All servers by price</a>
 		</div>
-		<ul
-			class="mt-5 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2"
-		>
-			{#each data.contacts.slice(0, 8) as l (l.id)}
-				<li>
-					<a
-						href="/analyze?filter={encodeFilter(filterForListing(l))}"
-						class="flex h-full items-center gap-4 bg-bg px-4 py-3 transition-colors hover:bg-surface data-active:bg-accent-soft"
-						data-active={active === l.id || undefined}
-						onpointerenter={() => (active = l.id)}
-						onpointerleave={() => (active = null)}
-					>
-						<span class="signal-dot shrink-0" data-state="live" aria-hidden="true"></span>
-						<span class="min-w-0 flex-1">
-							<span class="block truncate font-medium text-ink">{l.cpu}</span>
-							<span class="block truncate text-label text-ink-2">
-								{l.ram_size} GB · {storageLines(l).join(' · ') || 'no drives'}
-							</span>
-							<span class="block text-label text-ink-3">{datacenterName(l.datacenter)}</span>
-						</span>
-						<span class="figure shrink-0 font-medium"
-							>{prefs.price(monthlyPrice(l, prefs.view))}</span
+		<div class="mt-5 border-t border-line-strong">
+			<div
+				class="eyebrow hidden grid-cols-[minmax(0,2fr)_5rem_minmax(0,2fr)_minmax(0,1.4fr)_7rem] gap-4 border-b border-line py-2 md:grid"
+				aria-hidden="true"
+			>
+				<span>CPU</span><span>Memory</span><span>Storage</span><span>Location</span>
+				<span class="text-right">Per month</span>
+			</div>
+			<ul>
+				{#each data.contacts.slice(0, 8) as l (l.id)}
+					<li>
+						<a
+							href="/analyze?filter={encodeFilter(filterForListing(l))}"
+							class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 border-b border-line py-3 transition-colors hover:bg-surface data-active:bg-accent-soft md:grid-cols-[minmax(0,2fr)_5rem_minmax(0,2fr)_minmax(0,1.4fr)_7rem] md:py-2.5"
+							data-active={active === l.id || undefined}
+							onpointerenter={() => (active = l.id)}
+							onpointerleave={() => (active = null)}
 						>
-					</a>
-				</li>
-			{/each}
-		</ul>
+							<span class="truncate font-medium text-ink">{l.cpu}</span>
+							<span class="figure text-sm text-ink-2 max-md:hidden">{l.ram_size} GB</span>
+							<span class="truncate text-sm text-ink-2 max-md:col-start-1 max-md:row-start-2">
+								<span class="md:hidden">{l.ram_size} GB · </span>{storageLines(l).join(' · ') ||
+									'no drives'}
+							</span>
+							<span class="truncate text-sm text-ink-3 max-md:hidden"
+								>{datacenterName(l.datacenter)}</span
+							>
+							<span
+								class="figure text-right font-medium text-ink max-md:col-start-2 max-md:row-start-1"
+								>{prefs.price(monthlyPrice(l, prefs.view))}</span
+							>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</div>
 	</section>
 {/if}
 
-<section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6" aria-labelledby="tracks">
-	<p class="eyebrow">Coverage</p>
-	<h2 id="tracks" class="mt-2 text-title">What Server Radar watches</h2>
-	<div class="mt-6 grid gap-4 md:grid-cols-3">
+<section class={section} aria-labelledby="tracks">
+	<h2 id="tracks" class="text-title">What Server Radar watches</h2>
+	<dl class="mt-5 border-t border-line-strong">
 		{#each features as f (f.title)}
-			<a
-				href={f.href}
-				class="signal-edge group relative flex flex-col overflow-hidden rounded-lg border border-line bg-bg p-5"
+			<div
+				class="grid gap-x-8 gap-y-2 border-b border-line py-5 md:grid-cols-[16rem_minmax(0,1fr)_auto] md:items-baseline"
 			>
-				<div
-					class="radar-grid pointer-events-none absolute inset-0 opacity-70 [mask-image:radial-gradient(90%_70%_at_100%_0%,black,transparent)]"
-					aria-hidden="true"
-				></div>
-				<span
-					class="relative flex size-9 items-center justify-center rounded-md bg-accent-soft text-accent"
-				>
-					<f.icon class="size-[1.125rem]" />
-				</span>
-				<h3 class="relative mt-4 font-semibold text-ink">{f.title}</h3>
-				<p class="relative mt-1.5 flex-1 text-sm text-ink-2">{f.body}</p>
-				<span class="relative mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent">
-					{f.cta}
-					<ArrowRight class="size-3.5 transition-transform group-hover:translate-x-0.5" />
-				</span>
-			</a>
+				<dt>
+					<span class="block font-semibold text-ink">{f.title}</span>
+					<span class="eyebrow mt-1 block">{f.cadence}</span>
+				</dt>
+				<dd class="max-w-[62ch] text-ink-2">{f.body}</dd>
+				<dd>
+					<a
+						class="group inline-flex items-center gap-1 text-sm font-medium text-accent"
+						href={f.href}
+					>
+						{f.cta}
+						<ArrowRight class="size-3.5 transition-transform group-hover:translate-x-0.5" />
+					</a>
+				</dd>
+			</div>
 		{/each}
-	</div>
+	</dl>
 </section>
 
-<section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6" aria-labelledby="agents">
+<section id="mcp" class="{section} scroll-mt-16" aria-labelledby="agents">
+	<h2 id="agents" class="text-title">Ask your assistant</h2>
 	<div
-		class="grid gap-6 rounded-lg border border-line bg-surface p-6 md:grid-cols-[1fr_1.1fr] md:items-center md:p-8"
+		class="mt-5 grid gap-6 border-t border-line-strong pt-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-12"
 	>
 		<div>
-			<p class="eyebrow">For agents</p>
-			<h2 id="agents" class="mt-2 text-title">Ask your assistant</h2>
-			<p class="mt-2 text-ink-2">
+			<p class="max-w-[56ch] text-ink-2">
 				Server Radar speaks MCP. Connect Claude or any other MCP client and ask “is there a cheap
 				64&nbsp;GB EPYC in Falkenstein right now?”. Searching needs no account; managing alerts
 				signs you in.
@@ -270,53 +273,40 @@
 			</a>
 		</div>
 		<div class="min-w-0">
-			<p class="mb-1.5 font-mono text-[0.6875rem] tracking-[0.12em] text-ink-3 uppercase">
-				Server URL
-			</p>
+			<p class="eyebrow mb-1.5">Server URL</p>
 			<pre
-				class="overflow-x-auto rounded-md border border-line bg-bg px-4 py-3 font-mono text-sm text-ink"><code
+				class="overflow-x-auto rounded-md border border-line bg-surface px-4 py-3 font-mono text-sm text-ink"><code
 					>{MCP_URL}</code
 				></pre>
 		</div>
 	</div>
 </section>
 
-<section class="mx-auto max-w-3xl px-4 pt-16 sm:px-6" aria-labelledby="faq">
-	<p class="eyebrow">Questions</p>
-	<h2 id="faq" class="mt-2 text-title">Frequently asked</h2>
-	<div class="mt-5 divide-y divide-line border-y border-line">
+<section class={section} aria-labelledby="faq">
+	<h2 id="faq" class="text-title">Questions</h2>
+	<dl class="mt-5 grid border-t border-line-strong md:grid-cols-2 md:gap-x-12">
 		{#each faq as item (item.q)}
-			<details class="group py-1">
-				<summary
-					class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium text-ink [&::-webkit-details-marker]:hidden"
-				>
-					{item.q}
-					<span class="text-ink-3 transition-transform group-open:rotate-45" aria-hidden="true"
-						>+</span
-					>
-				</summary>
-				<p class="pb-4 text-ink-2">{item.a}</p>
-			</details>
+			<div class="border-b border-line py-5">
+				<dt class="font-semibold text-ink">{item.q}</dt>
+				<dd class="mt-1.5 text-ink-2">{item.a}</dd>
+			</div>
 		{/each}
-	</div>
+	</dl>
 </section>
 
-<section class="mx-auto max-w-6xl px-4 pt-16 pb-20 sm:px-6">
+<section class="{section} pb-16" aria-labelledby="open">
 	<div
-		class="relative isolate flex flex-col items-start gap-5 overflow-hidden rounded-lg border border-line p-6 sm:flex-row sm:items-center md:p-8"
+		class="flex flex-col items-start gap-5 border-t border-line-strong pt-6 sm:flex-row sm:items-center"
 	>
-		<div class="page-band absolute inset-0 -z-10" aria-hidden="true"></div>
-		<Logo class="size-12 shrink-0" />
+		<Logo class="size-10 shrink-0" />
 		<div class="flex-1">
-			<h2 class="text-title">Built in the open</h2>
-			<p class="mt-1 text-ink-2">
-				An independent, open-source project. Questions, ideas or a bug? Say hello.
-			</p>
+			<h2 id="open" class="font-semibold text-ink">Built in the open</h2>
+			<p class="text-ink-2">An independent, open-source project. Questions, ideas or a bug?</p>
 		</div>
 		<div class="flex flex-wrap gap-2">
 			<Button href={GITHUB_URL}><GitHubMark class="size-4" /> GitHub</Button>
 			<Button href={DISCORD_URL}>Discord</Button>
-			<Button href="/contact"><Mail class="size-4" /> Contact</Button>
+			<Button href="/contact">Contact</Button>
 		</div>
 	</div>
 </section>
