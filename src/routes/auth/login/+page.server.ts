@@ -1,10 +1,18 @@
 import { getAuth } from '$lib/server/auth';
 import { rateLimit } from '$lib/session';
 import { fail, redirect } from '@sveltejs/kit';
-import validator from 'validator';
 import type { Actions, PageServerLoad } from './$types';
 
 const DEFAULT_DESTINATION = '/analyze';
+
+/**
+ * A plausible address: one @, no spaces, a dot in the domain. Only a quick
+ * check for a helpful message; Better Auth validates the address again, and
+ * the code mailed to it proves it.
+ */
+function isEmail(value: string): boolean {
+	return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
 const OAUTH_AUTHORIZE_PATH = '/api/auth/mcp/authorize';
 
 /**
@@ -133,7 +141,7 @@ export const actions: Actions = {
 
 			email = email.toLowerCase();
 
-			if (!validator.isEmail(email)) {
+			if (!isEmail(email)) {
 				return fail(400, {
 					error: 'Invalid email format.'
 				});
@@ -184,7 +192,7 @@ export const actions: Actions = {
 
 			email = email.toLowerCase();
 
-			if (!validator.isEmail(email)) {
+			if (!isEmail(email)) {
 				return fail(400, {
 					error: 'Invalid email format.'
 				});
