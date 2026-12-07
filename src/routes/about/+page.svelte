@@ -4,7 +4,6 @@
 	import Seo from '$lib/components/shell/Seo.svelte';
 	import Button from '$lib/ui/Button.svelte';
 	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import Panel from '$lib/ui/Panel.svelte';
 	import { GITHUB_URL, DISCORD_URL } from '$lib/components/shell/nav';
 	import GitHubMark from '$lib/components/icons/GitHubMark.svelte';
 
@@ -92,31 +91,27 @@
 			<!-- Spare-time project -->
 			<section>
 				<h2>A spare-time project, and that's the point</h2>
-				<Panel class="border-l-4 border-l-accent">
-					<p>
-						There is no company behind Server Radar. I build and run it in my spare time — evenings,
-						weekends, and the occasional lunch break. It's free to use, the code is
-						<a href={GITHUB_URL} rel="noopener">open source</a>, and it's not affiliated with
-						Hetzner.
-					</p>
-					<p>
-						That cuts both ways. There's no SLA and no support team — fixes happen when I'm at the
-						keyboard. But it also means there's nothing to sell you: no upsells and no plans to
-						monetize your data. The best ways to support the project are a star on GitHub, a bug
-						report, a pull request, or simply telling the next person who's hunting for a server
-						deal.
-					</p>
-				</Panel>
+				<p>
+					There is no company behind Server Radar. I build and run it in my spare time — evenings,
+					weekends, and the occasional lunch break. It's free to use, the code is
+					<a href={GITHUB_URL} rel="noopener">open source</a>, and it's not affiliated with Hetzner.
+				</p>
+				<p>
+					That cuts both ways. There's no SLA and no support team — fixes happen when I'm at the
+					keyboard. But it also means there's nothing to sell you: no upsells and no plans to
+					monetize your data. The best ways to support the project are a star on GitHub, a bug
+					report, a pull request, or simply telling the next person who's hunting for a server deal.
+				</p>
 			</section>
 
 			<!-- Author -->
 			<section>
 				<h2>Who's behind it</h2>
-				<div class="flex flex-col items-center gap-6 md:flex-row md:items-start md:gap-8">
+				<div class="flex flex-col items-start gap-5 sm:flex-row sm:gap-8">
 					<img
 						src="/images/operator.webp"
 						alt="Simon"
-						class="size-40 shrink-0 rounded-full border border-line"
+						class="size-24 shrink-0 rounded-full border border-line sm:mt-1.5 sm:size-28"
 					/>
 					<div>
 						<p>
@@ -135,7 +130,7 @@
 		</div>
 
 		<!-- Links -->
-		<section class="mt-12 flex flex-wrap justify-center gap-3">
+		<section class="mt-10 flex flex-wrap gap-3" aria-label="Elsewhere">
 			<Button href={GITHUB_URL}><GitHubMark class="size-4" /> GitHub</Button>
 			<Button href={DISCORD_URL}>
 				<MessageCircle class="size-4" aria-hidden="true" />
