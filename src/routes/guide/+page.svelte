@@ -88,7 +88,7 @@
 			class="mb-8 rounded-lg border border-line bg-surface p-4 lg:hidden"
 			aria-label="On this page"
 		>
-			<p class="mb-2 text-label font-medium tracking-widest text-ink uppercase">On this page</p>
+			<p class="eyebrow mb-2">On this page</p>
 			<ul class="space-y-1">
 				{#each sections as section (section.id)}
 					<li>
@@ -102,7 +102,7 @@
 			<!-- Desktop: sticky side navigation -->
 			<aside class="hidden lg:block">
 				<nav class="sticky top-24" aria-label="On this page">
-					<p class="mb-3 text-label font-medium tracking-widest text-ink uppercase">On this page</p>
+					<p class="eyebrow mb-3">On this page</p>
 					<ul class="space-y-2 border-l border-line">
 						{#each sections as section (section.id)}
 							<li>

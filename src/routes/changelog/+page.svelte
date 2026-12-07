@@ -96,11 +96,7 @@
 	<div class="max-w-3xl pt-8">
 		<!-- 2026 -->
 		<section class="mb-12">
-			<h2
-				class="mb-6 border-b border-line pb-2 text-label font-medium tracking-widest text-ink-3 uppercase"
-			>
-				2026
-			</h2>
+			<h2 class="eyebrow mb-6 border-b border-line pb-2">2026</h2>
 			<div class="space-y-8">
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 7</time>
@@ -274,11 +270,7 @@
 
 		<!-- 2025 -->
 		<section class="mb-12">
-			<h2
-				class="mb-6 border-b border-line pb-2 text-label font-medium tracking-widest text-ink-3 uppercase"
-			>
-				2025
-			</h2>
+			<h2 class="eyebrow mb-6 border-b border-line pb-2">2025</h2>
 			<div class="space-y-8">
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Nov 6</time>
@@ -348,11 +340,7 @@
 
 		<!-- 2024 -->
 		<section>
-			<h2
-				class="mb-6 border-b border-line pb-2 text-label font-medium tracking-widest text-ink-3 uppercase"
-			>
-				2024
-			</h2>
+			<h2 class="eyebrow mb-6 border-b border-line pb-2">2024</h2>
 			<div class="space-y-8">
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Aug</time>
