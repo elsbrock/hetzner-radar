@@ -20,6 +20,8 @@
 	import Dialog from '$lib/ui/Dialog.svelte';
 	import EmptyState from '$lib/ui/EmptyState.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
+	import { formatDate } from '$lib/format';
+	import { validateDiscordWebhookUrl, validateWebhookUrl } from '$lib/api/backend/user';
 
 	let { data } = $props();
 
@@ -35,6 +37,10 @@
 	/** clientId currently being revoked, so only that row's button disables. */
 	let revoking: string | null = $state(null);
 	let isTestingWebhook = $state(false);
+
+	// Test needs an address it can send to; Save also takes an empty one, to remove it.
+	const discordValid = $derived(validateDiscordWebhookUrl(discordWebhookUrl.trim()));
+	const webhookValid = $derived(validateWebhookUrl(webhookUrl.trim()));
 
 	// Shared toast handling for the settings form actions
 	function showActionToast(result: ActionResult) {
@@ -152,7 +158,7 @@
 							type="submit"
 							size="sm"
 							formaction="?/testDiscordWebhook"
-							disabled={!discordWebhookUrl || isTestingDiscord}
+							disabled={!discordValid || isTestingDiscord}
 							loading={isTestingDiscord}
 						>
 							Test
@@ -216,7 +222,7 @@
 							type="submit"
 							size="sm"
 							formaction="?/testWebhook"
-							disabled={!webhookUrl || isTestingWebhook}
+							disabled={!webhookValid || isTestingWebhook}
 							loading={isTestingWebhook}
 						>
 							Test
@@ -260,7 +266,11 @@
 								<div class="min-w-0">
 									<p class="truncate font-medium text-ink">{app.name}</p>
 									<p class="text-label text-ink-3">
-										Connected {new Date(app.authorizedAt).toLocaleDateString()}
+										Connected {formatDate(new Date(app.authorizedAt), {
+											day: 'numeric',
+											month: 'short',
+											year: 'numeric'
+										})}
 										{#if !app.active}· access expired{/if}
 										{#if app.scopes.length}· {app.scopes.join(', ')}{/if}
 									</p>

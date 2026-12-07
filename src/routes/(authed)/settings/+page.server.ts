@@ -180,14 +180,26 @@ export const actions: Actions = {
 		if (!db) {
 			error(500, { message: 'Database connection error.' });
 		}
-		const user = await getUser(db, event.locals.user.id.toString());
-		if (!user?.discord_webhook_url) {
+		// As for testWebhook: test the URL in the field, falling back to the stored one.
+		const submittedUrl = (await event.request.formData())
+			.get('discord_webhook_url')
+			?.toString()
+			.trim();
+		const discordUrl =
+			submittedUrl || (await getUser(db, event.locals.user.id.toString()))?.discord_webhook_url;
+		if (!discordUrl) {
 			return {
 				success: false,
 				error: 'No Discord webhook URL configured. Please add one first.'
 			};
 		}
-		return sendTest(event.platform?.env, 'discord', user.discord_webhook_url);
+		if (!validateDiscordWebhookUrl(discordUrl)) {
+			return {
+				success: false,
+				error: 'Invalid Discord webhook URL. Please provide a valid Discord webhook URL.'
+			};
+		}
+		return sendTest(event.platform?.env, 'discord', discordUrl);
 	},
 
 	testWebhook: async (event) => {
