@@ -222,6 +222,7 @@
 	.console {
 		color-scheme: dark;
 		color: var(--ink);
+		border-bottom: 1px solid var(--line);
 		background:
 			radial-gradient(60rem 30rem at 75% 40%, rgb(249 115 22 / 0.07), transparent 70%),
 			linear-gradient(to right, var(--grid-line) 1px, transparent 1px) -1px -1px / 24px 24px,
@@ -405,4 +406,15 @@
 		transition-duration: 0.01ms !important;
 		scroll-behavior: auto !important;
 	}
+}
+
+/*
+ * A page that opens on a console (ConsoleHeader, the landing page) takes the
+ * header with it: dark and opaque. Unlayered, to win over the utilities; the
+ * colour is restated because the inherited one was resolved in the page's scheme.
+ */
+:root:has(#main > .console:first-child) .site-header {
+	color-scheme: dark;
+	color: var(--ink);
+	background-color: var(--bg);
 }

@@ -12,7 +12,8 @@
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Seo from '$lib/components/shell/Seo.svelte';
 	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
+	import Readout from '$lib/ui/Readout.svelte';
 	import FilterPanel from '$lib/components/filter/FilterPanel.svelte';
 	import ListingTable from '$lib/components/listings/ListingTable.svelte';
 	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
@@ -25,7 +26,6 @@
 	import Panel from '$lib/ui/Panel.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
 	import Select from '$lib/ui/Select.svelte';
-	import Stat from '$lib/ui/Stat.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { prefs } from '$lib/prefs.svelte';
@@ -197,14 +197,38 @@
 	</div>
 {/snippet}
 
-<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<PageHeader
-		title="Find your next Hetzner server"
-		lede="Every server in Hetzner’s auction and standard range, filtered your way, with the price history behind each search."
-	>
-		<LiveStatus at={data.generatedAt} state={data.state} count={data.listings.length} />
-	</PageHeader>
+{#snippet status()}
+	<LiveStatus at={data.generatedAt} state={data.state} count={data.listings.length} />
+	<span class="max-sm:hidden">Auction and standard servers</span>
+{/snippet}
 
+{#snippet figures()}
+	<Readout
+		label="Matching"
+		value={matching.length.toLocaleString('en-US')}
+		note="of {data.listings.length.toLocaleString('en-US')} listed"
+	/>
+	<Readout
+		label="Lowest"
+		value={prices.length ? prefs.price(prices[0], true) : '—'}
+		note="per month, {prefs.vatLabel}"
+		tone="signal"
+	/>
+	<Readout
+		label="Median"
+		value={median === null ? '—' : prefs.price(median, true)}
+		note="per month"
+	/>
+{/snippet}
+
+<ConsoleHeader
+	title="Find your next Hetzner server"
+	lede="Every server in Hetzner’s auction and standard range, filtered your way, with the price history behind each search."
+	{status}
+	readouts={data.listings.length ? figures : undefined}
+/>
+
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	{#if data.listings.length === 0}
 		<EmptyState title="Listings are unavailable right now" icon={CloudOff}>
 			We could not load the current listings. They refresh every minute, so please try again
@@ -218,23 +242,7 @@
 			</aside>
 
 			<div class="min-w-0">
-				<div
-					class="grid grid-cols-3 gap-3 md:gap-x-0 md:divide-x md:divide-line md:*:px-5 md:*:first:pl-0"
-				>
-					<Stat label="Matching" value={matching.length.toLocaleString('en-US')} />
-					<Stat
-						label="Lowest"
-						value={prices.length ? prefs.price(prices[0], true) : '—'}
-						note={prefs.vatLabel}
-						tone="accent"
-					/>
-					<Stat label="Median" value={median === null ? '—' : prefs.price(median, true)} />
-				</div>
-
-				<Panel
-					title={historyRanges.length > 1 ? 'Price history' : 'Price history, last 90 days'}
-					class="mt-4"
-				>
+				<Panel title={historyRanges.length > 1 ? 'Price history' : 'Price history, last 90 days'}>
 					{#snippet actions()}
 						{#if historyRanges.length > 1}
 							<Segmented

@@ -22,22 +22,13 @@
 		return page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 	}
 
-	/** On the landing page the header joins the dark console below it. */
-	const onConsole = $derived(page.url.pathname === '/');
-
 	// Close the mobile menu when navigating.
 	afterNavigate(() => {
 		menuOpen = false;
 	});
 </script>
 
-<!-- text-ink restates the colour under the console's scheme; inherited, it would keep the page's. -->
-<header
-	class="sticky top-0 z-30 border-b border-line text-ink {onConsole
-		? 'bg-bg'
-		: 'bg-bg/90 backdrop-blur'}"
-	style:color-scheme={onConsole ? 'dark' : null}
->
+<header class="site-header sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
 	<div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
 		<a
 			href="/"

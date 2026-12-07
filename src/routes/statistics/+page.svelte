@@ -2,9 +2,9 @@
 	import { slugifyCpu, type HistoryRange } from '@server-radar/core';
 	import { goto } from '$app/navigation';
 	import Seo from '$lib/components/shell/Seo.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
+	import Readout from '$lib/ui/Readout.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
-	import Stat from '$lib/ui/Stat.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import EmptyState from '$lib/ui/EmptyState.svelte';
 	import LineChart from '$lib/charts/LineChart.svelte';
@@ -91,29 +91,69 @@
 	{jsonLd}
 />
 
-<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<PageHeader
-		title={`The auction ${over}`}
-		lede="Daily figures from every auction server we’ve seen: how prices move, what a GB of memory or a TB of storage costs, and what’s on offer where. Net prices, before VAT and the IPv4 address."
-	>
-		{#snippet actions()}
-			{#if data.ranges.length > 1}
-				<Segmented
-					label="Period"
-					size="sm"
-					value={data.range}
-					options={data.ranges.map((r) => ({ value: r, label: HISTORY_RANGE_LABELS[r] }))}
-					onchange={showRange}
-				/>
-			{/if}
-		{/snippet}
-		{#if data.generatedAt}
-			<p class="text-label text-ink-3">
-				{stats?.days.length ?? 0} days · updated {relativeTime(data.generatedAt)}
-			</p>
-		{/if}
-	</PageHeader>
+{#snippet status()}
+	<span>Daily auction statistics</span>
+	{#if data.generatedAt}
+		<span>{stats?.days.length ?? 0} days · updated {relativeTime(data.generatedAt)}</span>
+	{/if}
+{/snippet}
 
+{#snippet actions()}
+	{#if data.ranges.length > 1}
+		<Segmented
+			label="Period"
+			size="sm"
+			value={data.range}
+			options={data.ranges.map((r) => ({ value: r, label: HISTORY_RANGE_LABELS[r] }))}
+			onchange={showRange}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet figures()}
+	{#if stats}
+		<Readout
+			label="Price index"
+			value={index === null ? '—' : index.toFixed(2)}
+			note="1.00 is a normal day"
+			tone="signal"
+			class="max-md:col-span-2"
+		/>
+		<Readout
+			label="30-day change"
+			value={trend === null ? '—' : `${trend > 0 ? '+' : ''}${trend.toFixed(1)}%`}
+			tone={trend !== null && trend < 0 ? 'good' : 'ink'}
+			note={trend === null ? 'not enough history' : trend < 0 ? 'cheaper' : 'pricier'}
+		/>
+		<Readout
+			label="Lowest price"
+			value={latest(stats.lowest) === null ? '—' : money(latest(stats.lowest)!)}
+			note="per month"
+		/>
+		<Readout
+			label="Cheapest GB of RAM"
+			value={latest(stats.perGbRam) === null ? '—' : money(latest(stats.perGbRam)!)}
+			note="per month"
+		/>
+		<Readout
+			label="Cheapest TB"
+			value={latest(stats.perTbHdd) === null ? '—' : money(latest(stats.perTbHdd)!)}
+			note={latest(stats.perTbNvme) === null
+				? 'HDD, per month'
+				: `HDD · NVMe ${money(latest(stats.perTbNvme)!)}`}
+		/>
+	{/if}
+{/snippet}
+
+<ConsoleHeader
+	title={`The auction ${over}`}
+	lede="Daily figures from every auction server we’ve seen: how prices move, what a GB of memory or a TB of storage costs, and what’s on offer where. Net prices, before VAT and the IPv4 address."
+	{status}
+	{actions}
+	readouts={stats?.days.length ? figures : undefined}
+/>
+
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	{#if data.reconstructedThrough}
 		<p class="mt-6 max-w-3xl text-label text-ink-3">
 			Up to {formatDay(data.reconstructedThrough)}, figures are rebuilt from recorded price changes
@@ -129,41 +169,7 @@
 			</EmptyState>
 		</div>
 	{:else}
-		<section
-			aria-label="Today"
-			class="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 *:first:col-span-2 md:grid-cols-5 md:gap-x-0 md:divide-x md:divide-line md:*:px-5 md:*:first:col-span-1 md:*:first:pl-0"
-		>
-			<Stat
-				label="Price index"
-				value={index === null ? '—' : index.toFixed(2)}
-				note="1.00 is a normal day"
-			/>
-			<Stat
-				label="30-day change"
-				value={trend === null ? '—' : `${trend > 0 ? '+' : ''}${trend.toFixed(1)}%`}
-				tone={trend !== null && trend < 0 ? 'good' : 'ink'}
-				note={trend === null ? 'not enough history' : trend < 0 ? 'cheaper' : 'pricier'}
-			/>
-			<Stat
-				label="Lowest price"
-				value={latest(stats.lowest) === null ? '—' : money(latest(stats.lowest)!)}
-				note="per month"
-			/>
-			<Stat
-				label="Cheapest GB of RAM"
-				value={latest(stats.perGbRam) === null ? '—' : money(latest(stats.perGbRam)!)}
-				note="per month"
-			/>
-			<Stat
-				label="Cheapest TB"
-				value={latest(stats.perTbHdd) === null ? '—' : money(latest(stats.perTbHdd)!)}
-				note={latest(stats.perTbNvme) === null
-					? 'HDD, per month'
-					: `HDD · NVMe ${money(latest(stats.perTbNvme)!)}`}
-			/>
-		</section>
-
-		<h2 class="mt-12 text-title">Prices</h2>
+		<h2 class="mt-10 text-title">Prices</h2>
 		<div class="mt-4 grid gap-4 lg:grid-cols-2">
 			<Panel title="Price index">
 				<p class="mb-3 text-label text-ink-2">

@@ -12,8 +12,8 @@
 	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
 	import CloudAlertDialog from '$lib/components/alerts/CloudAlertDialog.svelte';
 	import Heatmap from '$lib/charts/Heatmap.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import Stat from '$lib/ui/Stat.svelte';
+	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
+	import Readout from '$lib/ui/Readout.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
 	import Input from '$lib/ui/Input.svelte';
@@ -349,43 +349,49 @@
 	{jsonLd}
 />
 
-<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<PageHeader
-		title="Cloud availability"
-		lede="Hetzner's reported stock for every Cloud server type in every location, checked once a minute. Pick a type, a location or a cell for its history."
-	>
-		{#if status}
-			<LiveStatus at={status.lastUpdated} state={statusState(status.lastUpdated)} />
-		{/if}
-	</PageHeader>
+{#snippet liveStatus()}
+	{#if status}
+		<LiveStatus at={status.lastUpdated} state={statusState(status.lastUpdated)} />
+		<span class="max-sm:hidden">Hetzner Cloud stock</span>
+	{/if}
+{/snippet}
 
+{#snippet figures()}
+	{#if status && summary}
+		<Readout
+			label="In stock now"
+			value={summary.inStock}
+			note="of {summary.pairs} type × location pairs"
+			tone="signal"
+		/>
+		<Readout
+			label="Types in stock"
+			value={summary.typesInStock}
+			note="of {summary.types}, somewhere"
+		/>
+		<Readout
+			label="Sold out everywhere"
+			value={summary.soldOut}
+			note={summary.soldOut === 1 ? 'server type' : 'server types'}
+			tone={summary.soldOut > 0 ? 'warn' : 'ink'}
+		/>
+		<Readout label="Locations" value={status.locations.length} note="checked every minute" />
+	{/if}
+{/snippet}
+
+<ConsoleHeader
+	title="Cloud availability"
+	lede="Hetzner's reported stock for every Cloud server type in every location, checked once a minute. Pick a type, a location or a cell for its history."
+	status={liveStatus}
+	readouts={status && summary ? figures : undefined}
+/>
+
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	{#if !status || !summary}
 		<EmptyState title="Cloud availability is unavailable right now." class="mt-8">
 			The status service did not answer. This page retries every minute.
 		</EmptyState>
 	{:else}
-		<div
-			class="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-0 md:divide-x md:divide-line md:*:px-5 md:*:first:pl-0"
-		>
-			<Stat
-				label="In stock now"
-				value="{summary.inStock} of {summary.pairs}"
-				note="type × location pairs"
-			/>
-			<Stat
-				label="Types in stock"
-				value="{summary.typesInStock} of {summary.types}"
-				note="somewhere"
-			/>
-			<Stat
-				label="Sold out everywhere"
-				value={summary.soldOut}
-				note={summary.soldOut === 1 ? 'server type' : 'server types'}
-				tone={summary.soldOut > 0 ? 'warn' : 'ink'}
-			/>
-			<Stat label="Locations" value={status.locations.length} note="checked every minute" />
-		</div>
-
 		{#if data.insights.length}
 			<ul
 				class="mt-8 grid gap-x-10 gap-y-3 border-t border-line pt-4 text-sm text-ink-2 md:grid-cols-3"

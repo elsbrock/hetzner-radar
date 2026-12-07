@@ -5,8 +5,8 @@
 	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
 	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
 	import PriceHistory from '$lib/components/listings/PriceHistory.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import Stat from '$lib/ui/Stat.svelte';
+	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
+	import Readout from '$lib/ui/Readout.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import Button from '$lib/ui/Button.svelte';
 	import { cheapestListing, priceRange, variantsOf, type CpuVariant } from '$lib/cpu-pages';
@@ -137,38 +137,41 @@
 	jsonLd={[breadcrumbJsonLd, productJsonLd]}
 />
 
+{#snippet status()}
+	<LiveStatus at={data.generatedAt} state={data.state} count={cpu.listings.length} />
+	<span class="max-sm:hidden">{cpu.vendor} · Hetzner auction</span>
+{/snippet}
+
+{#snippet actions()}
+	<Button variant="secondary" href={searchHref}>Search all {cpu.displayName} servers</Button>
+{/snippet}
+
+{#snippet figures()}
+	<Readout
+		label="From"
+		value={range ? prefs.price(range.min, true) : '—'}
+		note={range && prefs.price(range.min, true) !== prefs.price(range.max, true)
+			? `up to ${prefs.price(range.max, true)} per month`
+			: 'per month'}
+		tone="signal"
+	/>
+	<Readout label="Servers listed" value={cpu.listings.length} note="right now" />
+	<Readout label="Cores / threads" value={`${cpu.cores ?? '—'}/${cpu.threads ?? '—'}`} />
+	<Readout
+		label="Geekbench 5 multicore"
+		value={cpu.multicoreScore?.toLocaleString('en-US') ?? '—'}
+	/>
+{/snippet}
+
+<ConsoleHeader
+	title={cpu.displayName}
+	lede="What it costs in Hetzner’s server auction, how that moved over 90 days, and the configurations it comes in."
+	{status}
+	{actions}
+	readouts={figures}
+/>
+
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<PageHeader
-		title={cpu.displayName}
-		lede={`What it costs in Hetzner’s server auction${cheapest ? `, from ${prefs.price(cost(cheapest))} per month` : ''}, how that moved over 90 days, and the configurations it comes in.`}
-	>
-		<LiveStatus at={data.generatedAt} state={data.state} count={cpu.listings.length} />
-		{#snippet actions()}
-			<Button variant="secondary" href={searchHref}>Search all {cpu.displayName} servers</Button>
-		{/snippet}
-	</PageHeader>
-
-	<section
-		aria-label="Key figures"
-		class="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-0 md:divide-x md:divide-line md:*:px-5 md:*:first:pl-0"
-	>
-		<Stat label="Cores / threads" value={`${cpu.cores ?? '—'} / ${cpu.threads ?? '—'}`} />
-		<Stat
-			label="Geekbench 5 multicore"
-			value={cpu.multicoreScore?.toLocaleString('en-US') ?? '—'}
-		/>
-		<Stat label="Servers listed" value={cpu.listings.length} note="right now" />
-		<Stat
-			label="Price range"
-			value={!range
-				? '—'
-				: prefs.price(range.min, true) === prefs.price(range.max, true)
-					? prefs.price(range.min)
-					: `${prefs.price(range.min, true)} – ${prefs.price(range.max, true)}`}
-			note="per month"
-		/>
-	</section>
-
 	{#if cheapest}
 		<Panel title="Cheapest right now" class="mt-8">
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
