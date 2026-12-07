@@ -35,6 +35,8 @@ header bar stays light.
 Leave `readouts` out when there is no data, rather than showing dashes. `Readout` takes
 `label`, `value`, `note` and `tone`. The tone is `ink` (the default), `signal` for the figure
 that matters, `good` for a gain to the buyer, or `warn`. One figure per console is `signal`.
+A value is shown full size, and shrinks only when its characters would not fit its column, so
+five long figures still share a tablet's row.
 `src/routes/servers/cpu/+page.svelte` is a short, complete example to start a new page from.
 
 **Paper** is everything else: sections divided by rules, never boxed into cards. Reading pages
