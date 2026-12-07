@@ -133,7 +133,8 @@
 		<li class="flex gap-3 px-1 py-3">
 			<div class="min-w-0 flex-1">
 				{@render cpuCell(group)}
-				<p class="figure mt-1 text-label text-ink-2">
+				<!-- Long drive lists wrap on a phone; .figure alone never breaks. -->
+				<p class="figure mt-1 text-label whitespace-normal text-ink-2">
 					{l.ram_size} GB · {storageLines(l).join(' · ') || 'no drives'}
 				</p>
 				<p class="text-label text-ink-3">{datacenterName(l.datacenter)}</p>
