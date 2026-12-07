@@ -1,147 +1,266 @@
-@import "tailwindcss";
-
-@plugin 'flowbite/plugin';
-
-@source '../node_modules/flowbite-svelte/dist';
-
-@custom-variant dark (&:where(.dark, .dark *));
-
-@theme {
-  --color-primary-50: #fff5f2;
-  --color-primary-100: #fff1ee;
-  --color-primary-200: #ffe4de;
-  --color-primary-300: #ffd5cc;
-  --color-primary-400: #ffbcad;
-  --color-primary-500: #fe795d;
-  --color-primary-600: #ef562f;
-  --color-primary-700: #eb4f27;
-  --color-primary-800: #cc4522;
-  --color-primary-900: #a5371b;
-}
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
 
 /*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+ * Server Radar design tokens.
+ *
+ * Every colour has one definition with a light and a dark value. The theme is
+ * `data-theme="light" | "dark"` on <html>, or no attribute to follow the OS.
+ * Components use the semantic utilities below (bg-surface, text-ink-2,
+ * border-line, text-accent …) and never raw palette colours or `dark:` pairs.
+ */
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+:root {
+	color-scheme: light dark;
+
+	--bg: light-dark(#ffffff, #0c0f0e);
+	--surface: light-dark(#f4f6f5, #131816);
+	--surface-2: light-dark(#e9eeeb, #1b211f);
+	--line: light-dark(#e1e6e3, #242b28);
+	--line-strong: light-dark(#c3cbc7, #36403c);
+
+	--ink: light-dark(#0e1311, #e7ecea);
+	--ink-2: light-dark(#4a5551, #a2ada8);
+	--ink-3: light-dark(#76817c, #707b77);
+
+	/* Signal green: actions, links, the leading chart series, good prices. */
+	--accent: light-dark(#087a52, #3fcf91);
+	--accent-strong: light-dark(#06603f, #6fe0ad);
+	--accent-ink: light-dark(#ffffff, #03130c);
+	--accent-soft: light-dark(#e2f3ea, #10291e);
+
+	/* Amber: time-sensitive and stale. */
+	--warn: light-dark(#9a5800, #f0b458);
+	--warn-soft: light-dark(#fdf1de, #2e2210);
+
+	--danger: light-dark(#b42318, #f97066);
+	--danger-soft: light-dark(#fdecea, #331614);
+
+	/*
+	 * Chart series, assigned to entities in this fixed order and never cycled.
+	 * Validated (dataviz validate_palette.js) against #ffffff and #0c0f0e:
+	 * adjacent CVD ΔE ≥ 21. Slot 3 is under 3:1 on white, so charts using it
+	 * keep a legend and a table view. Scatter-like charts use slots 1–2 only.
+	 */
+	--series-1: light-dark(#0a9b6a, #20ad77);
+	--series-2: light-dark(#257de0, #338ced);
+	--series-3: light-dark(#f47230, #e76624);
+	--series-4: light-dark(#6a4ce2, #9887ef);
+
+	--focus: var(--accent);
+	--shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.22);
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+@theme inline {
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+	--color-ink: var(--ink);
+	--color-ink-2: var(--ink-2);
+	--color-ink-3: var(--ink-3);
+	--color-accent: var(--accent);
+	--color-accent-strong: var(--accent-strong);
+	--color-accent-ink: var(--accent-ink);
+	--color-accent-soft: var(--accent-soft);
+	--color-warn: var(--warn);
+	--color-warn-soft: var(--warn-soft);
+	--color-danger: var(--danger);
+	--color-danger-soft: var(--danger-soft);
+}
+
+@theme {
+	--font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 10px;
+
+	/* Four type sizes for content, plus the 13px floor for labels. */
+	--text-display: 2.5rem;
+	--text-display--line-height: 1.05;
+	--text-display--letter-spacing: -0.02em;
+	--text-title: 1.375rem;
+	--text-title--line-height: 1.2;
+	--text-title--letter-spacing: -0.01em;
+	--text-label: 0.8125rem;
+	--text-label--line-height: 1.35;
+}
+
+/* `dark:` follows the explicit theme, or the OS when none is set. */
+@custom-variant dark {
+	&:where([data-theme='dark'], [data-theme='dark'] *) {
+		@slot;
+	}
+	@media (prefers-color-scheme: dark) {
+		&:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+			@slot;
+		}
+	}
+}
+
 @layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
+	*,
+	::after,
+	::before,
+	::backdrop,
+	::file-selector-button {
+		border-color: var(--line);
+	}
+
+	html {
+		background: var(--bg);
+		color: var(--ink);
+		font-family: var(--font-sans);
+		-webkit-text-size-adjust: 100%;
+	}
+
+	body {
+		min-height: 100svh;
+		overflow-x: clip;
+		font-size: 1rem;
+		line-height: 1.55;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	::selection {
+		background: var(--accent-soft);
+		color: var(--ink);
+	}
+
+	a {
+		color: inherit;
+	}
+
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
+	}
+
+	p {
+		text-wrap: pretty;
+	}
 }
 
-/* Global font size adjustment */
-html {
-  font-size: 0.9rem; /* Reduce base font size by 10% */
-}
+@layer components {
+	/* Inline text link. */
+	.link {
+		color: var(--accent);
+		text-decoration: underline;
+		text-decoration-color: color-mix(in oklab, var(--accent) 35%, transparent);
+		text-underline-offset: 0.2em;
+	}
+	.link:hover {
+		text-decoration-color: currentColor;
+	}
 
-/* 
-Font Hierarchy Standards:
+	/* Figures that line up in columns. */
+	.figure {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
 
-Marketing Pages (Landing, About, Contact, Configurations):
-- Page Titles: text-3xl (reduced from text-4xl)
-- Section Headings: text-2xl (reduced from text-3xl)
-- Subsection Headings: text-xl (reduced from text-2xl)
-- Body Paragraphs: text-base (reduced from text-lg)
-- Feature Descriptions: text-sm (reduced from text-base)
-- Meta Text: text-xs
+	/* Long-form content pages (about, guide, privacy …). */
+	.prose-ui {
+		max-width: 68ch;
+		color: var(--ink-2);
+	}
+	.prose-ui :where(h2) {
+		color: var(--ink);
+		font-size: var(--text-title);
+		line-height: 1.2;
+		font-weight: 600;
+		margin: 2.25rem 0 0.75rem;
+	}
+	.prose-ui :where(h3) {
+		color: var(--ink);
+		font-weight: 600;
+		margin: 1.75rem 0 0.5rem;
+	}
+	.prose-ui :where(p, ul, ol) {
+		margin: 0 0 1rem;
+	}
+	.prose-ui :where(ul) {
+		list-style: disc;
+		padding-left: 1.25rem;
+	}
+	.prose-ui :where(ol) {
+		list-style: decimal;
+		padding-left: 1.25rem;
+	}
+	.prose-ui :where(li) {
+		margin: 0.25rem 0;
+	}
+	.prose-ui :where(strong) {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.prose-ui :where(a) {
+		color: var(--accent);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	.prose-ui :where(code) {
+		font-family: var(--font-mono);
+		font-size: 0.875em;
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-sm);
+		padding: 0.05em 0.3em;
+	}
 
-Application Pages (Analyze, Statistics, Alerts):
-- Page Titles: text-2xl
-- Section Headings: text-xl
-- Data Cards Title: text-lg
-- Data Cards Content: text-base (increased from text-sm)
-- Data Cards Meta: text-sm (increased from text-xs)
-- Controls/Filters: text-sm (increased from text-xs)
-
-Components:
-- Modal Titles: text-xl
-- Form Labels: text-sm
-- Help Text: text-xs
-- Buttons: text-sm
-*/
-
-/* ──────────────────────────────────────────────────────────────────
-   Radar / monitoring visual language (landing page)
-   See docs/specs/landing-redesign.md
-   ────────────────────────────────────────────────────────────────── */
-
-/* Faint square grid — instrument backdrop for panels/strips */
-.radar-grid {
-  background-image:
-    linear-gradient(to right, rgb(148 163 184 / 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(148 163 184 / 0.1) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-.dark .radar-grid {
-  background-image:
-    linear-gradient(to right, rgb(148 163 184 / 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(148 163 184 / 0.06) 1px, transparent 1px);
-}
-
-/* Live signal dot — emerald pulse (monitoring "online" convention) */
-.signal-dot {
-  position: relative;
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  flex: none;
-  border-radius: 9999px;
-  background-color: rgb(16 185 129);
-}
-.signal-dot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background-color: rgb(16 185 129 / 0.7);
-  animation: signal-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-@keyframes signal-ping {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  75%,
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-
-/* Top edge that lights up in the signal colour on hover */
-.signal-edge {
-  position: relative;
-}
-.signal-edge::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 2px;
-  border-radius: 9999px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    rgb(249 115 22 / 0.9),
-    transparent
-  );
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-.signal-edge:hover::before {
-  opacity: 1;
+	/* Dense data table: hairlines, no zebra, numbers right-aligned by the caller. */
+	.table-ui {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.875rem;
+	}
+	.table-ui :where(th) {
+		text-align: left;
+		font-weight: 500;
+		font-size: var(--text-label);
+		color: var(--ink-3);
+		padding: 0.5rem 0.75rem;
+		border-bottom: 1px solid var(--line-strong);
+		white-space: nowrap;
+	}
+	.table-ui :where(td) {
+		padding: 0.625rem 0.75rem;
+		border-bottom: 1px solid var(--line);
+		vertical-align: top;
+	}
+	.table-ui :where(tbody tr:hover) {
+		background: var(--surface);
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .signal-dot::after {
-    animation: none;
-  }
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }

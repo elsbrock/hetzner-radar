@@ -72,6 +72,9 @@
   "type": "module",
   "dependencies": {
     "@else42/cf-worker-otel": "^0.2.2",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@lucide/svelte": "1.76.0",
     "better-auth": "^1.6.25",
     "chart.js": "^4.4.9",
     "chartjs": "^0.3.24",

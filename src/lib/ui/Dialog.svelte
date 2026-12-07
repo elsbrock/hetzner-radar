@@ -1,0 +1,94 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import X from '@lucide/svelte/icons/x';
+	import { cn } from './cn';
+
+	/**
+	 * Modal dialog on the native <dialog> element: focus trap, Escape and the
+	 * top layer come from the browser. `variant="sheet"` slides in from the
+	 * right on wide screens and from the bottom on phones.
+	 */
+	let {
+		open = $bindable(false),
+		title,
+		description,
+		variant = 'modal',
+		size = 'md',
+		class: className = '',
+		footer,
+		children,
+		onclose
+	}: {
+		open?: boolean;
+		title: string;
+		description?: string;
+		variant?: 'modal' | 'sheet';
+		size?: 'sm' | 'md' | 'lg';
+		class?: string;
+		footer?: Snippet;
+		children: Snippet;
+		onclose?: () => void;
+	} = $props();
+
+	let dialog: HTMLDialogElement | undefined = $state();
+	const uid = $props.id();
+	const titleId = `dialog-${uid}`;
+
+	$effect(() => {
+		if (!dialog) return;
+		if (open && !dialog.open) dialog.showModal();
+		if (!open && dialog.open) dialog.close();
+	});
+
+	function handleClose() {
+		open = false;
+		onclose?.();
+	}
+
+	// A click whose target is the <dialog> itself landed on the backdrop.
+	function handleClick(event: MouseEvent) {
+		if (event.target === dialog) dialog?.close();
+	}
+
+	const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl' };
+</script>
+
+<dialog
+	bind:this={dialog}
+	aria-labelledby={titleId}
+	onclose={handleClose}
+	onclick={handleClick}
+	class={cn(
+		'text-ink backdrop:bg-black/40 open:flex open:flex-col',
+		variant === 'modal'
+			? cn(
+					'm-auto max-h-[min(90dvh,48rem)] w-[calc(100%-2rem)] rounded-lg border border-line bg-bg shadow-(--shadow-overlay)',
+					widths[size]
+				)
+			: 'mt-auto mb-0 max-h-[92dvh] w-full max-w-none rounded-t-lg border-t border-line bg-bg sm:mt-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:w-[32rem] sm:rounded-none sm:border-t-0 sm:border-l',
+		className
+	)}
+>
+	<header class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+		<div class="min-w-0">
+			<h2 id={titleId} class="text-lg leading-tight font-semibold">{title}</h2>
+			{#if description}<p class="mt-1 text-sm text-ink-2">{description}</p>{/if}
+		</div>
+		<button
+			type="button"
+			class="-mt-1 -mr-2 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-2 hover:bg-surface hover:text-ink"
+			aria-label="Close"
+			onclick={() => dialog?.close()}
+		>
+			<X class="size-4" />
+		</button>
+	</header>
+	<div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+		{#if open}{@render children()}{/if}
+	</div>
+	{#if footer}
+		<footer class="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">
+			{@render footer()}
+		</footer>
+	{/if}
+</dialog>

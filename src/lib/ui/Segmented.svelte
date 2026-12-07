@@ -1,0 +1,50 @@
+<script lang="ts" generics="T">
+	import { cn } from './cn';
+
+	/**
+	 * A small radio group drawn as joined buttons: tri-state extras
+	 * (any / yes / no), size modes, AND / OR.
+	 */
+	let {
+		value = $bindable(),
+		options,
+		label,
+		size = 'md',
+		class: className = ''
+	}: {
+		value: T;
+		options: { value: T; label: string; title?: string }[];
+		/** Accessible name for the group. */
+		label: string;
+		size?: 'sm' | 'md';
+		class?: string;
+	} = $props();
+
+	const uid = $props.id();
+	const name = `seg-${uid}`;
+</script>
+
+<div
+	role="radiogroup"
+	aria-label={label}
+	class={cn('inline-flex rounded-md border border-line-strong bg-bg p-0.5', className)}
+>
+	{#each options as option, i (i)}
+		<label
+			title={option.title}
+			class={cn(
+				'flex cursor-pointer items-center rounded-[5px] px-2.5 whitespace-nowrap text-ink-2 transition-colors select-none hover:text-ink has-checked:bg-surface-2 has-checked:font-medium has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-(--focus)',
+				size === 'sm' ? 'h-7 text-label' : 'h-8 text-sm'
+			)}
+		>
+			<input
+				type="radio"
+				{name}
+				class="sr-only"
+				checked={value === option.value}
+				onchange={() => (value = option.value)}
+			/>
+			{option.label}
+		</label>
+	{/each}
+</div>
