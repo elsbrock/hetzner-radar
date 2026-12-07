@@ -25,6 +25,11 @@ const OLDER_THAN_RANGE_DAYS = 120;
 const POPULATION_SCALE = 1.3;
 const POPULATION_SWING = 0.05;
 const POPULATION_PERIOD_DAYS = 240;
+/**
+ * Over these last days the extra servers sell off, so the last seeded day
+ * lists the fixtures alone, as the live development feed does.
+ */
+export const SETTLE_DAYS = 45;
 /** Lifetimes of synthesised servers, in days. */
 const MIN_LIFE_DAYS = 3;
 const MAX_LIFE_DAYS = 60;
@@ -82,7 +87,9 @@ function seedLives(days: number, servers: HetznerAuctionFeedServer[]): Life[] {
 	for (let day = 0; day <= last; day++) {
 		const listedFixtures = fixtures.filter((l) => l.start <= day).length;
 		const wave = Math.sin((2 * Math.PI * day) / POPULATION_PERIOD_DAYS);
-		const target = Math.round(servers.length * POPULATION_SCALE * (1 + POPULATION_SWING * wave));
+		const extra = POPULATION_SCALE * (1 + POPULATION_SWING * wave) - 1;
+		const settle = Math.min(1, (last - day) / SETTLE_DAYS);
+		const target = Math.round(servers.length * (1 + extra * settle));
 		const needed = Math.max(0, target - listedFixtures);
 
 		for (let i = active.length - 1; i >= 0; i--) {

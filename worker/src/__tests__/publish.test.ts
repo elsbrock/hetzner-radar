@@ -14,7 +14,7 @@ import {
 } from '@server-radar/core';
 import { extendAllHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from '../auctions/publish';
 import { allHistoryDue, historyRebuildDue } from '../auctions/run-import';
-import { buildSeedDays } from '../dev/seed';
+import { buildSeedDays, SETTLE_DAYS } from '../dev/seed';
 import { AUCTION_FIXTURES, AUCTION_TICK_MS, auctionFeedAt, driftedPrice, withPrice } from '../dev/fixtures';
 
 /** In-memory KV: values are stored as JSON text, like the real namespace. */
@@ -290,13 +290,15 @@ describe('buildSeedDays', () => {
 			expect(withDeparture / (files.length - 1)).toBeGreaterThan(0.8);
 		});
 
-		it('keeps the daily auction count within 15 % of its average', () => {
+		it('keeps the daily auction count steady, then settles to the fixtures', () => {
 			const counts = files.map((f) => auctionsOn(f).length);
-			const average = counts.reduce((a, b) => a + b, 0) / counts.length;
-			for (const count of counts) {
+			const steady = counts.slice(0, -SETTLE_DAYS);
+			const average = steady.reduce((a, b) => a + b, 0) / steady.length;
+			for (const count of steady) {
 				expect(count).toBeGreaterThanOrEqual(0.85 * average);
 				expect(count).toBeLessThanOrEqual(1.15 * average);
 			}
+			expect(counts.at(-1)).toBe(AUCTION_FIXTURES.length);
 		});
 
 		it('never raises the price of a listing during its life', () => {
