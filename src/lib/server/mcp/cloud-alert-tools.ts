@@ -13,6 +13,7 @@
  * listed rather than silently stored.
  */
 
+import type { EngineRpc } from "@server-radar/core";
 import {
   createCloudAlert,
   deleteCloudAlert,
@@ -60,7 +61,7 @@ function requireUser(userId: string | null): string {
   return userId;
 }
 
-async function cloudStatus(worker: RadarWorkerService | undefined) {
+async function cloudStatus(worker: EngineRpc | undefined) {
   if (!worker) throw new Error("Cloud status service is not available.");
   return (await worker.getStatus()) as CloudStatus;
 }

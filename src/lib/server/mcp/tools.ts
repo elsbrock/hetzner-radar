@@ -235,7 +235,7 @@ function readQuery(args: Record<string, unknown>): AuctionQuery {
 }
 
 async function snapshotFor(ctx: ToolContext): Promise<AuctionSnapshot> {
-  return getSnapshot(ctx.env.SNAPSHOT);
+  return getSnapshot(ctx.env.DATA);
 }
 
 export const searchAuctionsTool: ToolDefinition = {

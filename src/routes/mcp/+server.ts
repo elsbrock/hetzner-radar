@@ -141,7 +141,7 @@ async function describeTools(ctx: ToolContext) {
 
   let examples: { cpu_models: string[]; datacenters: string[] } | null = null;
   try {
-    const snapshot = await getSnapshot(ctx.env.SNAPSHOT);
+    const snapshot = await getSnapshot(ctx.env.DATA);
     examples = {
       cpu_models: [...new Set(snapshot.auctions.map((a) => a.cpu))].sort(),
       datacenters: [
