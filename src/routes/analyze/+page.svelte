@@ -17,6 +17,8 @@
 	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import FilterPanel from '$lib/components/filter/FilterPanel.svelte';
 	import ActiveFilters, { type Chip } from '$lib/components/filter/ActiveFilters.svelte';
+	import StarterSetups from '$lib/components/filter/StarterSetups.svelte';
+	import type { PriceContext } from '$lib/price-context';
 	import { filterParts } from '$lib/filter-summary';
 	import ListingTable from '$lib/components/listings/ListingTable.svelte';
 	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
@@ -62,6 +64,17 @@
 	);
 	let grouped = $state(page.url.searchParams.get('group') === '1');
 	let maxPrice = $state('');
+	/** What each machine usually costs, by configKey; fetched once, empty until then or on failure. */
+	let contexts: Record<string, PriceContext> = $state({});
+
+	onMount(() => {
+		fetch('/api/price-context')
+			.then((r) => (r.ok ? r.json() : null))
+			.then((body) => {
+				if (body?.configs) contexts = body.configs;
+			})
+			.catch(() => {});
+	});
 	let ready = $state(false);
 
 	let filtersOpen = $state(false);
@@ -330,6 +343,10 @@
 
 				{#if chips.length}
 					<div class="mt-3"><ActiveFilters {chips} onclearall={reset} /></div>
+				{:else}
+					<div class="mt-4">
+						<StarterSetups listings={data.listings} onpick={(next) => (filter = next)} />
+					</div>
 				{/if}
 
 				<p class="mt-3 mb-2 text-label text-ink-3" aria-live="polite">
@@ -361,7 +378,7 @@
 						{/snippet}
 					</EmptyState>
 				{:else}
-					<ListingTable {groups} onselect={open} />
+					<ListingTable {groups} onselect={open} {contexts} />
 				{/if}
 			</div>
 		</div>
@@ -403,6 +420,7 @@
 <ListingSheet
 	bind:open={sheetOpen}
 	listings={selected}
+	{contexts}
 	onalert={(target, eur) => createAlert(target, Math.floor(display(eur)))}
 />
 

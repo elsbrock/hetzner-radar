@@ -13,6 +13,8 @@
 	import { datacenterName, formatDay, relativeTime, storageLines } from '$lib/format';
 	import { encodeFilter, filterForListing, type ServerFilter } from '$lib/filter';
 	import { viewQuery } from '$lib/view';
+	import { configKey } from '$lib/listings';
+	import { priceVerdict, type PriceContext } from '$lib/price-context';
 
 	/**
 	 * Details for one listing, or for a group of identical machines (then the
@@ -21,10 +23,13 @@
 	let {
 		open = $bindable(false),
 		listings,
-		onalert
+		onalert,
+		contexts = {}
 	}: {
 		open?: boolean;
 		listings: Listing[];
+		/** What each machine usually costs, by configKey; empty shows no comparison. */
+		contexts?: Record<string, PriceContext>;
 		/** Create an alert for a filter, given the listing's price in EUR; omitted where alerts are not offered. */
 		onalert?: (filter: ServerFilter, priceEur: number) => void;
 	} = $props();
@@ -103,6 +108,7 @@
 </script>
 
 {#if listing}
+	{@const verdict = priceVerdict(listing, contexts[configKey(listing)], prefs.view)}
 	<Dialog
 		bind:open
 		variant="sheet"
@@ -140,6 +146,15 @@
 							Hetzner’s auction schedule lowers this price {relativeTime(listing.next_reduce_at)},
 							unless someone buys it first.
 						{/if}
+					</p>
+				{/if}
+				{#if verdict}
+					<p class="mt-2 text-label text-ink-2">
+						<span class="font-medium {verdict.tone === 'good' ? 'text-good' : 'text-ink'}"
+							>{verdict.text[0].toUpperCase() + verdict.text.slice(1)}.</span
+						>
+						This machine usually goes for {prefs.price(verdict.usual)}: its cheapest price on a
+						typical day over the last 90 days. The lowest was {prefs.price(verdict.low)}.
 					</p>
 				{/if}
 			</section>

@@ -5,7 +5,8 @@
 	import Button from '$lib/ui/Button.svelte';
 	import { prefs } from '$lib/prefs.svelte';
 	import { datacenterName, relativeTime, storageLines } from '$lib/format';
-	import type { ListingGroup } from '$lib/listings';
+	import { configKey, type ListingGroup } from '$lib/listings';
+	import { priceVerdict, type PriceContext } from '$lib/price-context';
 	import { scrollFade } from '$lib/ui/scroll-fade';
 
 	/**
@@ -15,11 +16,14 @@
 	let {
 		groups,
 		onselect,
-		pageSize = 50
+		pageSize = 50,
+		contexts = {}
 	}: {
 		groups: ListingGroup[];
 		onselect: (group: ListingGroup) => void;
 		pageSize?: number;
+		/** What each machine usually costs, by configKey; empty shows no comparison. */
+		contexts?: Record<string, PriceContext>;
 	} = $props();
 
 	// Back to the first page whenever the results change.
@@ -78,7 +82,18 @@
 {#snippet priceCell(group: ListingGroup)}
 	{@const l = group.listings[0]}
 	{@const note = dropNote(l)}
+	{@const verdict = priceVerdict(l, contexts[configKey(l)], prefs.view)}
 	<p class="figure text-base font-medium text-ink">{prefs.price(price(l))}</p>
+	{#if verdict}
+		<p
+			class="text-label whitespace-nowrap {verdict.tone === 'good' ? 'text-good' : 'text-ink-3'}"
+			title="Usually {prefs.price(verdict.usual)} for this machine; 90-day low {prefs.price(
+				verdict.low
+			)}"
+		>
+			{verdict.text}
+		</p>
+	{/if}
 	{#if group.listings.length > 1}
 		<p class="text-label text-ink-2">
 			+{group.listings.length - 1} more up to {prefs.price(price(group.listings.at(-1)!), true)}
