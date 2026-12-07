@@ -4,7 +4,8 @@
 	import Seo from '$lib/components/shell/Seo.svelte';
 	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
 	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
+	import Readout from '$lib/ui/Readout.svelte';
 	import Callout from '$lib/ui/Callout.svelte';
 	import { DEAL_CATEGORIES, type DealCategory } from '$lib/deals';
 	import { prefs } from '$lib/prefs.svelte';
@@ -38,6 +39,24 @@
 		};
 	}
 
+	/** The winners the console shows, each at what it costs per unit. */
+	const READOUTS = [
+		{ id: 'affordable', label: 'Cheapest server' },
+		{ id: 'per-core', label: 'Per core' },
+		{ id: 'per-ram', label: 'Per GB of RAM' },
+		{ id: 'per-nvme', label: 'Per TB of NVMe' }
+	] as const;
+	const winners = $derived(
+		READOUTS.flatMap((r) => {
+			const category = DEAL_CATEGORIES.find((c) => c.id === r.id);
+			const best = data.deals[r.id]?.[0];
+			if (!category || !best) return [];
+			const value =
+				perUnit(category, best)?.amount ?? prefs.price(monthlyPrice(best, prefs.view), true);
+			return [{ ...r, value, cpu: best.cpu }];
+		})
+	);
+
 	function open(l: Listing) {
 		selected = [l];
 		sheetOpen = true;
@@ -50,14 +69,25 @@
 	path="/configurations"
 />
 
-<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<PageHeader
-		title="The best deals in the auction right now"
-		lede="The auction ranked six ways, by what you pay for performance, cores, memory and storage. Only the cheapest of each identical configuration counts."
-	>
-		<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
-	</PageHeader>
+{#snippet status()}
+	<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
+	<span class="max-sm:hidden">Ranked six ways</span>
+{/snippet}
 
+{#snippet figures()}
+	{#each winners as w, i (w.id)}
+		<Readout label={w.label} value={w.value} note={w.cpu} tone={i === 0 ? 'signal' : 'ink'} />
+	{/each}
+{/snippet}
+
+<ConsoleHeader
+	title="The best deals in the auction right now"
+	lede="The auction ranked six ways, by what you pay for performance, cores, memory and storage. Only the cheapest of each identical configuration counts."
+	{status}
+	readouts={winners.length ? figures : undefined}
+/>
+
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<nav
 		aria-label="Categories"
 		use:scrollFade

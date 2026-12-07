@@ -2,7 +2,8 @@
 	import { monthlyPrice, type Listing } from '@server-radar/core';
 	import Seo from '$lib/components/shell/Seo.svelte';
 	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
+	import Readout from '$lib/ui/Readout.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import EmptyState from '$lib/ui/EmptyState.svelte';
 	import { cheapestListing, type CpuVendor } from '$lib/cpu-pages';
@@ -61,15 +62,30 @@
 	jsonLd={[breadcrumbJsonLd, itemListJsonLd]}
 />
 
-<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<PageHeader
-		title="Hetzner servers by CPU"
-		lede="One page per CPU model with the current cheapest price, common configurations and 90 days of price history."
-		rule={false}
-	>
-		<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
-	</PageHeader>
+{#snippet status()}
+	<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
+	<span class="max-sm:hidden">One page per CPU model</span>
+{/snippet}
 
+{#snippet figures()}
+	<Readout label="CPU models" value={data.cpus.length} note="listed right now" tone="signal" />
+	{#each groups as group (group.vendor)}
+		<Readout
+			label={group.vendor}
+			value={group.cpus.length}
+			note={group.cpus.length === 1 ? 'model' : 'models'}
+		/>
+	{/each}
+{/snippet}
+
+<ConsoleHeader
+	title="Hetzner servers by CPU"
+	lede="One page per CPU model with the current cheapest price, common configurations and 90 days of price history."
+	{status}
+	readouts={groups.length ? figures : undefined}
+/>
+
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	{#if groups.length === 0}
 		<div class="mt-8">
 			<EmptyState title="No CPU data yet">
