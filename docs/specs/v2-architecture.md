@@ -22,8 +22,8 @@ listing-days over 90 days. Nothing here needs an analytical database.
 
 ### One ingest: the engine
 
-`worker/` (the "engine") is the only thing that talks to Hetzner. Every 5
-minutes `AuctionImportDO`:
+`worker/` (the "engine") is the only thing that talks to Hetzner. Every
+minute (`AUCTION_IMPORT_INTERVAL_MS`) `AuctionImportDO`:
 
 1. fetches the auction feed and the fixed-price ("standard") catalogue,
 2. normalises both into `Listing` records (`packages/core`),
@@ -36,6 +36,14 @@ minutes `AuctionImportDO`:
 
 `CloudAvailabilityDO` polls the Hetzner Cloud API every 60 seconds, writes
 state changes to Analytics Engine and matches cloud alerts.
+
+Both objects re-arm their own alarms. A cron trigger every 15 minutes only
+makes sure each chain is running, so a first deploy or a broken chain starts
+again without a manual call.
+
+The app reaches the engine only through the service binding's RPC
+(`EngineRpc` in core): cloud status, cloud history, and the settings page's
+test notifications. The app sends no notifications itself.
 
 D1 holds only user data: users, sessions, OAuth, alerts and alert history. It
 no longer stores listings. The v1 tables `auctions`, `current_auctions`,
@@ -74,21 +82,32 @@ against the current snapshot.
 ### The app reads, never writes, listing data
 
 The SvelteKit app reads the snapshot and the history from KV (`DATA`
-binding), caches the parsed values per isolate, and computes everything —
+binding), caches the parsed values per isolate (the snapshot for 30 seconds),
+and computes everything —
 filtering, price series, statistics, CPU pages — with `packages/core`, on the
 server. The browser receives the current listings (tens of KB) and filters
 them locally for instant feedback. History aggregates come from small JSON
 endpoints with edge caching. There is no WASM and no client-side database.
+Pages showing live data re-run their loaders every minute while visible.
 
-The 90-day history is published as a dataset at `/data/history.json`. It
-replaces both the in-browser SQL console and the public `sb.duckdb` file,
-which stays served as a frozen, dated snapshot.
+The 90-day history is published as a dataset at `/data/history.json`: the
+history format with a description and its source, open to any origin, cached
+for 15 minutes by clients and an hour at the edge. It replaces both the
+in-browser SQL console and the public `sb.duckdb` file, which is no longer
+updated and stays served as a frozen snapshot.
 
 Each data source has explicit states and the UI renders each differently:
-the snapshot is `fresh`, `stale` (older than 30 minutes) or `unavailable`;
+the snapshot is `fresh`, `stale` (older than 10 minutes) or `unavailable`;
 the history is `available` or `unavailable`. A missing history never renders
 as a flat chart. The engine reports three consecutive failed imports to the
 owner's ntfy topic when `OPS_NTFY_URL` is set.
+
+### Prices are net; the view is the visitor's
+
+Listings and history hold net EUR prices. The UI shows them in the visitor's
+price view: EUR or USD (at Hetzner's fixed rate of 1.10), with or without a
+country's VAT and the IPv4 address. Each alert stores its own VAT and IPv4
+settings, which is what the alert price rule below uses.
 
 ### One notification layer
 
@@ -104,10 +123,20 @@ design system is in-house: tokens in `src/app.css`, primitives in
 (`<dialog>`, `<details>`, popover, form controls). Icons from `@lucide/svelte`,
 fonts self-hosted (IBM Plex Sans and Mono).
 
+The look keeps v1's monitoring character, modernised: a scope grid behind
+page headers, monospace telemetry labels and figures, a live signal dot,
+signal orange, and panels that read as instrument readouts. The landing page
+shows the auction as blips on a radar scope.
+
+Pickers with many options are trees over the flat `ServerFilter` fields:
+country ▸ city ▸ datacenter and vendor ▸ family ▸ model. The stored and shared
+format does not change.
+
 ### Local development
 
-`npm install && npm run dev` runs the engine and the app with seeded local
-data and no secrets. With `ENVIRONMENT=development` the engine reads bundled
+`npm install && npm run dev` (`scripts/dev.mjs`) applies the migrations,
+starts the engine and the app, and seeds local data on the first run, with no
+secrets. CI runs the smoke tests against the same stack. With `ENVIRONMENT=development` the engine reads bundled
 fixtures instead of Hetzner, keeps cloud availability history in memory
 instead of Analytics Engine, and exposes `/dev/*` routes (seed history, run an
 import). Without an email binding, mail (including login codes) is printed to
@@ -122,7 +151,8 @@ the console. Production never takes those paths.
   and keeps decoding. Public page URLs stay the same.
 - **Alert price rule**: an alert fires when
   `target ≥ (price + IPv4 if included) × (1 + VAT)`, prices net of VAT.
-- **MCP tool names and result shapes**, and the OAuth endpoints.
+- **MCP tool names and result shapes**, and the OAuth endpoints. The v1
+  result shapes are mapped from `Listing`.
 - **Snapshot and history formats** carry a `version`. A reader rejects a
   version it does not know rather than misreading it.
 
