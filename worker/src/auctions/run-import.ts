@@ -12,7 +12,7 @@ import { AUCTION_TICK_MS, auctionFeedAt, STANDARD_FIXTURES } from '../dev/fixtur
 import { processAlerts, type AlertSummary } from './alerts';
 import { fetchFeed, type HetznerAuctionFeedServer, type HetznerCatalogueProduct } from './feed';
 import { normalizeAuction, normalizeStandard } from './normalize';
-import { extendAllHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from './publish';
+import { extendMonthlyHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from './publish';
 
 export const HISTORY_REBUILD_MS = 60 * 60_000;
 
@@ -103,7 +103,8 @@ export async function runImport(
 	let allHistoryThrough = lastAllHistoryThrough;
 	if (allHistoryDue(rebuildDue, lastAllHistoryThrough, now)) {
 		try {
-			allHistoryThrough = await extendAllHistory(env.DATA, env.ARCHIVE, now);
+			// history:all is no longer extended: past a few months it outgrows a Worker's memory.
+			allHistoryThrough = await extendMonthlyHistory(env.DATA, env.ARCHIVE, now, rebuildDue);
 		} catch (error) {
 			console.error('[import] all-time history failed; will retry on the next import', error);
 		}

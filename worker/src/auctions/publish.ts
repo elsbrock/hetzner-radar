@@ -14,8 +14,13 @@ import {
 	HISTORY_ALL_META_KEY,
 	HISTORY_EXTEND_MAX_DAYS,
 	HISTORY_KEY,
+	HISTORY_MONTHS_KEY,
 	HISTORY_WINDOW_DAYS,
 	historyMeta,
+	historyMonthKey,
+	monthDays,
+	nextMonth,
+	parseHistoryMonths,
 	decodeHistory,
 	parseDayFile,
 	parseSnapshot,
@@ -113,4 +118,35 @@ export async function extendAllHistory(data: KVNamespace, archive: R2Bucket, now
 	await data.put(HISTORY_ALL_KEY, JSON.stringify(encodeHistory(history)));
 	await data.put(HISTORY_ALL_META_KEY, JSON.stringify(historyMeta(history)));
 	return through;
+}
+
+/**
+ * Builds the next due month of the long history (see `nextMonth`) and records
+ * it, one month per call, so an import never holds more than a month of it.
+ * `refresh` rebuilds the current month. Returns today once nothing is left to
+ * build, an earlier day while some is, and null while the archive is empty.
+ * A day file it cannot read stops it, so the month is not recorded as built.
+ */
+export async function extendMonthlyHistory(data: KVNamespace, archive: R2Bucket, now: Date, refresh: boolean): Promise<string | null> {
+	const today = utcDay(now);
+	const first = await firstArchivedDay(archive);
+	if (!first) return null;
+
+	const stored = parseHistoryMonths(await data.get(HISTORY_MONTHS_KEY, 'json'));
+	const { month, record } = nextMonth(stored, first, today, refresh);
+	if (month) {
+		const bounds = monthDays(month);
+		const from = bounds.first < record.first_day ? record.first_day : bounds.first;
+		const to = bounds.last < today ? bounds.last : today;
+		// One day file at a time: holding a month of them at once doubles the peak memory.
+		let history = buildHistory([], now.toISOString());
+		for (let day = from; day <= to; day = daysBefore(day, -1)) {
+			const file = await readDayFileStrict(archive, day);
+			if (file) history = extendHistory(history, [file], day, now.toISOString());
+		}
+		await data.put(historyMonthKey(month), JSON.stringify(encodeHistory(history)));
+		record.months[month] = { ...historyMeta(history), built_at: now.toISOString() };
+		await data.put(HISTORY_MONTHS_KEY, JSON.stringify(record));
+	}
+	return nextMonth(record, first, today, false).month === null ? today : daysBefore(today, 1);
 }

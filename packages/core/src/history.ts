@@ -441,3 +441,98 @@ export function listingPrices(
 	}
 	return out;
 }
+
+/* ------------------------------------------------------------ monthly history */
+
+/*
+ * The long history, one KV value per calendar month, so that nothing ever has
+ * to hold all of it: the engine builds one month per import, and a reader
+ * aggregates a long range a month at a time. A month is a plain History built
+ * from that month's day files.
+ */
+
+export const HISTORY_MONTHS_KEY = 'history:months';
+export const HISTORY_MONTHS_VERSION = 1;
+
+/** KV key of one month's history; `month` is YYYY-MM. */
+export function historyMonthKey(month: string): string {
+	return `history:month:${month}`;
+}
+
+export interface MonthEntry extends HistoryMeta {
+	/** When the month was built: a month built after its last day is final. */
+	built_at: string;
+}
+
+/** Which months are built, small enough to read on every request. */
+export interface HistoryMonths {
+	version: typeof HISTORY_MONTHS_VERSION;
+	/** The archive's first day when the months were begun; an earlier one starts them over. */
+	first_day: string;
+	/** Keyed by YYYY-MM. */
+	months: Record<string, MonthEntry>;
+}
+
+export function parseHistoryMonths(value: unknown): HistoryMonths | null {
+	if (!value || typeof value !== 'object') return null;
+	const m = value as Partial<HistoryMonths>;
+	if (
+		m.version !== HISTORY_MONTHS_VERSION ||
+		typeof m.first_day !== 'string' ||
+		!m.months ||
+		typeof m.months !== 'object'
+	)
+		return null;
+	return m as HistoryMonths;
+}
+
+/** YYYY-MM of a day. */
+export function monthOf(day: string): string {
+	return day.slice(0, 7);
+}
+
+/** The first and last day of a month. */
+export function monthDays(month: string): { first: string; last: string } {
+	const [y, m] = month.split('-').map(Number);
+	return { first: `${month}-01`, last: utcDay(Date.UTC(y, m, 0)) };
+}
+
+/** Months from `firstDay`'s through `lastDay`'s, ascending. */
+export function monthsBetween(firstDay: string, lastDay: string): string[] {
+	const months: string[] = [];
+	const end = monthOf(lastDay);
+	for (
+		let month = monthOf(firstDay);
+		month <= end;
+		month = monthOf(daysBefore(monthDays(month).last, -1))
+	) {
+		months.push(month);
+	}
+	return months;
+}
+
+/**
+ * The month to build next, or null when none is due: the oldest month that
+ * is missing or was built before it ended, then the current month when it is
+ * missing or `refresh` (an hourly rebuild) asks for it. Starts over when there
+ * is no record yet or the archive now begins earlier (a backfill).
+ */
+export function nextMonth(
+	record: HistoryMonths | null,
+	firstArchived: string,
+	today: string,
+	refresh: boolean
+): { month: string | null; record: HistoryMonths } {
+	const current: HistoryMonths =
+		!record || firstArchived < record.first_day
+			? { version: HISTORY_MONTHS_VERSION, first_day: firstArchived, months: {} }
+			: record;
+	const thisMonth = monthOf(today);
+	for (const month of monthsBetween(current.first_day, today)) {
+		const entry = current.months[month];
+		if (month === thisMonth) return { month: !entry || refresh ? month : null, record: current };
+		if (!entry || utcDay(entry.built_at) <= monthDays(month).last)
+			return { month, record: current };
+	}
+	return { month: null, record: current };
+}

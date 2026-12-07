@@ -7,12 +7,15 @@ import {
 	HISTORY_ALL_KEY,
 	HISTORY_ALL_META_KEY,
 	HISTORY_KEY,
+	HISTORY_MONTHS_KEY,
+	historyMonthKey,
 	parseHistoryMeta,
+	parseHistoryMonths,
 	parseSnapshot,
 	SNAPSHOT_KEY,
 	type Listing,
 } from '@server-radar/core';
-import { extendAllHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from '../auctions/publish';
+import { extendAllHistory, extendMonthlyHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from '../auctions/publish';
 import { allHistoryDue, historyRebuildDue } from '../auctions/run-import';
 import { buildSeedDays, SETTLE_DAYS } from '../dev/seed';
 import { AUCTION_FIXTURES, AUCTION_TICK_MS, auctionFeedAt, driftedPrice, withPrice } from '../dev/fixtures';
@@ -220,6 +223,100 @@ describe('extendAllHistory', () => {
 		expect(await extendAllHistory(kv, r2, at('2026-12-07'))).toBe('2026-12-07');
 		const history = decodeHistory(await kv.get(HISTORY_ALL_KEY, 'json'));
 		expect(history!.days).toEqual(['2026-12-05', '2026-12-06', '2026-12-07']);
+	});
+});
+
+describe('extendMonthlyHistory', () => {
+	const at = (day: string, time = '12:00:00') => new Date(`${day}T${time}.000Z`);
+	async function archiveRange(r2: R2Bucket, first: string, last: string) {
+		for (let day = first; day <= last; day = daysBefore(day, -1)) {
+			await foldDayFile(r2, [listing(1, 100, at(day).toISOString())], at(day));
+		}
+	}
+	async function monthOf(kv: KVNamespace, month: string) {
+		return decodeHistory(await kv.get(historyMonthKey(month), 'json'));
+	}
+	async function record(kv: KVNamespace) {
+		return parseHistoryMonths(await kv.get(HISTORY_MONTHS_KEY, 'json'));
+	}
+
+	it('does nothing while the archive is empty', async () => {
+		expect(await extendMonthlyHistory(fakeKv(), fakeR2(), at('2026-12-07'), true)).toBeNull();
+	});
+
+	it('builds one month per call, oldest first, until it has caught up', async () => {
+		const kv = fakeKv();
+		const r2 = fakeR2();
+		await archiveRange(r2, '2026-10-15', '2026-12-07');
+		const now = at('2026-12-07');
+
+		expect(await extendMonthlyHistory(kv, r2, now, true)).toBe('2026-12-06');
+		expect((await monthOf(kv, '2026-10'))!.days).toHaveLength(17);
+		expect(await kv.get(historyMonthKey('2026-11'))).toBeNull();
+
+		expect(await extendMonthlyHistory(kv, r2, now, false)).toBe('2026-12-06');
+		expect((await monthOf(kv, '2026-11'))!.days).toHaveLength(30);
+		expect(await extendMonthlyHistory(kv, r2, now, false)).toBe('2026-12-07');
+		expect((await monthOf(kv, '2026-12'))!.days).toHaveLength(7);
+
+		expect(await record(kv)).toMatchObject({
+			first_day: '2026-10-15',
+			months: {
+				'2026-10': { days: 17, first_day: '2026-10-15', last_day: '2026-10-31' },
+				'2026-11': { days: 30 },
+				'2026-12': { days: 7, last_day: '2026-12-07' },
+			},
+		});
+		// Caught up: nothing more to build without a refresh.
+		expect(await extendMonthlyHistory(kv, r2, now, false)).toBe('2026-12-07');
+	});
+
+	it('rebuilds the current month on refresh, and a finished month once after it ends', async () => {
+		const kv = fakeKv();
+		const r2 = fakeR2();
+		await archiveRange(r2, '2026-11-29', '2026-11-30');
+		const lastDay = at('2026-11-30', '20:00:00');
+		expect(await extendMonthlyHistory(kv, r2, lastDay, true)).toBe('2026-11-30');
+
+		// More of Nov 30 after the build, then the first import of December.
+		const late = at('2026-11-30', '23:30:00');
+		await foldDayFile(r2, [listing(1, 70, late.toISOString())], late);
+		const december = at('2026-12-01', '00:01:00');
+		await foldDayFile(r2, [listing(1, 75, december.toISOString())], december);
+
+		expect(await extendMonthlyHistory(kv, r2, december, true)).toBe('2026-11-30');
+		expect((await monthOf(kv, '2026-11'))!.points.price.at(-1)).toBe(70);
+		expect(await extendMonthlyHistory(kv, r2, december, false)).toBe('2026-12-01');
+		expect((await monthOf(kv, '2026-12'))!.days).toEqual(['2026-12-01']);
+
+		// November is final now; a refresh rebuilds only December.
+		const before = (await record(kv))!.months['2026-11'].built_at;
+		expect(await extendMonthlyHistory(kv, r2, at('2026-12-01', '01:05:00'), true)).toBe('2026-12-01');
+		expect((await record(kv))!.months['2026-11'].built_at).toBe(before);
+		expect((await record(kv))!.months['2026-12'].built_at).toBe(at('2026-12-01', '01:05:00').toISOString());
+	});
+
+	it('starts over when an older day file appears, as after a backfill', async () => {
+		const kv = fakeKv();
+		const r2 = fakeR2();
+		await archiveRange(r2, '2026-12-01', '2026-12-07');
+		await extendMonthlyHistory(kv, r2, at('2026-12-07'), true);
+
+		await archiveRange(r2, '2026-11-20', '2026-11-21');
+		expect(await extendMonthlyHistory(kv, r2, at('2026-12-07'), false)).toBe('2026-12-06');
+		expect((await monthOf(kv, '2026-11'))!.days).toEqual(['2026-11-20', '2026-11-21']);
+		expect(await extendMonthlyHistory(kv, r2, at('2026-12-07'), false)).toBe('2026-12-07');
+		expect((await record(kv))!.first_day).toBe('2026-11-20');
+	});
+
+	it('stops at a day file it cannot read and does not record the month', async () => {
+		const kv = fakeKv();
+		const r2 = fakeR2();
+		await archiveRange(r2, '2026-12-01', '2026-12-03');
+		r2.objects.set(dayFileKey('2026-12-02'), JSON.stringify({ version: 99 }));
+
+		await expect(extendMonthlyHistory(kv, r2, at('2026-12-03'), true)).rejects.toThrow('2026-12-02');
+		expect(await record(kv)).toBeNull();
 	});
 });
 
