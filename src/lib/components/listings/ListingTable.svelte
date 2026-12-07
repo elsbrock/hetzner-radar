@@ -95,8 +95,8 @@
 	{/if}
 {/snippet}
 
-<!-- Wide screens -->
-<div use:scrollFade class="scroll-fade hidden overflow-x-auto md:block">
+<!-- Wide screens: the table needs about 780px beside the filter sidebar. -->
+<div use:scrollFade class="scroll-fade hidden overflow-x-auto xl:block">
 	<table class="table-ui">
 		<thead>
 			<tr>
@@ -113,10 +113,8 @@
 				<tr class="cursor-pointer" onclick={() => onselect(group)}>
 					<td class="min-w-56">{@render cpuCell(group)}</td>
 					<td class="figure whitespace-nowrap">{l.ram_size} GB</td>
-					<td class="figure">
-						{#each storageLines(l) as line (line)}<div class="whitespace-nowrap">
-								{line}
-							</div>{:else}—{/each}
+					<td class="min-w-40 text-ink-2">
+						{#each storageLines(l) as line (line)}<div>{line}</div>{:else}—{/each}
 					</td>
 					<td class="whitespace-nowrap text-ink-2">
 						{group.listings.length > 1
@@ -130,15 +128,14 @@
 	</table>
 </div>
 
-<!-- Phones -->
-<ul class="divide-y divide-line border-y border-line md:hidden">
+<!-- Phones, tablets and narrow windows -->
+<ul class="divide-y divide-line border-y border-line xl:hidden">
 	{#each visible as group (group.key + group.listings[0].id)}
 		{@const l = group.listings[0]}
 		<li class="flex gap-3 px-1 py-3">
 			<div class="min-w-0 flex-1">
 				{@render cpuCell(group)}
-				<!-- Long drive lists wrap on a phone; .figure alone never breaks. -->
-				<p class="figure mt-1 text-label whitespace-normal text-ink-2">
+				<p class="mt-1 text-label text-ink-2">
 					{l.ram_size} GB · {storageLines(l).join(' · ') || 'no drives'}
 				</p>
 				<p class="text-label text-ink-3">{datacenterName(l.datacenter)}</p>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { refreshEvery } from '$lib/live';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import { matchesFilter, monthlyPrice, type HistoryRange, type Listing } from '@server-radar/core';
@@ -51,8 +51,7 @@
 	let { data } = $props();
 
 	// The page owns the filter from here on; the server only seeds it.
-	// svelte-ignore state_referenced_locally
-	let filter: ServerFilter = $state(data.urlFilter ?? createDefaultFilter());
+	let filter: ServerFilter = $state(untrack(() => data.urlFilter ?? createDefaultFilter()));
 	let sort: SortKey = $state(
 		SORT_OPTIONS.some((o) => o.value === page.url.searchParams.get('sort'))
 			? (page.url.searchParams.get('sort') as SortKey)
@@ -200,7 +199,6 @@
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		eyebrow="Server search"
 		title="Find your next Hetzner server"
 		lede="Every server in Hetzner’s auction and standard range, filtered your way, with the price history behind each search."
 	>
@@ -214,16 +212,15 @@
 		</EmptyState>
 	{:else}
 		<div class="mt-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
-			<aside
-				class="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain pt-1 pr-1 pb-8 lg:block"
-				aria-label="Filter"
-			>
+			<aside class="hidden pt-1 lg:block" aria-label="Filter">
 				{@render filterHeader()}
 				<FilterPanel bind:filter listings={data.listings} />
 			</aside>
 
 			<div class="min-w-0">
-				<div class="grid grid-cols-3 gap-3">
+				<div
+					class="grid grid-cols-3 gap-3 md:gap-x-0 md:divide-x md:divide-line md:*:px-5 md:*:first:pl-0"
+				>
 					<Stat label="Matching" value={matching.length.toLocaleString('en-US')} />
 					<Stat
 						label="Lowest"
@@ -264,18 +261,10 @@
 						aria-label="Sort by"
 						bind:value={sort}
 						options={SORT_OPTIONS}
-						class="w-40"
+						class="w-40 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
 					/>
-					<Input
-						bind:value={maxPrice}
-						inputmode="decimal"
-						placeholder="Max price"
-						aria-label="Maximum monthly price"
-						suffix={prefs.currency === 'EUR' ? '€' : '$'}
-						size="sm"
-						class="w-32"
-					/>
-					<Switch bind:checked={grouped} label="Group identical" class="ml-1" />
+					<!-- On phones these two live in the filter sheet, to keep this bar one row. -->
+					<div class="contents max-sm:hidden">{@render viewControls()}</div>
 					<div class="ml-auto flex gap-2">
 						<Button
 							size="sm"
@@ -322,7 +311,23 @@
 	{/if}
 </div>
 
+{#snippet viewControls()}
+	<Input
+		bind:value={maxPrice}
+		inputmode="decimal"
+		placeholder="Max price"
+		aria-label="Maximum monthly price"
+		suffix={prefs.currency === 'EUR' ? '€' : '$'}
+		size="sm"
+		class="w-32"
+	/>
+	<Switch bind:checked={grouped} label="Group identical" class="ml-1" />
+{/snippet}
+
 <Dialog bind:open={filtersOpen} variant="sheet" title="Filter">
+	<div class="mb-4 flex flex-wrap items-center gap-3 border-b border-line pb-4 sm:hidden">
+		{@render viewControls()}
+	</div>
 	{#if !isDefault}
 		<div class="-mt-2 mb-1 flex justify-end">
 			<Button variant="ghost" size="sm" onclick={reset}><RotateCcw class="size-3.5" /> Reset</Button
