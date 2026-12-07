@@ -23,7 +23,7 @@
 	} = $props();
 
 	const tones: Record<Tone, string> = {
-		info: 'border-line bg-surface text-ink-2 [--icon:var(--ink-2)]',
+		info: 'border-line bg-surface text-ink-2 [--icon:var(--signal)]',
 		success: 'border-transparent bg-good-soft text-ink [--icon:var(--good)]',
 		warn: 'border-transparent bg-warn-soft text-ink [--icon:var(--warn)]',
 		danger: 'border-transparent bg-danger-soft text-ink [--icon:var(--danger)]'
@@ -34,12 +34,18 @@
 
 <div
 	role={tone === 'danger' || tone === 'warn' ? 'alert' : 'status'}
-	class={cn('flex gap-3 rounded-md border px-3.5 py-3 text-sm', tones[tone], className)}
+	class={cn(
+		'flex gap-3 rounded-md border border-l-2 border-l-(--icon) px-3.5 py-3 text-sm',
+		tones[tone],
+		className
+	)}
 >
 	<Icon class="mt-0.5 size-4 shrink-0 text-(--icon)" aria-hidden="true" />
 	<div class="min-w-0 flex-1">
-		{#if title}<p class="font-medium text-ink">{title}</p>{/if}
-		{#if children}<div class={title ? 'mt-0.5' : ''}>{@render children()}</div>{/if}
+		{#if title}
+			<p class="font-mono text-xs font-medium tracking-[0.12em] text-ink uppercase">{title}</p>
+		{/if}
+		{#if children}<div class={title ? 'mt-1' : ''}>{@render children()}</div>{/if}
 	</div>
 	{#if actions}<div class="flex shrink-0 items-start gap-2">{@render actions()}</div>{/if}
 </div>

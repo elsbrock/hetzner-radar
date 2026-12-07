@@ -1,33 +1,46 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Bug from '@lucide/svelte/icons/bug';
-	import CircleQuestionMark from '@lucide/svelte/icons/circle-question-mark';
+	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import Button from '$lib/ui/Button.svelte';
 	import { GITHUB_URL } from '$lib/components/shell/nav';
+
+	const notFound = $derived(page.status === 404);
+	const cpu = $derived(notFound && page.url.pathname.startsWith('/servers/cpu/'));
+
+	const title = $derived(
+		cpu
+			? 'We don’t track that CPU'
+			: notFound
+				? 'This page doesn’t exist'
+				: 'Something went wrong on our side'
+	);
+	const lede = $derived(
+		cpu
+			? 'No server with this CPU has been in the auction in the last 90 days, or the address is mistyped.'
+			: notFound
+				? 'The address may be mistyped, or the page has moved.'
+				: 'Try again in a moment. If it keeps happening, please report it.'
+	);
 </script>
 
 <svelte:head>
-	<title>{page.status === 500 ? 'Server Error' : 'Not Found'} — Server Radar</title>
+	<title>{notFound ? 'Not found' : 'Error'} — Server Radar</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center sm:px-6">
-	{#if page.status === 500}
-		<Bug class="mb-6 size-16 text-ink-3" aria-hidden="true" />
-		<h1 class="text-title font-semibold text-ink">Server Error</h1>
-		<p class="mt-3 text-ink-2">
-			Uh-oh! It seems you have hit a bug. Please consider <a
-				href="{GITHUB_URL}/issues/new"
-				class="link">reporting</a
-			> it. We will do our best to fix it. Thank you.
-		</p>
-	{:else}
-		<CircleQuestionMark class="mb-6 size-16 text-ink-3" aria-hidden="true" />
-		<h1 class="text-title font-semibold text-ink">Not Found</h1>
-		<p class="mt-3 text-ink-2">
-			The page you are looking for does not exist. Please consider <a
-				href="{GITHUB_URL}/issues/new"
-				class="link">reporting</a
-			> this in case you have followed a link on this page. Thank you.
-		</p>
-	{/if}
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	<PageHeader eyebrow="Error {page.status} · no signal" {title} {lede}>
+		<div class="mt-6 flex flex-wrap gap-2">
+			{#if cpu}
+				<Button variant="primary" href="/servers/cpu">All CPUs</Button>
+				<Button href="/analyze">Search the auction</Button>
+			{:else if notFound}
+				<Button variant="primary" href="/">Go home</Button>
+				<Button href="/analyze">Search the auction</Button>
+			{:else}
+				<Button variant="primary" onclick={() => location.reload()}>Try again</Button>
+				<Button href="{GITHUB_URL}/issues/new" target="_blank" rel="noopener">Report it</Button>
+			{/if}
+		</div>
+	</PageHeader>
 </div>

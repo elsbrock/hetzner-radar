@@ -163,7 +163,7 @@
 			value={!range
 				? '—'
 				: prefs.price(range.min, true) === prefs.price(range.max, true)
-					? prefs.price(range.min, true)
+					? prefs.price(range.min)
 					: `${prefs.price(range.min, true)} – ${prefs.price(range.max, true)}`}
 			note="per month"
 		/>

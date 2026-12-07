@@ -9,7 +9,7 @@ export const load: PageServerLoad = async ({ params, platform, setHeaders }) => 
 	if (!snapshot) error(503, 'Data unavailable');
 
 	const cpu = cpuBySlug(snapshot.listings, params.slug);
-	if (!cpu) error(404, 'CPU not found');
+	if (!cpu) error(404, 'We don’t track that CPU');
 
 	return {
 		cpu,

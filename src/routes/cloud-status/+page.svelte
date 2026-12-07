@@ -26,6 +26,7 @@
 	import Skeleton from '$lib/ui/Skeleton.svelte';
 	import { relativeTime } from '$lib/format';
 	import { refreshEvery } from '$lib/live';
+	import { scrollFade } from '$lib/ui/scroll-fade';
 	import { SUPPORTED_VS_AVAILABLE_NOTE } from '$lib/cloud-insights';
 	import {
 		HISTORY_RANGES,
@@ -437,7 +438,10 @@
 				</Button>
 			</EmptyState>
 		{:else}
-			<div class="relative mt-4 overflow-x-auto rounded-lg border border-line">
+			<div
+				use:scrollFade
+				class="scroll-fade relative mt-4 overflow-x-auto rounded-lg border border-line"
+			>
 				<table class="table-ui matrix">
 					<caption class="sr-only">
 						Availability of {shownTypes} server types in {status.locations.length} locations

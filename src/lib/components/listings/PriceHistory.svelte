@@ -46,6 +46,7 @@
 						id: 'median',
 						label: 'Median',
 						slot: 2 as const,
+						dash: true,
 						points: days.map((d) => ({ x: Date.parse(d.day), y: d.median }))
 					}
 				]

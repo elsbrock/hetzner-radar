@@ -10,6 +10,7 @@
 	import { prefs } from '$lib/prefs.svelte';
 	import { datacenterName, storageLines } from '$lib/format';
 	import { encodeFilter } from '$lib/filter';
+	import { scrollFade } from '$lib/ui/scroll-fade';
 
 	let { data } = $props();
 
@@ -57,7 +58,8 @@
 
 	<nav
 		aria-label="Categories"
-		class="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+		use:scrollFade
+		class="scroll-fade -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
 	>
 		{#each DEAL_CATEGORIES as c (c.id)}
 			<a
@@ -94,9 +96,14 @@
 					{#each deals as l, i (l.id)}
 						{@const unit = perUnit(category, l)}
 						<li
+							data-lead={i === 0 ? '' : undefined}
 							class="signal-edge relative flex flex-col rounded-lg border border-line bg-bg p-4 transition-colors hover:bg-surface"
 						>
-							<span class="font-mono text-[0.6875rem] tracking-[0.12em] text-ink-3">
+							<span
+								class="font-mono text-[0.6875rem] tracking-[0.12em] {i === 0
+									? 'text-accent'
+									: 'text-ink-3'}"
+							>
 								{String(i + 1).padStart(2, '0')}
 							</span>
 							<button

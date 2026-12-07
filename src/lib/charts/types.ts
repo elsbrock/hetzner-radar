@@ -17,4 +17,6 @@ export interface LineSeries {
 	label: string;
 	slot: SeriesSlot;
 	points: Point[];
+	/** Drawn dashed, so it stays visible where it runs on top of another line. */
+	dash?: boolean;
 }

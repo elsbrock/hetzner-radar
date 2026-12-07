@@ -87,7 +87,7 @@
 								<th scope="col" class="hidden sm:table-cell">Cores / threads</th>
 								<th scope="col" class="text-right">Geekbench multicore</th>
 								<th scope="col" class="hidden text-right sm:table-cell">Listed</th>
-								<th scope="col" class="text-right">From</th>
+								<th scope="col" class="text-right">From, monthly</th>
 							</tr>
 						</thead>
 						<tbody>

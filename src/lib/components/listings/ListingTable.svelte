@@ -6,6 +6,7 @@
 	import { prefs } from '$lib/prefs.svelte';
 	import { datacenterName, relativeTime, storageLines } from '$lib/format';
 	import type { ListingGroup } from '$lib/listings';
+	import { scrollFade } from '$lib/ui/scroll-fade';
 
 	/**
 	 * The result list. A table on wide screens, stacked rows on phones; one row
@@ -81,7 +82,10 @@
 			+{group.listings.length - 1} more up to {prefs.price(price(group.listings.at(-1)!), true)}
 		</p>
 	{:else if note}
-		<p class="text-label whitespace-normal text-ink-3">
+		<p
+			class="text-label whitespace-nowrap text-ink-3"
+			title={note.startsWith('drops') ? 'Hetzner’s next scheduled price drop' : undefined}
+		>
 			{#if note.startsWith('drops')}<TrendingDown
 					class="inline size-3 align-[-1px]"
 					aria-hidden="true"
@@ -92,7 +96,7 @@
 {/snippet}
 
 <!-- Wide screens -->
-<div class="hidden overflow-x-auto md:block">
+<div use:scrollFade class="scroll-fade hidden overflow-x-auto md:block">
 	<table class="table-ui">
 		<thead>
 			<tr>
@@ -119,7 +123,7 @@
 							? `${new Set(group.listings.map((m) => m.datacenter)).size} locations`
 							: datacenterName(l.datacenter)}
 					</td>
-					<td class="w-32 text-right whitespace-nowrap">{@render priceCell(group)}</td>
+					<td class="w-40 text-right whitespace-nowrap">{@render priceCell(group)}</td>
 				</tr>
 			{/each}
 		</tbody>

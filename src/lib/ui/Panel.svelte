@@ -32,8 +32,10 @@
 	{...rest}
 >
 	{#if title || actions}
-		<header class="flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2">
-			{#if title}<h2 class="text-sm font-semibold text-ink">{title}</h2>{/if}
+		<header
+			class="panel-head flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2"
+		>
+			{#if title}<h2 class="panel-title">{title}</h2>{/if}
 			{#if actions}<div class="flex items-center gap-2">{@render actions()}</div>{/if}
 		</header>
 	{/if}

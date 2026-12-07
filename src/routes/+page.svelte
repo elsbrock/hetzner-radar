@@ -180,7 +180,9 @@
 		<Stat
 			label="Alerts delivered"
 			value={fmt(data.delivered)}
-			note="{fmt(data.watching)} watching"
+			note={data.watching
+				? `${fmt(data.watching)} alerts watching`
+				: 'by email, Discord or webhook'}
 		/>
 	</div>
 </section>

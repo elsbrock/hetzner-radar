@@ -23,7 +23,8 @@
 		formatY = compactNumber,
 		includeZero = false,
 		area = false,
-		legend = true
+		legend = true,
+		empty = 'No data for this period.'
 	}: {
 		series: LineSeries[];
 		/** Accessible name of the chart; also the table caption. */
@@ -36,6 +37,8 @@
 		/** A light wash under a single series. */
 		area?: boolean;
 		legend?: boolean;
+		/** Shown in place of the chart when no series has a value. */
+		empty?: string;
 	} = $props();
 
 	let width = $state(0);
@@ -45,6 +48,7 @@
 	const xs = $derived(
 		[...new Set(series.flatMap((s) => s.points.map((p) => p.x)))].sort((a, b) => a - b)
 	);
+	const hasData = $derived(series.some((s) => s.points.some((p) => p.y !== null)));
 	const byX = $derived(series.map((s) => new Map(s.points.map((p) => [p.x, p.y]))));
 
 	const yTicks = $derived.by(() => {
@@ -128,169 +132,189 @@
 </script>
 
 <figure class="min-w-0">
-	{#if legend || xs.length > 0}
-		<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-			{#if legend && series.length > 1}
-				<Legend items={series.map((s) => ({ label: s.label, slot: s.slot }))} />
-			{:else}
-				<span></span>
-			{/if}
-			<button
-				type="button"
-				class="text-label text-ink-3 hover:text-ink"
-				aria-pressed={showTable}
-				onclick={() => (showTable = !showTable)}
-			>
-				{showTable ? 'Chart' : 'Table'}
-			</button>
-		</div>
-	{/if}
-
-	{#if !showTable}
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+	{#if !hasData}
 		<div
-			class="relative outline-offset-4"
+			class="grid place-items-center rounded-md border border-dashed border-line px-4 text-center text-sm text-ink-3"
 			style:height="{height}px"
-			bind:clientWidth={width}
-			role="img"
-			aria-label="{label}. Use the arrow keys to read values, or switch to the table."
-			tabindex="0"
-			onkeydown={onKey}
-			onblur={() => (active = null)}
 		>
-			{#if width > 0 && xs.length > 0}
-				<svg
-					{width}
-					{height}
-					class="block overflow-visible"
-					onpointermove={onPointer}
-					onpointerleave={() => (active = null)}
-					aria-hidden="true"
-				>
-					{#each yTicks as t (t)}
-						<line
-							x1={margin.left}
-							x2={margin.left + plotW}
-							y1={y(t)}
-							y2={y(t)}
-							stroke="var(--line)"
-							shape-rendering="crispEdges"
-						/>
-						<text
-							x={margin.left - 8}
-							y={y(t)}
-							dy="0.32em"
-							text-anchor="end"
-							class="figure fill-ink-3 text-[11px]">{formatY(t)}</text
-						>
-					{/each}
-					{#each xTicks as t (t)}
-						<text x={x(t)} y={height - 6} text-anchor="middle" class="figure fill-ink-3 text-[11px]"
-							>{formatX(t)}</text
-						>
-					{/each}
-
-					{#if area && series.length === 1}
-						<path d={areaFor(series[0].points)} fill={seriesColor(series[0].slot)} opacity="0.1" />
-					{/if}
-					{#each series as s (s.id)}
-						<path
-							d={pathFor(s.points)}
-							fill="none"
-							stroke={seriesColor(s.slot)}
-							stroke-width="2"
-							stroke-linejoin="round"
-							stroke-linecap="round"
-						/>
-					{/each}
-
-					{#if activeX !== null}
-						<line
-							x1={x(activeX)}
-							x2={x(activeX)}
-							y1={margin.top}
-							y2={margin.top + plotH}
-							stroke="var(--line-strong)"
-							shape-rendering="crispEdges"
-						/>
-						{#each series as s, i (s.id)}
-							{@const v = byX[i].get(activeX)}
-							{#if v !== undefined && v !== null}
-								<circle
-									cx={x(activeX)}
-									cy={y(v)}
-									r="4"
-									fill={seriesColor(s.slot)}
-									stroke="var(--bg)"
-									stroke-width="2"
-								/>
-							{/if}
-						{/each}
-					{:else}
-						{#each series as s (s.id)}
-							{@const end = lastPoint(s.points)}
-							{#if end}
-								<circle
-									cx={x(end.x)}
-									cy={y(end.y!)}
-									r="4"
-									fill={seriesColor(s.slot)}
-									stroke="var(--bg)"
-									stroke-width="2"
-								/>
-							{/if}
-						{/each}
-					{/if}
-				</svg>
-
-				{#if activeX !== null && active !== null}
-					<div
-						class="pointer-events-none absolute top-0 z-10 min-w-36 rounded-md border border-line bg-bg px-3 py-2 text-label shadow-(--shadow-overlay)"
-						style:left="{tooltipLeft}px"
-						style:transform={tooltipLeft > width / 2
-							? 'translateX(calc(-100% - 12px))'
-							: 'translateX(12px)'}
-					>
-						<p class="mb-1 text-ink-3">{formatX(activeX)}</p>
-						{#each series as s, i (s.id)}
-							{@const v = byX[i].get(activeX)}
-							<p class="flex items-center gap-2 whitespace-nowrap">
-								<span class="h-0.5 w-3 shrink-0 rounded-full" style:background={seriesColor(s.slot)}
-								></span>
-								<span class="figure font-medium text-ink"
-									>{v === undefined || v === null ? '–' : formatY(v)}</span
-								>
-								{#if series.length > 1}<span class="text-ink-3">{s.label}</span>{/if}
-							</p>
-						{/each}
-					</div>
+			<p>{empty}</p>
+		</div>
+	{:else}
+		{#if legend || xs.length > 0}
+			<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+				{#if legend && series.length > 1}
+					<Legend items={series.map((s) => ({ label: s.label, slot: s.slot, dash: s.dash }))} />
+				{:else}
+					<span></span>
 				{/if}
-			{/if}
+				<button
+					type="button"
+					class="text-label text-ink-3 hover:text-ink"
+					aria-pressed={showTable}
+					onclick={() => (showTable = !showTable)}
+				>
+					{showTable ? 'Chart' : 'Table'}
+				</button>
+			</div>
+		{/if}
+
+		{#if !showTable}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+			<div
+				class="relative outline-offset-4"
+				style:height="{height}px"
+				bind:clientWidth={width}
+				role="img"
+				aria-label="{label}. Use the arrow keys to read values, or switch to the table."
+				tabindex="0"
+				onkeydown={onKey}
+				onblur={() => (active = null)}
+			>
+				{#if width > 0 && xs.length > 0}
+					<svg
+						{width}
+						{height}
+						class="block overflow-visible"
+						onpointermove={onPointer}
+						onpointerleave={() => (active = null)}
+						aria-hidden="true"
+					>
+						{#each yTicks as t (t)}
+							<line
+								x1={margin.left}
+								x2={margin.left + plotW}
+								y1={y(t)}
+								y2={y(t)}
+								stroke="var(--line)"
+								shape-rendering="crispEdges"
+							/>
+							<text
+								x={margin.left - 8}
+								y={y(t)}
+								dy="0.32em"
+								text-anchor="end"
+								class="figure fill-ink-3 text-[11px]">{formatY(t)}</text
+							>
+						{/each}
+						{#each xTicks as t (t)}
+							<text
+								x={x(t)}
+								y={height - 6}
+								text-anchor="middle"
+								class="figure fill-ink-3 text-[11px]">{formatX(t)}</text
+							>
+						{/each}
+
+						{#if area && series.length === 1}
+							<path
+								d={areaFor(series[0].points)}
+								fill={seriesColor(series[0].slot)}
+								opacity="0.1"
+							/>
+						{/if}
+						{#each series as s (s.id)}
+							<path
+								d={pathFor(s.points)}
+								fill="none"
+								stroke={seriesColor(s.slot)}
+								stroke-width="2"
+								stroke-dasharray={s.dash ? '5 4' : undefined}
+								stroke-linejoin="round"
+								stroke-linecap={s.dash ? 'butt' : 'round'}
+							/>
+						{/each}
+
+						{#if activeX !== null}
+							<line
+								x1={x(activeX)}
+								x2={x(activeX)}
+								y1={margin.top}
+								y2={margin.top + plotH}
+								stroke="var(--line-strong)"
+								shape-rendering="crispEdges"
+							/>
+							{#each series as s, i (s.id)}
+								{@const v = byX[i].get(activeX)}
+								{#if v !== undefined && v !== null}
+									<circle
+										cx={x(activeX)}
+										cy={y(v)}
+										r="4"
+										fill={seriesColor(s.slot)}
+										stroke="var(--bg)"
+										stroke-width="2"
+									/>
+								{/if}
+							{/each}
+						{:else}
+							{#each series as s (s.id)}
+								{@const end = lastPoint(s.points)}
+								{#if end}
+									<circle
+										cx={x(end.x)}
+										cy={y(end.y!)}
+										r="4"
+										fill={seriesColor(s.slot)}
+										stroke="var(--bg)"
+										stroke-width="2"
+									/>
+								{/if}
+							{/each}
+						{/if}
+					</svg>
+
+					{#if activeX !== null && active !== null}
+						<div
+							class="pointer-events-none absolute top-0 z-10 min-w-36 rounded-md border border-line bg-bg px-3 py-2 text-label shadow-(--shadow-overlay)"
+							style:left="{tooltipLeft}px"
+							style:transform={tooltipLeft > width / 2
+								? 'translateX(calc(-100% - 12px))'
+								: 'translateX(12px)'}
+						>
+							<p class="mb-1 text-ink-3">{formatX(activeX)}</p>
+							{#each series as s, i (s.id)}
+								{@const v = byX[i].get(activeX)}
+								<p class="flex items-center gap-2 whitespace-nowrap">
+									<span
+										class="h-0.5 w-3 shrink-0 rounded-full"
+										style:background={seriesColor(s.slot)}
+									></span>
+									<span class="figure font-medium text-ink"
+										>{v === undefined || v === null ? '–' : formatY(v)}</span
+									>
+									{#if series.length > 1}<span class="text-ink-3">{s.label}</span>{/if}
+								</p>
+							{/each}
+						</div>
+					{/if}
+				{/if}
+			</div>
+		{/if}
+
+		<div class={showTable ? 'max-h-80 overflow-auto' : 'sr-only'}>
+			<table class="table-ui">
+				<caption class="sr-only">{label}</caption>
+				<thead>
+					<tr>
+						<th scope="col">{xKind === 'time' ? 'Date' : 'Value'}</th>
+						{#each series as s (s.id)}<th scope="col" class="text-right">{s.label}</th>{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each xs as xv (xv)}
+						<tr>
+							<td class="figure">{formatX(xv)}</td>
+							{#each series as s, j (s.id)}
+								{@const v = byX[j].get(xv)}
+								<td class="figure text-right">{v === undefined || v === null ? '–' : formatY(v)}</td
+								>
+							{/each}
+						</tr>
+					{:else}
+						<tr><td colspan={series.length + 1} class="text-ink-3">No data.</td></tr>
+					{/each}
+				</tbody>
+			</table>
 		</div>
 	{/if}
-
-	<div class={showTable ? 'max-h-80 overflow-auto' : 'sr-only'}>
-		<table class="table-ui">
-			<caption class="sr-only">{label}</caption>
-			<thead>
-				<tr>
-					<th scope="col">{xKind === 'time' ? 'Date' : 'Value'}</th>
-					{#each series as s (s.id)}<th scope="col" class="text-right">{s.label}</th>{/each}
-				</tr>
-			</thead>
-			<tbody>
-				{#each xs as xv (xv)}
-					<tr>
-						<td class="figure">{formatX(xv)}</td>
-						{#each series as s, j (s.id)}
-							{@const v = byX[j].get(xv)}
-							<td class="figure text-right">{v === undefined || v === null ? '–' : formatY(v)}</td>
-						{/each}
-					</tr>
-				{:else}
-					<tr><td colspan={series.length + 1} class="text-ink-3">No data.</td></tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
 </figure>

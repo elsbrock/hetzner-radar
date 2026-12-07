@@ -144,6 +144,7 @@
 				<LineChart
 					label="Average last price of servers leaving the auction, by day"
 					series={[line('leaving', 'Average last price', 1, stats.leaving)]}
+					empty="No servers left the auction in this period."
 					formatY={moneyWhole}
 					area
 					legend={false}

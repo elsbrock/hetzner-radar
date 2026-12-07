@@ -136,8 +136,8 @@
 						{#if listing.fixed_price || !listing.next_reduce_at}
 							This price is final; it will not drop further.
 						{:else}
-							Hetzner lowers this price {relativeTime(listing.next_reduce_at)} unless someone buys it
-							first.
+							Hetzner’s auction schedule lowers this price {relativeTime(listing.next_reduce_at)},
+							unless someone buys it first.
 						{/if}
 					</p>
 				{/if}
