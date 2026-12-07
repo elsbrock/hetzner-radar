@@ -17,7 +17,17 @@
 
 :root {
 	color-scheme: light dark;
+}
 
+/*
+ * A token resolves where it is defined. The production build lowers
+ * light-dark() to variables that `color-scheme` sets, so an element that
+ * changes the scheme (a console, the header above one) defines the tokens
+ * again; defined only on :root, they would keep the page's scheme inside it.
+ */
+:root,
+.console,
+:root:has(#main > .console:first-child) .site-header {
 	/* Warm neutrals: paper and graphite, not blue-grey. */
 	--bg: light-dark(#fcfbf9, #0f0d0b);
 	--surface: light-dark(#f4f2ee, #1a1714);
