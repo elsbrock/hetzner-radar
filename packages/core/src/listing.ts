@@ -96,15 +96,17 @@ export function totalStorage(listing: Listing): number {
 }
 
 /**
- * Where to buy it. Auctions link to the listing, catalogue products to a
- * catalogue search for the product name. `campaign` names the page the link
- * sits on, for Hetzner's referral stats.
+ * Where to buy it. Auctions link to the auction filtered to the listing (its
+ * `freetext` search; the older `#search=` fragment is ignored once the URL
+ * has a query), catalogue products to the product's own page. `campaign`
+ * names the page the link sits on, for Hetzner's referral stats.
  */
 export function hetznerUrl(listing: Listing, campaign: string): string {
 	const utm = `utm_source=server-radar&utm_medium=referral&utm_campaign=${encodeURIComponent(campaign)}`;
 	if (listing.server_type === 'standard') {
-		const product = encodeURIComponent(listing.information[0] ?? '');
-		return `https://www.hetzner.com/dedicated-rootserver?${utm}#search=${product}`;
+		const product = listing.information[0]?.trim().toLowerCase();
+		const page = product ? `${encodeURIComponent(product)}/` : '';
+		return `https://www.hetzner.com/dedicated-rootserver/${page}?${utm}`;
 	}
-	return `https://www.hetzner.com/sb/?${utm}#search=${listing.id}`;
+	return `https://www.hetzner.com/sb/?freetext=${listing.id}&${utm}`;
 }
