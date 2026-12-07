@@ -1,0 +1,481 @@
+{
+	"server": [
+		{
+			"product": {
+				"id": 1000
+			},
+			"name": "AX102",
+			"cpuData": {
+				"cpu": "AMD Ryzen 9 7950X3D",
+				"cores": 16,
+				"threads": 32,
+				"cpuGeneration": "Raphael (Zen 4)"
+			},
+			"priceData": {
+				"price": 258.7,
+				"setupPrice": 129.0
+			},
+			"filterData": {
+				"ramEcc": true
+			},
+			"details": {
+				"countries": [
+					{
+						"shortcode": "DE",
+						"name": "Germany"
+					},
+					{
+						"shortcode": "FI",
+						"name": "Finland"
+					}
+				],
+				"datacenter": {
+					"FSN1": {
+						"datacenter": "FSN1",
+						"countryShortCode": "DE"
+					},
+					"HEL1": {
+						"datacenter": "HEL1",
+						"countryShortCode": "FI"
+					}
+				},
+				"bandwidth": 1000,
+				"traffic": "Unlimited"
+			},
+			"variations": [
+				{
+					"ram": [
+						{
+							"Size": 128,
+							"SizeUnit": "GB",
+							"Amount": 1,
+							"Generation": "DDR5",
+							"Type": "ECC"
+						}
+					],
+					"drive": [
+						{
+							"RealSize": 1920,
+							"Size": 1920,
+							"SizeUnit": "GB",
+							"Amount": 2,
+							"Type": "NVME"
+						}
+					]
+				}
+			],
+			"specials": [],
+			"gpuData": null
+		},
+		{
+			"product": {
+				"id": 1001
+			},
+			"name": "AX42",
+			"cpuData": {
+				"cpu": "AMD Ryzen 7 PRO 8700GE",
+				"cores": 8,
+				"threads": 16,
+				"cpuGeneration": "Octa-Core Phoenix 1 (Zen4)"
+			},
+			"priceData": {
+				"price": 98.7,
+				"setupPrice": 49.0
+			},
+			"filterData": {
+				"ramEcc": true
+			},
+			"details": {
+				"countries": [
+					{
+						"shortcode": "DE",
+						"name": "Germany"
+					},
+					{
+						"shortcode": "FI",
+						"name": "Finland"
+					}
+				],
+				"datacenter": {
+					"HEL1": {
+						"datacenter": "HEL1",
+						"countryShortCode": "FI"
+					},
+					"FSN1": {
+						"datacenter": "FSN1",
+						"countryShortCode": "DE"
+					}
+				},
+				"bandwidth": 1000,
+				"traffic": "Unlimited"
+			},
+			"variations": [
+				{
+					"ram": [
+						{
+							"Size": 64,
+							"SizeUnit": "GB",
+							"Amount": 1,
+							"Generation": "DDR5",
+							"Type": "ECC"
+						}
+					],
+					"drive": [
+						{
+							"RealSize": 512,
+							"Size": 512,
+							"SizeUnit": "GB",
+							"Amount": 2,
+							"Type": "NVME"
+						}
+					]
+				}
+			],
+			"specials": [],
+			"gpuData": null
+		},
+		{
+			"product": {
+				"id": 1002
+			},
+			"name": "EX131",
+			"cpuData": {
+				"cpu": "Intel Xeon Gold 6731P",
+				"cores": 32,
+				"threads": 64,
+				"cpuGeneration": "Granite Rapids"
+			},
+			"priceData": {
+				"price": 558.7,
+				"setupPrice": 279.0
+			},
+			"filterData": {
+				"ramEcc": true
+			},
+			"details": {
+				"countries": [
+					{
+						"shortcode": "DE",
+						"name": "Germany"
+					},
+					{
+						"shortcode": "FI",
+						"name": "Finland"
+					}
+				],
+				"datacenter": {
+					"FSN1": {
+						"datacenter": "FSN1",
+						"countryShortCode": "DE"
+					}
+				},
+				"bandwidth": 1000,
+				"traffic": "Unlimited"
+			},
+			"variations": [
+				{
+					"ram": [
+						{
+							"Size": 128,
+							"SizeUnit": "GB",
+							"Amount": 1,
+							"Generation": "DDR5",
+							"Type": "ECC"
+						}
+					],
+					"drive": [
+						{
+							"RealSize": 1920,
+							"Size": 1920,
+							"SizeUnit": "GB",
+							"Amount": 2,
+							"Type": "NVME"
+						}
+					]
+				}
+			],
+			"specials": [],
+			"gpuData": null
+		},
+		{
+			"product": {
+				"id": 1003
+			},
+			"name": "EX63",
+			"cpuData": {
+				"cpu": "Intel Core Ultra 7 265",
+				"cores": 20,
+				"threads": 20,
+				"cpuGeneration": "Arrow Lake"
+			},
+			"priceData": {
+				"price": 148.7,
+				"setupPrice": 74.0
+			},
+			"filterData": {
+				"ramEcc": true
+			},
+			"details": {
+				"countries": [
+					{
+						"shortcode": "DE",
+						"name": "Germany"
+					},
+					{
+						"shortcode": "FI",
+						"name": "Finland"
+					}
+				],
+				"datacenter": {
+					"FSN1": {
+						"datacenter": "FSN1",
+						"countryShortCode": "DE"
+					},
+					"HEL1": {
+						"datacenter": "HEL1",
+						"countryShortCode": "FI"
+					}
+				},
+				"bandwidth": 1000,
+				"traffic": "Unlimited"
+			},
+			"variations": [
+				{
+					"ram": [
+						{
+							"Size": 64,
+							"SizeUnit": "GB",
+							"Amount": 1,
+							"Generation": "DDR5",
+							"Type": "ECC"
+						}
+					],
+					"drive": [
+						{
+							"RealSize": 1000,
+							"Size": 1000,
+							"SizeUnit": "GB",
+							"Amount": 2,
+							"Type": "NVME"
+						}
+					]
+				}
+			],
+			"specials": [],
+			"gpuData": null
+		},
+		{
+			"product": {
+				"id": 1004
+			},
+			"name": "GEX45",
+			"cpuData": {
+				"cpu": "Intel Core i5-13500",
+				"cores": 14,
+				"threads": 20,
+				"cpuGeneration": "Raptor Lake-S"
+			},
+			"priceData": {
+				"price": 213.7,
+				"setupPrice": 209.0
+			},
+			"filterData": {
+				"ramEcc": false
+			},
+			"details": {
+				"countries": [
+					{
+						"shortcode": "DE",
+						"name": "Germany"
+					},
+					{
+						"shortcode": "FI",
+						"name": "Finland"
+					}
+				],
+				"datacenter": {
+					"HEL1": {
+						"datacenter": "HEL1",
+						"countryShortCode": "FI"
+					}
+				},
+				"bandwidth": 1000,
+				"traffic": "Unlimited"
+			},
+			"variations": [
+				{
+					"ram": [
+						{
+							"Size": 64,
+							"SizeUnit": "GB",
+							"Amount": 1,
+							"Generation": "DDR4",
+							"Type": null
+						}
+					],
+					"drive": [
+						{
+							"RealSize": 512,
+							"Size": 512,
+							"SizeUnit": "GB",
+							"Amount": 2,
+							"Type": "NVME"
+						}
+					]
+				}
+			],
+			"specials": [],
+			"gpuData": {
+				"gpu": "GPU"
+			}
+		},
+		{
+			"product": {
+				"id": 1005
+			},
+			"name": "SX135",
+			"cpuData": {
+				"cpu": "AMD Ryzen 9 3900",
+				"cores": 12,
+				"threads": 24,
+				"cpuGeneration": "Matisse (Zen2)"
+			},
+			"priceData": {
+				"price": 448.7,
+				"setupPrice": 224.0
+			},
+			"filterData": {
+				"ramEcc": true
+			},
+			"details": {
+				"countries": [
+					{
+						"shortcode": "DE",
+						"name": "Germany"
+					},
+					{
+						"shortcode": "FI",
+						"name": "Finland"
+					}
+				],
+				"datacenter": {
+					"HEL1": {
+						"datacenter": "HEL1",
+						"countryShortCode": "FI"
+					},
+					"FSN1": {
+						"datacenter": "FSN1",
+						"countryShortCode": "DE"
+					}
+				},
+				"bandwidth": 1000,
+				"traffic": "Unlimited"
+			},
+			"variations": [
+				{
+					"ram": [
+						{
+							"Size": 128,
+							"SizeUnit": "GB",
+							"Amount": 1,
+							"Generation": "DDR4",
+							"Type": "ECC"
+						}
+					],
+					"drive": [
+						{
+							"RealSize": 1920,
+							"Size": 1920,
+							"SizeUnit": "GB",
+							"Amount": 2,
+							"Type": "NVME"
+						},
+						{
+							"RealSize": 22000,
+							"Size": 22000,
+							"SizeUnit": "GB",
+							"Amount": 8,
+							"Type": "HDD"
+						}
+					]
+				}
+			],
+			"specials": [],
+			"gpuData": null
+		},
+		{
+			"product": {
+				"id": 1006
+			},
+			"name": "SX65",
+			"cpuData": {
+				"cpu": "AMD Ryzen 7 3700X",
+				"cores": 8,
+				"threads": 16,
+				"cpuGeneration": "Matisse (Zen2)"
+			},
+			"priceData": {
+				"price": 273.7,
+				"setupPrice": 134.0
+			},
+			"filterData": {
+				"ramEcc": true
+			},
+			"details": {
+				"countries": [
+					{
+						"shortcode": "DE",
+						"name": "Germany"
+					},
+					{
+						"shortcode": "FI",
+						"name": "Finland"
+					}
+				],
+				"datacenter": {
+					"FSN1": {
+						"datacenter": "FSN1",
+						"countryShortCode": "DE"
+					},
+					"HEL1": {
+						"datacenter": "HEL1",
+						"countryShortCode": "FI"
+					}
+				},
+				"bandwidth": 1000,
+				"traffic": "Unlimited"
+			},
+			"variations": [
+				{
+					"ram": [
+						{
+							"Size": 64,
+							"SizeUnit": "GB",
+							"Amount": 1,
+							"Generation": "DDR4",
+							"Type": "ECC"
+						}
+					],
+					"drive": [
+						{
+							"RealSize": 1000,
+							"Size": 1000,
+							"SizeUnit": "GB",
+							"Amount": 2,
+							"Type": "NVME"
+						},
+						{
+							"RealSize": 22000,
+							"Size": 22000,
+							"SizeUnit": "GB",
+							"Amount": 4,
+							"Type": "HDD"
+						}
+					]
+				}
+			],
+			"specials": [],
+			"gpuData": null
+		}
+	]
+}
