@@ -4,6 +4,8 @@ import type { PageServerLoad } from './$types';
 
 /** How many servers the scope shows: the cheapest auction listing per CPU model. */
 const CONTACTS = 16;
+/** How many upcoming drops the board gets: more than it shows, so passed ones are replaced. */
+const DROPS = 12;
 
 type Count = { count: number };
 
@@ -48,6 +50,13 @@ export const load: PageServerLoad = async ({ platform, depends }) => {
 	}
 	const contacts = [...byCpu.values()].slice(0, CONTACTS);
 
+	// Hetzner lowers an auction price on a timer until the server sells: the
+	// soonest drops for the board, and every drop time for the count beside it.
+	const dropAt = (l: Listing) => (l.next_reduce_at ? Date.parse(l.next_reduce_at) : NaN);
+	const upcoming = auctions
+		.filter((l) => dropAt(l) > now)
+		.toSorted((a, b) => dropAt(a) - dropAt(b) || a.id - b.id);
+
 	const cpuModels = new Set(listings.map((l) => l.cpu)).size;
 	const datacenters = new Set(listings.map((l) => l.datacenter)).size;
 
@@ -57,6 +66,8 @@ export const load: PageServerLoad = async ({ platform, depends }) => {
 		listed: listings.length,
 		auctions: auctions.length,
 		contacts,
+		drops: upcoming.slice(0, DROPS),
+		dropTimes: upcoming.map(dropAt),
 		cpuModels,
 		datacenters,
 		watching,

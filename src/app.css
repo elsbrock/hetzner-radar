@@ -4,6 +4,7 @@
 @import '@fontsource/ibm-plex-sans/latin-600.css';
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource-variable/doto/index.css';
 
 /*
  * Server Radar design tokens.
@@ -106,6 +107,8 @@
 @theme {
 	--font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+	/* Dot matrix, for readouts at display size only: counts and countdowns. */
+	--font-readout: 'Doto Variable', var(--font-mono);
 
 	--radius-sm: 4px;
 	--radius-md: 6px;
@@ -201,6 +204,32 @@
 		font-family: var(--font-mono);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
+	}
+
+	/* A readout at display size: dot-matrix figures, for counts and countdowns. */
+	.readout {
+		font-family: var(--font-readout);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.01em;
+		white-space: nowrap;
+	}
+
+	/*
+	 * The instrument panel: dark in either theme (the tokens follow
+	 * color-scheme), on a faint grid, its readouts glowing like a display.
+	 */
+	.console {
+		color-scheme: dark;
+		color: var(--ink);
+		background:
+			radial-gradient(60rem 30rem at 75% 40%, rgb(249 115 22 / 0.07), transparent 70%),
+			linear-gradient(to right, var(--grid-line) 1px, transparent 1px) -1px -1px / 24px 24px,
+			linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) -1px -1px / 24px 24px,
+			var(--bg);
+	}
+	.console .readout {
+		text-shadow: 0 0 1.25rem color-mix(in oklab, currentColor 40%, transparent);
 	}
 
 	/* A horizontal scroller with more to the right (see $lib/ui/scroll-fade). */

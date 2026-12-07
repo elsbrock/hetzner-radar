@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { monthlyPrice } from '@server-radar/core';
+	import { monthlyPrice, type Listing } from '@server-radar/core';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bot from '@lucide/svelte/icons/bot';
 	import Seo from '$lib/components/shell/Seo.svelte';
@@ -8,23 +8,55 @@
 	import Logo from '$lib/components/shell/Logo.svelte';
 	import GitHubMark from '$lib/components/icons/GitHubMark.svelte';
 	import Scope from '$lib/components/landing/Scope.svelte';
+	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
 	import { DISCORD_URL, GITHUB_URL } from '$lib/components/shell/nav';
 	import Button from '$lib/ui/Button.svelte';
-	import Stat from '$lib/ui/Stat.svelte';
 	import { prefs } from '$lib/prefs.svelte';
 	import { refreshEvery } from '$lib/live';
-	import { datacenterName, storageLines } from '$lib/format';
+	import { datacenterName, formatCountdown, formatDate, storageLines } from '$lib/format';
 	import { encodeFilter, filterForListing } from '$lib/filter';
 
 	let { data } = $props();
 
-	onMount(() => refreshEvery('app:listings'));
+	// The clock the countdowns run on; null until mounted, so the server's time never shows.
+	let now: number | null = $state(null);
+	onMount(() => {
+		now = Date.now();
+		const tick = setInterval(() => (now = Date.now()), 1000);
+		const stop = refreshEvery('app:listings');
+		return () => {
+			clearInterval(tick);
+			stop();
+		};
+	});
 
 	let active: number | null = $state(null);
+	let sheetOpen = $state(false);
+	let opened: Listing[] = $state([]);
+	function open(l: Listing) {
+		opened = [l];
+		sheetOpen = true;
+	}
 
-	const cheapest = $derived(
-		data.contacts.length ? Math.min(...data.contacts.map((l) => monthlyPrice(l, prefs.view))) : null
+	const HOUR = 3_600_000;
+	/** Before the clock starts, the snapshot's own time stands in. */
+	const at = $derived(now ?? (data.generatedAt ? Date.parse(data.generatedAt) : 0));
+	const soon = $derived(data.dropTimes.filter((t) => t > at && t <= at + HOUR).length);
+	const nextDrop = $derived(data.dropTimes.find((t) => t > at) ?? null);
+	const board = $derived(
+		data.drops.filter((l) => l.next_reduce_at && Date.parse(l.next_reduce_at) > at).slice(0, 5)
 	);
+	const clock = $derived(
+		now === null
+			? ''
+			: formatDate(now, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+	);
+
+	/** "in 2 h 14 min", for a next drop more than an hour away. */
+	function later(ms: number): string {
+		const min = Math.round(ms / 60_000);
+		return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+	}
 	const fmt = (n: number | null) => (n === null ? '—' : n.toLocaleString('en-US'));
 
 	const MCP_URL = 'https://radar.iodev.org/mcp';
@@ -113,76 +145,106 @@
 	{jsonLd}
 />
 
-<section class="relative isolate overflow-hidden border-b border-line">
-	<div
-		class="radar-grid absolute inset-0 -z-10 [mask-image:linear-gradient(to_left,black,transparent_75%)]"
-		aria-hidden="true"
-	></div>
-	<div
-		class="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-10 pb-12 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-14"
-	>
-		<div>
-			<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
-			<h1
-				class="mt-5 text-[2.5rem] leading-[1.04] font-semibold tracking-[-0.03em] sm:text-[3.25rem]"
+<section class="console" aria-labelledby="hero">
+	<div class="mx-auto max-w-7xl px-4 sm:px-6">
+		<div
+			class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-line py-3 font-mono text-[0.6875rem] tracking-[0.1em] text-ink-3 uppercase"
+		>
+			<LiveStatus at={data.generatedAt} state={data.state} />
+			<span class="max-md:hidden">
+				Hetzner auction · {fmt(data.auctions)} servers · {fmt(data.cpuModels)} CPU models · {fmt(
+					data.datacenters
+				)} datacenters
+			</span>
+			<time class="readout min-w-[8ch] text-right text-sm tracking-[0.08em] text-ink-2"
+				>{clock}</time
 			>
-				Track Hetzner server prices and availability over time
-			</h1>
-			<p class="mt-5 max-w-xl text-lg text-ink-2">
-				Server Radar watches Hetzner’s server auction and cloud every minute and keeps every day’s
-				prices. Find the configuration you need, see what it usually costs, and get told when it
-				gets cheaper.
-			</p>
-			<div class="mt-7 flex flex-wrap gap-3">
-				<Button variant="primary" size="lg" href="/analyze">
-					Search servers <ArrowRight class="size-4" />
-				</Button>
-				<Button size="lg" href={GITHUB_URL}>
-					<GitHubMark class="size-4" /> Open source
-				</Button>
+		</div>
+
+		<div class="grid items-center gap-10 py-10 lg:grid-cols-[1.1fr_1fr] lg:py-12">
+			<div>
+				<h1
+					id="hero"
+					class="text-[2.5rem] leading-[1.02] font-semibold tracking-[-0.035em] text-ink sm:text-[3.75rem]"
+				>
+					<span class="readout tracking-normal">{fmt(data.auctions)}</span> servers for sale.
+					<span class="mt-1 block text-ink-2">
+						{#if soon > 0}
+							<span class="readout tracking-normal text-signal">{soon}</span>
+							{soon === 1 ? 'gets' : 'get'} cheaper in the next hour.
+						{:else if nextDrop}
+							The next one gets cheaper in {later(nextDrop - at)}.
+						{:else}
+							Every one is at its floor price.
+						{/if}
+					</span>
+				</h1>
+				<p class="mt-6 max-w-xl text-lg text-ink-2">
+					Hetzner lowers an auction server’s price on a timer until someone buys it. Server Radar
+					reads the auction every minute and keeps 90 days of prices, so you can tell a deal from a
+					normal day, and hear when one comes up.
+				</p>
+				<div class="mt-8 flex flex-wrap gap-3">
+					<Button variant="primary" size="lg" href="/analyze">
+						Search servers <ArrowRight class="size-4" />
+					</Button>
+					<Button size="lg" href="/guide">How the auction works</Button>
+				</div>
+			</div>
+
+			<div>
+				{#if data.contacts.length}
+					<Scope contacts={data.contacts} bind:active />
+					<p class="eyebrow mt-2 text-center">
+						The cheapest of each CPU · closer to the centre is cheaper
+					</p>
+				{:else}
+					<div class="mx-auto w-full max-w-[22rem] opacity-80">
+						<Logo class="size-full" />
+					</div>
+				{/if}
 			</div>
 		</div>
 
-		<div>
-			{#if data.contacts.length}
-				<Scope contacts={data.contacts} bind:active />
-				<p class="eyebrow mt-2 text-center">Closer to the centre is cheaper</p>
-			{:else}
-				<div class="mx-auto w-full max-w-[22rem] opacity-80">
-					<Logo class="size-full" />
+		{#if board.length}
+			<div class="pb-10" role="region" aria-labelledby="drops">
+				<div class="flex items-baseline justify-between gap-4 border-b border-line-strong pb-2">
+					<h2 id="drops" class="eyebrow text-ink-2">Next price drops</h2>
+					<span class="eyebrow">Price now, per month</span>
 				</div>
-			{/if}
-		</div>
-	</div>
-</section>
-
-<section aria-label="Right now" class="border-b border-line">
-	<div
-		class="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-6 px-4 py-6 sm:px-6 md:grid-cols-4 md:gap-x-0 md:divide-x md:divide-line md:*:px-6 md:*:first:pl-0"
-	>
-		<Stat
-			label="In the auction"
-			value={fmt(data.auctions)}
-			note="+ {fmt(data.listed - data.auctions)} standard servers"
-		/>
-		<Stat
-			label="Cheapest now"
-			value={cheapest === null ? '—' : prefs.price(cheapest)}
-			tone="accent"
-			note="per month, {prefs.vatLabel}"
-		/>
-		<Stat
-			label="CPU models"
-			value={fmt(data.cpuModels)}
-			note="in {fmt(data.datacenters)} datacenters"
-		/>
-		<Stat
-			label="Alerts delivered"
-			value={fmt(data.delivered)}
-			note={data.watching
-				? `${fmt(data.watching)} alerts watching`
-				: 'by email, Discord or webhook'}
-		/>
+				<ol>
+					{#each board as l (l.id)}
+						{@const left = Date.parse(l.next_reduce_at ?? '') - at}
+						<li
+							class="relative grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-line py-2.5 transition-colors hover:bg-surface sm:grid-cols-[7rem_minmax(0,1fr)_auto]"
+						>
+							<span
+								class="readout text-xl sm:text-2xl {left < 60_000 ? 'text-signal' : 'text-accent'}"
+								aria-label="in {later(left)}"
+							>
+								{formatCountdown(left)}
+							</span>
+							<div class="min-w-0">
+								<button
+									type="button"
+									class="truncate text-left font-semibold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)"
+									onclick={() => open(l)}
+								>
+									{l.cpu}
+								</button>
+								<p class="truncate text-label text-ink-3">
+									{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') ||
+										'no drives'} · {datacenterName(l.datacenter)}
+								</p>
+							</div>
+							<p class="figure text-right font-medium text-ink">
+								{prefs.price(monthlyPrice(l, prefs.view))}
+							</p>
+						</li>
+					{/each}
+				</ol>
+			</div>
+		{/if}
 	</div>
 </section>
 
@@ -310,3 +372,5 @@
 		</div>
 	</div>
 </section>
+
+<ListingSheet bind:open={sheetOpen} listings={opened} />

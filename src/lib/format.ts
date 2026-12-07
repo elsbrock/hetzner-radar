@@ -99,6 +99,16 @@ const SHORT_MONTHS = [
  * month in three letters: recent ICU writes September as "Sept". Local time
  * unless the options say `timeZone: 'UTC'`.
  */
+/** A countdown, departures-board style: "03:41", "1:12:05"; never negative. */
+export function formatCountdown(ms: number): string {
+	const total = Math.max(0, Math.floor(ms / 1000));
+	const h = Math.floor(total / 3600);
+	const m = Math.floor((total % 3600) / 60);
+	const s = total % 60;
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
 export function formatDate(t: number | Date, options: Intl.DateTimeFormatOptions): string {
 	const date = typeof t === 'number' ? new Date(t) : t;
 	const month = options.timeZone === 'UTC' ? date.getUTCMonth() : date.getMonth();

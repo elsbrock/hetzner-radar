@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Listing } from '@server-radar/core';
 import {
 	datacenterName,
+	formatCountdown,
 	formatDate,
 	formatDrives,
 	formatPrice,
@@ -64,5 +65,14 @@ describe('formatDate', () => {
 				timeZone: 'UTC'
 			})
 		).toBe('Thu 24 Sep, 14:00');
+	});
+});
+
+describe('formatCountdown', () => {
+	it('counts minutes and seconds under an hour, hours above', () => {
+		expect(formatCountdown(221_000)).toBe('03:41');
+		expect(formatCountdown(4_325_000)).toBe('1:12:05');
+		expect(formatCountdown(999)).toBe('00:00');
+		expect(formatCountdown(-5000)).toBe('00:00');
 	});
 });
