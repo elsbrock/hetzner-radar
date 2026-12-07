@@ -7,7 +7,7 @@
 	const pageDescription =
 		'How the Hetzner server auction works, what happened to prices in 2026, and how to use Server Radar to search listings, track availability, and set alerts.';
 	const canonical = 'https://radar.iodev.org/guide';
-	const ogImage = 'https://radar.iodev.org/images/og-image.webp';
+	const ogImage = 'https://radar.iodev.org/og.png';
 	const datePublished = '2026-07-23T12:00:00+02:00';
 	const dateModified = '2026-07-23T12:00:00+02:00';
 

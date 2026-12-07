@@ -12,7 +12,7 @@
 	const pageDescription =
 		'Server Radar is a free, open-source Hetzner auction price tracker built and run by one person in his spare time. Why it exists and how it is maintained.';
 	const canonical = 'https://radar.iodev.org/about';
-	const ogImage = 'https://radar.iodev.org/images/og-image.webp';
+	const ogImage = 'https://radar.iodev.org/og.png';
 	const datePublished = '2024-08-18T12:12:01+02:00';
 	const dateModified = '2026-07-23T12:00:00+02:00';
 

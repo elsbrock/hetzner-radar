@@ -4,7 +4,7 @@
 	import PageHeader from '$lib/ui/PageHeader.svelte';
 
 	const canonical = 'https://radar.iodev.org/changelog';
-	const ogImage = 'https://radar.iodev.org/images/og-image.webp';
+	const ogImage = 'https://radar.iodev.org/og.png';
 	const description =
 		'Release notes for Server Radar: new features, filters, alerts, and data improvements across Hetzner auction and cloud server tracking, in reverse order.';
 
