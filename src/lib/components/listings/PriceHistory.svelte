@@ -108,3 +108,8 @@
 		</p>
 	{/if}
 {/if}
+{#if failed && days}
+	<p role="status" class="mt-3 text-label text-ink-2">
+		The chart could not be updated right now; it still shows the previous view.
+	</p>
+{/if}

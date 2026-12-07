@@ -94,7 +94,7 @@
 <div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
 	<PageHeader
 		eyebrow="Statistics"
-		title={data.range === '90d' ? 'The auction over ninety days' : `The auction ${over}`}
+		title={`The auction ${over}`}
 		lede="Daily figures from every auction server we’ve seen: how prices move, what a GB of memory or a TB of storage costs, and what’s on offer where. Net prices, before VAT and the IPv4 address."
 	>
 		{#if data.ranges.length > 1}
