@@ -1,17 +1,26 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
-	/** A collapsible block of the filter panel. */
+	/**
+	 * A collapsible block of the filter panel. `open` sets where it starts; it
+	 * also opens when that turns true later, but never closes by itself, so
+	 * undoing the last choice inside does not fold it away under the pointer.
+	 */
 	let {
 		title,
 		active = false,
 		open = true,
 		children
 	}: { title: string; active?: boolean; open?: boolean; children: Snippet } = $props();
+
+	let expanded = $state(untrack(() => open));
+	$effect(() => {
+		if (open) expanded = true;
+	});
 </script>
 
-<details class="group border-b border-line py-3" {open}>
+<details class="group border-b border-line py-3" bind:open={expanded}>
 	<summary
 		class="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm font-medium text-ink select-none [&::-webkit-details-marker]:hidden"
 	>

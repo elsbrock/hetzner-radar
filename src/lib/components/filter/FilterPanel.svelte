@@ -27,6 +27,7 @@
 		selectedCpus,
 		selectedDatacenters
 	} from '$lib/filter-tree';
+	import { describeDrives } from '$lib/filter-summary';
 	import DiskFilter from './DiskFilter.svelte';
 	import FilterSection from './FilterSection.svelte';
 	import TriState from './TriState.svelte';
@@ -73,6 +74,14 @@
 	const pickedCpus = $derived(selectedCpus(filter, models));
 
 	const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+	const drives = $derived({
+		nvme: describeDrives(filter, 'nvme'),
+		sata: describeDrives(filter, 'sata'),
+		hdd: describeDrives(filter, 'hdd')
+	});
+	/** All/Any only means something once two drive types are narrowed. */
+	const driveTypesNarrowed = $derived(Object.values(drives).filter((d) => d !== null).length);
 	const narrowed = $derived({
 		type:
 			filter.showAuction !== defaultFilter.showAuction ||
@@ -111,14 +120,16 @@
 
 <div class="text-sm">
 	<FilterSection title="Server type" active={narrowed.type}>
-		<Checkbox
-			bind:checked={filter.showAuction}
-			label="Auction"
-			aside={typeCounts.get('auction') ?? 0}
-		/>
-		<Checkbox bind:checked={filter.showStandard} aside={typeCounts.get('standard') ?? 0}>
-			Standard <span class="text-ink-3">(fixed price)</span>
-		</Checkbox>
+		<div>
+			<Checkbox
+				bind:checked={filter.showAuction}
+				label="Auction"
+				aside={typeCounts.get('auction') ?? 0}
+			/>
+			<Checkbox bind:checked={filter.showStandard} aside={typeCounts.get('standard') ?? 0}>
+				Standard <span class="text-ink-3">(fixed price)</span>
+			</Checkbox>
+		</div>
 	</FilterSection>
 
 	<FilterSection title="Location" active={narrowed.location}>
@@ -189,47 +200,54 @@
 	</FilterSection>
 
 	<FilterSection title="Storage" active={narrowed.storage}>
-		<DiskFilter
-			label="NVMe SSD"
-			bind:count={filter.ssdNvmeCount}
-			bind:size={filter.ssdNvmeInternalSize}
-			bind:mode={filter.ssdNvmeSizeMode}
-			maxDevices={NVME_MAX_DEVICES}
-			perDiskMax={NVME_PER_DISK_MAX}
-		/>
-		<DiskFilter
-			label="SATA SSD"
-			bind:count={filter.ssdSataCount}
-			bind:size={filter.ssdSataInternalSize}
-			bind:mode={filter.ssdSataSizeMode}
-			maxDevices={SATA_MAX_DEVICES}
-			perDiskMax={SATA_PER_DISK_MAX}
-		/>
-		<DiskFilter
-			label="HDD"
-			bind:count={filter.hddCount}
-			bind:size={filter.hddInternalSize}
-			bind:mode={filter.hddSizeMode}
-			maxDevices={HDD_MAX_DEVICES}
-			perDiskMax={HDD_PER_DISK_MAX}
-		/>
-		<div class="flex items-center justify-between gap-3">
-			<span class="text-sm text-ink">
-				Drive types
-				<Hint
-					text="“All” requires every drive type to fit its ranges. “Any” matches when one of the types you narrowed fits."
-				/>
-			</span>
-			<Segmented
-				label="Drive types must match"
-				size="sm"
-				bind:value={filter.diskMode}
-				options={[
-					{ value: 'and', label: 'All' },
-					{ value: 'or', label: 'Any' }
-				]}
+		<div>
+			<DiskFilter
+				label="NVMe SSD"
+				bind:count={filter.ssdNvmeCount}
+				bind:size={filter.ssdNvmeInternalSize}
+				bind:mode={filter.ssdNvmeSizeMode}
+				maxDevices={NVME_MAX_DEVICES}
+				perDiskMax={NVME_PER_DISK_MAX}
+				summary={drives.nvme}
+			/>
+			<DiskFilter
+				label="SATA SSD"
+				bind:count={filter.ssdSataCount}
+				bind:size={filter.ssdSataInternalSize}
+				bind:mode={filter.ssdSataSizeMode}
+				maxDevices={SATA_MAX_DEVICES}
+				perDiskMax={SATA_PER_DISK_MAX}
+				summary={drives.sata}
+			/>
+			<DiskFilter
+				label="HDD"
+				bind:count={filter.hddCount}
+				bind:size={filter.hddInternalSize}
+				bind:mode={filter.hddSizeMode}
+				maxDevices={HDD_MAX_DEVICES}
+				perDiskMax={HDD_PER_DISK_MAX}
+				summary={drives.hdd}
 			/>
 		</div>
+		{#if driveTypesNarrowed >= 2}
+			<div class="flex items-center justify-between gap-3">
+				<span class="text-sm text-ink">
+					Drive types
+					<Hint
+						text="“All” requires every drive type to fit its ranges. “Any” matches when one of the types you narrowed fits."
+					/>
+				</span>
+				<Segmented
+					label="Drive types must match"
+					size="sm"
+					bind:value={filter.diskMode}
+					options={[
+						{ value: 'and', label: 'All' },
+						{ value: 'or', label: 'Any' }
+					]}
+				/>
+			</div>
+		{/if}
 	</FilterSection>
 
 	<FilterSection title="Extras" active={narrowed.extras} open={narrowed.extras}>
