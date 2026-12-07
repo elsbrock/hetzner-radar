@@ -8,6 +8,7 @@ import {
 	groupByCpu,
 	priceRange,
 	relatedCpus,
+	valueFrontier,
 	variantsOf,
 	vendorOf
 } from './cpu-pages';
@@ -189,5 +190,40 @@ describe('relatedCpus', () => {
 		);
 		const unscored = { ...models[0], multicoreScore: null };
 		expect(relatedCpus(models, unscored).map((m) => m.slug)).toEqual(['epyc-7001']);
+	});
+});
+
+describe('valueFrontier', () => {
+	const cpu = (name: string, price: number | null, score: number | null) => ({
+		name,
+		price,
+		score
+	});
+	const names = (items: { name: string }[]) => items.map((i) => i.name);
+	const frontier = (items: ReturnType<typeof cpu>[]) =>
+		valueFrontier(
+			items,
+			(i) => i.price,
+			(i) => i.score
+		);
+
+	it('keeps each model no cheaper one beats, cheapest first', () => {
+		const items = [
+			cpu('fast', 300, 20_000),
+			cpu('cheap', 40, 5_000),
+			cpu('worse', 60, 4_000),
+			cpu('mid', 100, 12_000),
+			cpu('dear', 400, 15_000)
+		];
+		expect(names(frontier(items))).toEqual(['cheap', 'mid', 'fast']);
+	});
+
+	it('keeps the faster of two at the same price', () => {
+		expect(names(frontier([cpu('slow', 50, 3_000), cpu('quick', 50, 6_000)]))).toEqual(['quick']);
+	});
+
+	it('leaves out models without a price or a score', () => {
+		const items = [cpu('a', null, 9_000), cpu('b', 80, null), cpu('c', 90, 1_000)];
+		expect(names(frontier(items))).toEqual(['c']);
 	});
 });

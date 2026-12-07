@@ -7,7 +7,8 @@
 	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import EmptyState from '$lib/ui/EmptyState.svelte';
-	import { cheapestListing, type CpuVendor } from '$lib/cpu-pages';
+	import CpuMap from '$lib/components/cpu/CpuMap.svelte';
+	import { cheapestListing, valueFrontier, type CpuVendor } from '$lib/cpu-pages';
 	import { prefs } from '$lib/prefs.svelte';
 
 	let { data } = $props();
@@ -21,6 +22,39 @@
 			cpus: data.cpus.filter((cpu) => cpu.vendor === vendor)
 		})).filter((group) => group.cpus.length > 0)
 	);
+
+	/** Each model at its cheapest listing, in the visitor's price view. */
+	const rows = $derived(
+		data.cpus.flatMap((cpu) => {
+			const cheapest = cheapestListing(cpu.listings, cost);
+			return cheapest && cpu.multicoreScore
+				? [{ cpu, price: cost(cheapest), score: cpu.multicoreScore }]
+				: [];
+		})
+	);
+	const best = $derived(
+		new Set(
+			valueFrontier(
+				rows,
+				(r) => r.price,
+				(r) => r.score
+			).map((r) => r.cpu.slug)
+		)
+	);
+	const points = $derived(
+		rows.map((r) => ({
+			slug: r.cpu.slug,
+			name: r.cpu.displayName,
+			price: r.price,
+			score: r.score,
+			listed: r.cpu.listings.length,
+			best: best.has(r.cpu.slug)
+		}))
+	);
+	const perThousand = (r: { price: number; score: number }) => (r.price / r.score) * 1000;
+	const bestValue = $derived(rows.toSorted((a, b) => perThousand(a) - perThousand(b))[0]);
+	const lowest = $derived(rows.toSorted((a, b) => a.price - b.price)[0]);
+	const fastest = $derived(rows[0]);
 
 	const breadcrumbJsonLd = {
 		'@context': 'https://schema.org',
@@ -69,14 +103,23 @@
 {/snippet}
 
 {#snippet figures()}
-	<Readout label="CPU models" value={data.cpus.length} note="listed right now" tone="signal" />
-	{#each groups as group (group.vendor)}
-		<Readout
-			label={group.vendor}
-			value={group.cpus.length}
-			note={group.cpus.length === 1 ? 'model' : 'models'}
-		/>
-	{/each}
+	<Readout
+		label="Per 1,000 points"
+		value={prefs.price(perThousand(bestValue))}
+		note={bestValue.cpu.displayName}
+		tone="signal"
+	/>
+	<Readout
+		label="Fastest"
+		value={fastest.score.toLocaleString('en-US')}
+		note={fastest.cpu.displayName}
+	/>
+	<Readout label="Cheapest" value={prefs.price(lowest.price, true)} note={lowest.cpu.displayName} />
+	<Readout
+		label="CPU models"
+		value={data.cpus.length}
+		note={groups.map((g) => `${g.cpus.length} ${g.vendor}`).join(' · ')}
+	/>
 {/snippet}
 
 <ConsoleHeader
@@ -86,8 +129,16 @@
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	{#if groups.length}
-		<ReadoutBar class="mt-6">{@render figures()}</ReadoutBar>
+	{#if rows.length}
+		<ReadoutBar label="The best CPUs for the money" class="mt-6">{@render figures()}</ReadoutBar>
+		<Panel title="Price against performance" class="mt-8">
+			<p class="mb-4 max-w-[75ch] text-label text-ink-2">
+				Each CPU model at its cheapest listing right now, in your price view. The orange steps join
+				the fastest CPU at each price: nothing left of them is faster for less. Pick a dot for the
+				CPU's page.
+			</p>
+			<CpuMap {points} formatPrice={(eur, whole) => prefs.price(eur, whole)} />
+		</Panel>
 	{/if}
 	{#if groups.length === 0}
 		<div class="mt-8">
@@ -122,6 +173,11 @@
 										<a class="link font-medium text-ink" href="/servers/cpu/{cpu.slug}">
 											{cpu.displayName}
 										</a>
+										{#if best.has(cpu.slug)}
+											<span class="ml-2 text-label whitespace-nowrap text-accent">
+												Fastest at its price
+											</span>
+										{/if}
 									</td>
 									<td class="hidden text-ink-2 sm:table-cell">
 										{cpu.cores ?? '—'} / {cpu.threads ?? '—'}

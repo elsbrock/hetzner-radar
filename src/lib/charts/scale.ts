@@ -130,3 +130,30 @@ export function compactNumber(v: number): string {
 		v
 	);
 }
+
+/** Maps a positive value onto a pixel range by its logarithm. */
+export function logScale(domain: [number, number], range: [number, number]) {
+	const l0 = Math.log(domain[0]);
+	const span = Math.log(domain[1]) - l0 || 1;
+	const [r0, r1] = range;
+	return (v: number) => r0 + ((Math.log(v) - l0) / span) * (r1 - r0);
+}
+
+const LOG_STEPS = [1, 1.5, 2, 3, 4, 5, 6, 8];
+
+/**
+ * Round values inside [min, max] for a log axis (…, 40, 60, 80, 100, 150, 200,
+ * …), at most `maxCount`: every nth is kept when they would not fit.
+ */
+export function logTicks(min: number, max: number, maxCount = 6): number[] {
+	if (!(min > 0) || !(max >= min)) return [];
+	const ticks: number[] = [];
+	for (let power = 10 ** Math.floor(Math.log10(min)); power <= max; power *= 10) {
+		for (const step of LOG_STEPS) {
+			const v = Number((step * power).toPrecision(6));
+			if (v >= min && v <= max) ticks.push(v);
+		}
+	}
+	const stride = Math.ceil(ticks.length / Math.max(1, maxCount));
+	return ticks.filter((_, i) => i % stride === 0);
+}

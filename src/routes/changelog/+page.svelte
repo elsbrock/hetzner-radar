@@ -119,8 +119,10 @@
 							A new site under the same address. The auction is now checked every minute instead of
 							every five, so alerts arrive sooner. Pages no longer download a database into your
 							browser, so they load faster, especially on a phone. Locations pick as country, city
-							and datacenter, and CPUs as vendor, family and model. The SQL Console is gone; the
-							daily prices behind it are an
+							and datacenter, and CPUs as vendor, family and model. The
+							<a href="/servers/cpu" class="link">CPU index</a> maps every CPU's price against its
+							benchmark and marks the fastest at each price. The SQL Console is gone; the daily
+							prices behind it are an
 							<a href="/data/history.json" class="link">open dataset</a> instead. Your account, alerts
 							and shared search links carry over unchanged.
 						</p>

@@ -172,3 +172,30 @@ export function relatedCpus(eligible: CpuModel[], current: CpuModel, limit = 4):
 		.slice(0, limit)
 		.map((entry) => entry.m);
 }
+
+/**
+ * The fastest models for the money: those no cheaper (or equally priced)
+ * model beats on score. Cheapest first; models without a price or score are
+ * left out.
+ */
+export function valueFrontier<T>(
+	items: T[],
+	price: (item: T) => number | null,
+	score: (item: T) => number | null
+): T[] {
+	const known = items.flatMap((item) => {
+		const p = price(item);
+		const s = score(item);
+		return p == null || s == null ? [] : [{ item, p, s }];
+	});
+	known.sort((a, b) => a.p - b.p || b.s - a.s);
+	const frontier: T[] = [];
+	let best = -Infinity;
+	for (const { item, s } of known) {
+		if (s > best) {
+			frontier.push(item);
+			best = s;
+		}
+	}
+	return frontier;
+}

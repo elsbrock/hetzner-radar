@@ -4,6 +4,8 @@ import {
 	compactNumber,
 	labelledTicks,
 	linear,
+	logScale,
+	logTicks,
 	nearestIndex,
 	niceTicks,
 	timeTicks
@@ -87,5 +89,28 @@ describe('labelledTicks', () => {
 
 	it('keeps the requested ticks when they already read apart', () => {
 		expect(labelledTicks(37, 92, String, 5)).toEqual(niceTicks(37, 92, 5));
+	});
+});
+
+describe('log axis', () => {
+	it('maps by logarithm, so equal ratios get equal distances', () => {
+		const x = logScale([10, 1000], [0, 200]);
+		expect(x(10)).toBe(0);
+		expect(x(100)).toBeCloseTo(100);
+		expect(x(1000)).toBeCloseTo(200);
+	});
+
+	it('picks round values inside the range', () => {
+		expect(logTicks(39, 420, 20)).toEqual([40, 50, 60, 80, 100, 150, 200, 300, 400]);
+	});
+
+	it('thins the ticks to fit', () => {
+		expect(logTicks(39, 420, 5)).toEqual([40, 60, 100, 200, 400]);
+		expect(logTicks(39, 420, 3)).toEqual([40, 80, 200]);
+	});
+
+	it('gives nothing for a range it cannot place', () => {
+		expect(logTicks(0, 100)).toEqual([]);
+		expect(logTicks(50, 40)).toEqual([]);
 	});
 });
