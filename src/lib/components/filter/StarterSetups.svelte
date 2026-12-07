@@ -30,7 +30,7 @@
 		<h2 id="setups-{uid}" class="eyebrow mb-2">Start from</h2>
 		<ul
 			use:scrollFade
-			class="scroll-fade -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0"
+			class="scroll-fade -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0"
 		>
 			{#each setups as setup (setup.id)}
 				<li class="shrink-0 snap-start">
