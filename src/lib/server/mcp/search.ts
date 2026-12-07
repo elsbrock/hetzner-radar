@@ -109,7 +109,6 @@ export const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
 
 export { CITY_PREFIXES };
-export const LOCATIONS = ['Germany', 'Finland'];
 
 function inRange(value: number, min?: number, max?: number): boolean {
 	if (min !== undefined && value < min) return false;

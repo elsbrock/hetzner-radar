@@ -111,23 +111,6 @@ export async function getAlertsForUser(db: DB, userId: string): Promise<UserAler
 	};
 }
 
-export async function getAlertForUser(
-	db: DB,
-	userId: string,
-	filter: string
-): Promise<PriceAlert | null> {
-	const result = await db
-		.prepare('SELECT * FROM price_alert WHERE user_id = ? AND filter = ?')
-		.bind(userId, filter)
-		.first<PriceAlertRow>();
-
-	if (!result) {
-		return null;
-	}
-
-	return parsePriceAlert(result);
-}
-
 export async function isBelowMaxAlerts(db: DB, userId: string): Promise<boolean> {
 	const result = await db
 		.prepare('SELECT COUNT(*) as count FROM price_alert WHERE user_id = ?')

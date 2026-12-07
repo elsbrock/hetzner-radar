@@ -228,52 +228,6 @@ export async function deleteCloudAlert(db: DB, userId: string, alertId: string):
 		.run();
 }
 
-export async function recordCloudAlertTrigger(
-	db: DB,
-	alertId: string,
-	userId: string,
-	serverTypeId: number,
-	serverTypeName: string,
-	locationId: number,
-	locationName: string,
-	eventType: 'available' | 'unavailable'
-): Promise<void> {
-	const historyId = crypto.randomUUID();
-
-	await db
-		.prepare(
-			`INSERT INTO cloud_alert_history 
-        (id, alert_id, user_id, server_type_id, server_type_name, location_id, location_name, event_type) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-		)
-		.bind(
-			historyId,
-			alertId,
-			userId,
-			serverTypeId,
-			serverTypeName,
-			locationId,
-			locationName,
-			eventType
-		)
-		.run();
-}
-
-export async function getActiveCloudAlertsForMatching(db: DB): Promise<CloudAvailabilityAlert[]> {
-	const results = await db
-		.prepare('SELECT * FROM cloud_availability_alert WHERE is_armed = 1 ORDER BY created_at')
-		.all<CloudAlertRow>();
-
-	return results.results.map(parseCloudAlert);
-}
-
-export async function disarmCloudAlert(db: DB, alertId: string): Promise<void> {
-	await db
-		.prepare('UPDATE cloud_availability_alert SET is_armed = 0 WHERE id = ?')
-		.bind(alertId)
-		.run();
-}
-
 export async function rearmCloudAlert(db: DB, userId: string, alertId: string): Promise<void> {
 	await db
 		.prepare('UPDATE cloud_availability_alert SET is_armed = 1 WHERE id = ? AND user_id = ?')

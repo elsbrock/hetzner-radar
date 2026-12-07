@@ -209,9 +209,6 @@ export const ALERT_QUERY_PROPERTIES: Record<string, unknown> = Object.fromEntrie
 	Object.entries(QUERY_PROPERTIES).filter(([key]) => !SEARCH_ONLY_KEYS.includes(key))
 );
 
-/** Every query key, for reading arguments off a tool call. */
-export const QUERY_KEYS = Object.keys(QUERY_PROPERTIES);
-
 const PRICING_NOTE =
 	'All prices are EUR and NET of VAT. pricing.monthly_net is the server alone; ' +
 	'pricing.total_monthly_net adds the mandatory IPv4 address. Pass vat_rate to ' +
