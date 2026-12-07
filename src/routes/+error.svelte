@@ -5,6 +5,8 @@
 	import { GITHUB_URL } from '$lib/components/shell/nav';
 
 	const notFound = $derived(page.status === 404);
+	/** A request we refused (400–499 but 404): its message says why. */
+	const refused = $derived(!notFound && page.status >= 400 && page.status < 500);
 	const cpu = $derived(notFound && page.url.pathname.startsWith('/servers/cpu/'));
 
 	const title = $derived(
@@ -12,14 +14,18 @@
 			? 'We don’t track that CPU'
 			: notFound
 				? 'This page doesn’t exist'
-				: 'Something went wrong on our side'
+				: refused
+					? 'That didn’t work'
+					: 'Something went wrong on our side'
 	);
 	const lede = $derived(
 		cpu
 			? 'No server with this CPU has been in the auction in the last 90 days, or the address is mistyped.'
 			: notFound
 				? 'The address may be mistyped, or the page has moved.'
-				: 'Try again in a moment. If it keeps happening, please report it.'
+				: refused
+					? (page.error?.message ?? 'The request could not be completed.')
+					: 'Try again in a moment. If it keeps happening, please report it.'
 	);
 </script>
 
@@ -29,12 +35,13 @@
 </svelte:head>
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<PageHeader eyebrow="Error {page.status} · no signal" {title} {lede}>
+	<PageHeader {title} {lede}>
+		<p class="eyebrow mt-1">Error {page.status} · no signal</p>
 		<div class="mt-6 flex flex-wrap gap-2">
 			{#if cpu}
 				<Button variant="primary" href="/servers/cpu">All CPUs</Button>
 				<Button href="/analyze">Search the auction</Button>
-			{:else if notFound}
+			{:else if notFound || refused}
 				<Button variant="primary" href="/">Go home</Button>
 				<Button href="/analyze">Search the auction</Button>
 			{:else}

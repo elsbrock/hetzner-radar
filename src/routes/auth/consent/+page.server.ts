@@ -25,7 +25,10 @@ export const load: PageServerLoad = async (event) => {
 	const scope = event.url.searchParams.get('scope') ?? '';
 
 	if (!consentCode || !clientId) {
-		error(400, 'This authorization link is incomplete or has expired.');
+		error(
+			400,
+			'An app connecting to Server Radar opens this page, and this link is incomplete or has expired. Start the connection again from the app.'
+		);
 	}
 
 	// Reaching consent without a session should be impossible — Better Auth sends
