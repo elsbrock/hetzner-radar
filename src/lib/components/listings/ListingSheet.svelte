@@ -133,6 +133,9 @@
 					<p class="mt-2 text-label text-ink-2">
 						{#if listing.fixed_price || !listing.next_reduce_at}
 							This price is final; it will not drop further.
+						{:else if Date.parse(listing.next_reduce_at) <= Date.now()}
+							Hetzner’s auction schedule is lowering this price now; the new price shows within a
+							minute.
 						{:else}
 							Hetzner’s auction schedule lowers this price {relativeTime(listing.next_reduce_at)},
 							unless someone buys it first.

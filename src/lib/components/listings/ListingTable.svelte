@@ -46,6 +46,8 @@
 	function dropNote(l: Listing): string | null {
 		if (l.server_type === 'standard') return 'fixed price';
 		if (l.fixed_price || !l.next_reduce_at) return 'no further drops';
+		// Past its time: Hetzner has dropped it, and the next import shows the new price.
+		if (Date.parse(l.next_reduce_at) <= Date.now()) return 'drops now';
 		return `drops ${relativeTime(l.next_reduce_at)}`;
 	}
 </script>
