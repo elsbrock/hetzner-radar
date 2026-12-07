@@ -10,6 +10,8 @@
 
 	type Entry = { headline: string; datePublished: string };
 	const entries: Entry[] = [
+		{ headline: 'Price history beyond 90 days', datePublished: '2026-12-07' },
+		{ headline: 'Server Radar, rebuilt', datePublished: '2026-12-07' },
 		{ headline: 'Ask your AI assistant about Hetzner servers', datePublished: '2026-07-26' },
 		{ headline: 'Availability history, straight from the grid', datePublished: '2026-07-25' },
 		{ headline: 'Webhook notifications for alerts', datePublished: '2026-07-24' },
@@ -100,6 +102,34 @@
 				2026
 			</h2>
 			<div class="space-y-8">
+				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
+					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 7</time>
+					<div>
+						<h3 class="mb-2 text-lg font-semibold text-ink">Price history beyond 90 days</h3>
+						<p class="text-base text-ink-2">
+							The price chart under every <a href="/analyze" class="link">search</a> and the
+							<a href="/statistics" class="link">Statistics</a> page now reach back further than 90 days:
+							pick 1 year or All. Days from before this release are rebuilt from the price changes the
+							old site recorded, which misses servers that never changed price; a note under the chart
+							says where that applies.
+						</p>
+					</div>
+				</article>
+				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
+					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 7</time>
+					<div>
+						<h3 class="mb-2 text-lg font-semibold text-ink">Server Radar, rebuilt</h3>
+						<p class="text-base text-ink-2">
+							A new site under the same address. The auction is now checked every minute instead of
+							every five, so alerts arrive sooner. Pages no longer download a database into your
+							browser, so they load faster, especially on a phone. Locations pick as country, city
+							and datacenter, and CPUs as vendor, family and model. The SQL Console is gone; the
+							daily prices behind it are an
+							<a href="/data/history.json" class="link">open dataset</a> instead. Your account, alerts
+							and shared search links carry over unchanged.
+						</p>
+					</div>
+				</article>
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Jul 26</time>
 					<div>
