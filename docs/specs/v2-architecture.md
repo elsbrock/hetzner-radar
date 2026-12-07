@@ -54,11 +54,13 @@ sends only its own account mail (sign-in codes, the account-deleted notice).
 D1 holds only user data: users, sessions, OAuth, alerts and alert history. It
 no longer stores listings. The v1 tables `auctions`, `current_auctions`,
 `latest_batch` and `email_verification_code` are dropped after cutover, once
-their data has been exported (see the cutover runbook).
+their data has been exported (the relaunch's pull request lists the cutover
+steps).
 
-R2 day files are the archive. They are append-only per day, readable by hand,
-and kept beyond 90 days (storage is negligible). The KV history blob is a
-derived cache and can be rebuilt from them at any time.
+R2 day files are the archive: one per UTC day, rewritten during that day as
+imports lower a listing's price, and left alone after it. They are readable
+by hand and kept beyond 90 days (storage is negligible). The KV histories
+are derived caches and can be rebuilt from them at any time.
 
 ### One matcher: `packages/core`
 
@@ -165,17 +167,20 @@ the console. Production never takes those paths.
 The archive starts with a one-off backfill from v1, run at cutover with
 `npm run backfill` (`scripts/backfill-history.ts`):
 
-- The last 90 days come from `sb.duckdb`, which recorded every listing each
-  day. They are exact.
-- Older days, back to May 2025, come from v1's D1 table `auctions`, exported
-  once with `wrangler d1 export` (one read of each row). The site never
-  reads D1 for history. That table has a row only when a listing appeared or
-  its price changed, so a listing that kept one price looks gone after a
-  day. These day files are marked `reconstructed`.
-- Reconstructed days are written only when, over the days both sources
-  cover, the reconstruction's daily lowest and median prices stay within 5 %
-  of the exact ones (p90); otherwise the archive starts with the exact days.
-  Charts note reconstructed days, and statistics leave their server counts
+- The days in `sb.duckdb` (v1 kept about the last 90) are exact: it
+  recorded every listing each day.
+- Older days, back to May 2025, come from v1's D1 tables `auctions` and
+  `current_auctions`, exported once with `wrangler d1 export` (one read of
+  each row). The site never reads D1 for history. `auctions` has a row only
+  when a listing appeared or its price changed, so a listing that kept one
+  price looks gone after a day. These day files are marked `reconstructed`.
+- The converter writes reconstructed days only when asked (`--reconstruct`)
+  and only when, over the days both exports cover, the reconstruction's
+  daily lowest and median prices are within 5 % of the exact ones on nine
+  days in ten (the 90th percentile of the daily error). Otherwise it refuses
+  and writes nothing, and the archive starts with the exact days alone.
+  `--force` overrides the check, for an exception someone has looked at.
+- Charts note reconstructed days, and statistics leave their server counts
   and departures out.
 - v1 kept no history of standard servers, so backfilled days hold auctions
   only.

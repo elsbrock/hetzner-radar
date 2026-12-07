@@ -66,6 +66,14 @@ const USAGE = `Usage: npm run backfill -- [flags]
   --bucket <name>           bucket (default: ARCHIVE's bucket_name in worker/wrangler.jsonc)
   --help
 
+Inputs, exported once at cutover, from the repository root:
+  sb.ndjson   duckdb sb.duckdb -c "COPY (SELECT * FROM server) TO 'sb.ndjson' (FORMAT json)"
+  v1-d1.sql   npx wrangler d1 export DB --remote --table auctions --table current_auctions \\
+                --output v1-d1.sql
+
+A refused --reconstruct writes nothing. Without --reconstruct, only the exact days are written.
+--upload local puts files in the development archive (.wrangler/state), remote in production.
+
 Exit codes: 0 ok, 1 refused or failed, 2 bad arguments.`;
 
 function parseFlags() {

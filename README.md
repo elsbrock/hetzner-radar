@@ -43,7 +43,8 @@ Open http://localhost:5173. `npm run dev` runs the whole stack:
 2. It starts the engine (`worker/`) in development mode. The engine never calls Hetzner there; it
    reads recorded feeds from `worker/fixtures/` that drift a little over time, and it simulates
    cloud availability.
-3. On the first run, it imports the auction once and creates 400 days of history.
+3. On the first run, it imports the auction once and makes up 400 days of history from the
+   fixtures, enough for the 1 year and All ranges on the search and statistics pages.
 4. It starts the app.
 
 To sign in, use any made-up address, such as `you@example.test`. No mail is sent in development:
@@ -65,6 +66,8 @@ When something fails:
 - **"the engine did not come up within 90 s"**: the lines starting with `[engine]` above it say
   why; often the port is taken, which `ENGINE_PORT` changes.
 - **The app's port is in use**: start with another one, for example `PORT=5174 npm run dev`.
+- **No 1 year or All range**: the local history is shorter than a year. Restart `npm run dev`; it
+  seeds again when the history is short.
 
 ### Checks
 
