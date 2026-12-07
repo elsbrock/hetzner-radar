@@ -7,6 +7,7 @@ import {
 	exactDays,
 	fromV1Row,
 	mapRows,
+	mergeDays,
 	reconstructDays,
 	singleRowShare,
 	type V1Row
@@ -367,5 +368,43 @@ describe('compare', () => {
 			rows: [],
 			summary: null
 		});
+	});
+});
+
+describe('mergeDays', () => {
+	const exact = exactDays(
+		[
+			listing(1, 40, '2026-05-01T10:00:00.000Z'),
+			listing(2, 50, '2026-05-01T10:00:00.000Z'),
+			listing(1, 40, '2026-05-02T10:00:00.000Z')
+		],
+		'then'
+	);
+	// Listing 3 sold between two samples of the daily export; listing 2 dipped between them too.
+	const rebuilt = reconstructDays(
+		[
+			listing(2, 45, '2026-05-01T12:00:00.000Z'),
+			listing(3, 30, '2026-05-01T12:05:00.000Z'),
+			listing(4, 60, '2026-05-03T09:00:00.000Z')
+		],
+		new Set(),
+		'2026-05-03',
+		'9999-12-31',
+		'then'
+	);
+
+	it('keeps every listing either source saw on a day both have, at its lowest price', () => {
+		const days = mergeDays(exact, rebuilt, 'now');
+		const may1 = days.find((d) => d.day === '2026-05-01')!;
+		const prices = Object.fromEntries(may1.listings.map((l) => [l.id, l.price]));
+		expect(prices).toEqual({ 1: 40, 2: 45, 3: 30 });
+		expect(may1.reconstructed).toBeUndefined();
+		expect(may1.updated_at).toBe('now');
+	});
+
+	it('leaves an exact day without a rebuilt one as it is, and adds no days', () => {
+		const days = mergeDays(exact, rebuilt, 'now');
+		expect(days.map((d) => d.day)).toEqual(['2026-05-01', '2026-05-02']);
+		expect(days[1]).toBe(exact[1]);
 	});
 });

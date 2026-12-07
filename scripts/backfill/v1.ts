@@ -323,6 +323,21 @@ export function reconstructDays(
 		}));
 }
 
+/**
+ * Exact days with the reconstructed listings of the same day folded in: every
+ * listing either source saw, at its lowest price, with the exact row's fields.
+ * The daily export sampled every 15 minutes and missed servers that sold in
+ * between; the price changes, written every 5 minutes, caught them. A merged
+ * day is not marked reconstructed: nothing in it is guessed.
+ */
+export function mergeDays(exact: DayFile[], rebuilt: DayFile[], updatedAt: string): DayFile[] {
+	const rebuiltOn = new Map(rebuilt.map((f) => [f.day, f]));
+	return exact.map((f) => {
+		const other = rebuiltOn.get(f.day);
+		return other ? foldIntoDay(other, f.day, f.listings, updatedAt) : f;
+	});
+}
+
 /* ------------------------------------------------------------ comparison */
 
 interface DayStats {

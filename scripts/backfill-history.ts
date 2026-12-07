@@ -23,6 +23,7 @@ import {
 	exactDays,
 	mapRows,
 	median,
+	mergeDays,
 	reconstructDays,
 	singleRowShare,
 	type V1Mapped,
@@ -339,7 +340,9 @@ async function main(): Promise<number> {
 
 	const firstExact = exact[0]?.day ?? NO_LIMIT;
 	const reconstructed = args.reconstruct ? rebuilt.filter((f) => f.day < firstExact) : [];
-	const toWrite = [...exact, ...reconstructed]
+	// Days in both sources keep every server either saw (see mergeDays).
+	const known = args.reconstruct ? mergeDays(exact, rebuilt, now) : exact;
+	const toWrite = [...known, ...reconstructed]
 		.filter((f) => !args.until || f.day < args.until)
 		.sort((a, b) => a.day.localeCompare(b.day));
 	const reconstructedOut = toWrite.filter((f) => f.reconstructed).length;
