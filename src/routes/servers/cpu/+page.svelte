@@ -10,8 +10,12 @@
 	import CpuMap from '$lib/components/cpu/CpuMap.svelte';
 	import { cheapestListing, valueFrontier, type CpuVendor } from '$lib/cpu-pages';
 	import { prefs } from '$lib/prefs.svelte';
+	import { refreshEvery } from '$lib/live';
+	import { onMount } from 'svelte';
 
 	let { data } = $props();
+
+	onMount(() => refreshEvery('app:listings'));
 
 	const VENDORS: CpuVendor[] = ['AMD', 'Intel', 'Other'];
 	const cost = (l: Listing) => monthlyPrice(l, prefs.view);

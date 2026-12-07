@@ -13,8 +13,12 @@
 	import { datacenterName, storageLines } from '$lib/format';
 	import { encodeFilter } from '$lib/filter';
 	import { scrollFade } from '$lib/ui/scroll-fade';
+	import { refreshEvery } from '$lib/live';
+	import { onMount } from 'svelte';
 
 	let { data } = $props();
+
+	onMount(() => refreshEvery('app:listings'));
 
 	let selected: Listing[] = $state([]);
 	let sheetOpen = $state(false);

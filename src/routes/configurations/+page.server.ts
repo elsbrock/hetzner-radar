@@ -2,7 +2,8 @@ import { bestDeals } from '$lib/deals';
 import { getSnapshot } from '$lib/server/data';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ platform }) => {
+export const load: PageServerLoad = async ({ depends, platform }) => {
+	depends('app:listings');
 	const { snapshot, state } = await getSnapshot(platform?.env?.DATA);
 	const listings = snapshot?.listings ?? [];
 	return {
