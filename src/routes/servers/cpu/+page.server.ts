@@ -1,22 +1,15 @@
-import type { PageServerLoad } from "./$types";
-import { loadEligibleCpus, type EligibleCpu } from "$lib/api/shared/cpu-pages";
+import { eligibleCpus, groupByCpu } from '$lib/cpu-pages';
+import { getSnapshot } from '$lib/server/data';
+import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ platform, setHeaders }) => {
-  const db = platform?.env?.DB;
-  if (!db) {
-    return { cpus: [] as EligibleCpu[] };
-  }
-
-  setHeaders({
-    "cache-control":
-      "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
-  });
-
-  try {
-    const cpus = await loadEligibleCpus(db);
-    return { cpus };
-  } catch (error) {
-    console.error("Failed to load eligible CPUs:", error);
-    return { cpus: [] as EligibleCpu[] };
-  }
+	setHeaders({ 'cache-control': 'public, max-age=300' });
+	const { snapshot, state } = await getSnapshot(platform?.env?.DATA);
+	const listings = snapshot?.listings ?? [];
+	return {
+		cpus: eligibleCpus(groupByCpu(listings)),
+		listed: listings.length,
+		generatedAt: snapshot?.generated_at ?? null,
+		state
+	};
 };

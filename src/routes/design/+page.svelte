@@ -116,7 +116,10 @@
 	];
 </script>
 
-<svelte:head><title>Design system · Server Radar</title></svelte:head>
+<svelte:head>
+	<title>Design system · Server Radar</title>
+	<meta name="robots" content="noindex, nofollow" />
+</svelte:head>
 
 <div class="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
 	<PageHeader
