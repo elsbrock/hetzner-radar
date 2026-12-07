@@ -50,9 +50,22 @@ export function withPrice(raw: HetznerAuctionFeedServer, price: number): Hetzner
 	return { ...raw, Prices: { ...raw.Prices, monthly: { EUR: price } } };
 }
 
+/**
+ * A raw auction record whose next price drop is due within the hour after
+ * `tick`, as in a live feed. The captured timestamps would otherwise drift
+ * further into the past or future the older the fixtures get.
+ */
+export function withReduceTimer(raw: HetznerAuctionFeedServer, tick: number): HetznerAuctionFeedServer {
+	if (raw.Prices.fixed || !raw.Timer) return raw;
+	const tickStart = Math.floor((tick * AUCTION_TICK_MS) / 1000);
+	return { ...raw, Timer: { ...raw.Timer, ReduceNextTimestamp: tickStart + 60 + (hash(raw.Id, 2) % 3540) } };
+}
+
 /** The auction feed as Hetzner would serve it at `tick`. */
 export function auctionFeedAt(tick: number): HetznerAuctionFeedServer[] {
-	return AUCTION_FIXTURES.filter((s) => isListed(s.Id, tick)).map((s) => withPrice(s, driftedPrice(s.Prices.monthly.EUR, s.Id, tick)));
+	return AUCTION_FIXTURES.filter((s) => isListed(s.Id, tick)).map((s) =>
+		withReduceTimer(withPrice(s, driftedPrice(s.Prices.monthly.EUR, s.Id, tick)), tick),
+	);
 }
 
 /**

@@ -3,6 +3,7 @@ import { decodeHistory, dayFileKey, HISTORY_KEY, parseSnapshot, SNAPSHOT_KEY, ty
 import { foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from '../auctions/publish';
 import { historyRebuildDue } from '../auctions/run-import';
 import { buildSeedDays } from '../dev/seed';
+import { AUCTION_TICK_MS, auctionFeedAt } from '../dev/fixtures';
 
 /** In-memory KV: values are stored as JSON text, like the real namespace. */
 function fakeKv(): KVNamespace {
@@ -156,5 +157,18 @@ describe('buildSeedDays', () => {
 		const series = priceOf(id);
 		expect(series.length).toBeGreaterThan(1);
 		expect(Math.min(...series)).toBeLessThanOrEqual(series[0]);
+	});
+});
+
+describe('auctionFeedAt', () => {
+	it('schedules every next price drop within the hour after the tick', () => {
+		const tick = Math.floor(Date.parse('2026-12-07T12:00:00Z') / AUCTION_TICK_MS);
+		const start = (tick * AUCTION_TICK_MS) / 1000;
+		const timers = auctionFeedAt(tick)
+			.filter((s) => !s.Prices.fixed && s.Timer)
+			.map((s) => s.Timer!.ReduceNextTimestamp! - start);
+		expect(timers.length).toBeGreaterThan(0);
+		expect(Math.min(...timers)).toBeGreaterThanOrEqual(60);
+		expect(Math.max(...timers)).toBeLessThanOrEqual(3600);
 	});
 });
