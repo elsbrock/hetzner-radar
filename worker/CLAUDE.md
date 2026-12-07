@@ -97,8 +97,10 @@ The Durable Object names are fixed: `singleton-cloud-availability-v1` and
 
 ## Development
 
-`npm run dev` runs `wrangler dev` with `ENVIRONMENT=development` and state in `../.wrangler/state`.
-Local D1 needs the repo migrations applied once. In development:
+`npm run dev` at the repo root runs the whole stack (`scripts/dev.mjs`): it applies the D1
+migrations, starts this worker, imports and seeds on first run, then starts the app. Here,
+`npm run dev` runs only `wrangler dev` with `ENVIRONMENT=development` and state in
+`../.wrangler/state`. In development:
 
 - Hetzner is never called. Auction and catalogue feeds come from `fixtures/` with deterministic
   drift. Cloud availability flips every few minutes.
