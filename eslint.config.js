@@ -46,13 +46,12 @@ export default [
         // Globals declared in src/app.d.ts
         App: "readonly",
         PlatformEnv: "readonly",
-        SnapshotNamespace: "readonly",
         RadarWorkerService: "readonly",
       },
     },
   },
   {
-    files: ["**/*.svelte"],
+    files: ["**/*.svelte", "**/*.svelte.ts", "**/*.svelte.js"],
     languageOptions: {
       parserOptions: {
         parser: ts.parser,
