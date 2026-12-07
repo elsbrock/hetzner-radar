@@ -20,7 +20,8 @@ page every hour.
    matching price has moved over the last 90 days.
 3. **Get told when it appears.** Save a filter with a target price. Get one
    notification (email, Discord, webhook or ntfy) when a matching server
-   reaches it.
+   reaches it. An alert whose target is already met fires on the next
+   import. Each alert fires once and then moves to the alert history.
 4. **Get a cloud server type where it is sold out.** See which Hetzner Cloud
    server types are available in which location. Get notified when one
    becomes available.

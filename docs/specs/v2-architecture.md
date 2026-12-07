@@ -64,7 +64,12 @@ Alert matching runs every import: all active alerts × all current listings,
 in TypeScript. With hundreds of listings and thousands of alerts this is a
 loop of a few million cheap comparisons, well inside a DO alarm's CPU budget.
 Alerts stay one-shot: on a match the engine notifies, records history and the
-matched listings, and deletes the alert, in one D1 batch.
+matched listings, and deletes the alert, in one D1 batch. `ALERTS_MODE=dry-run`
+logs the matches it would act on and sends nothing; it exists for the cutover
+and for debugging.
+
+`recentlySeen` stays in the stored format and is ignored: matching is always
+against the current snapshot.
 
 ### The app reads, never writes, listing data
 
@@ -76,7 +81,14 @@ them locally for instant feedback. History aggregates come from small JSON
 endpoints with edge caching. There is no WASM and no client-side database.
 
 The 90-day history is published as a dataset at `/data/history.json`. It
-replaces both the in-browser SQL console and the public `sb.duckdb` file.
+replaces both the in-browser SQL console and the public `sb.duckdb` file,
+which stays served as a frozen, dated snapshot.
+
+Each data source has explicit states and the UI renders each differently:
+the snapshot is `fresh`, `stale` (older than 30 minutes) or `unavailable`;
+the history is `available` or `unavailable`. A missing history never renders
+as a flat chart. The engine reports three consecutive failed imports to the
+owner's ntfy topic when `OPS_NTFY_URL` is set.
 
 ### One notification layer
 
@@ -96,8 +108,10 @@ fonts self-hosted (IBM Plex Sans and Mono).
 
 `npm install && npm run dev` runs the engine and the app with seeded local
 data and no secrets. With `ENVIRONMENT=development` the engine reads bundled
-fixtures instead of Hetzner and exposes `/dev/*` routes (seed history, run an
-import). Production never takes those paths.
+fixtures instead of Hetzner, keeps cloud availability history in memory
+instead of Analytics Engine, and exposes `/dev/*` routes (seed history, run an
+import). Without an email binding, mail (including login codes) is printed to
+the console. Production never takes those paths.
 
 ## Contracts that must not break
 
