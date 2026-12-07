@@ -7,6 +7,7 @@
 	import PriceHistory from '$lib/components/listings/PriceHistory.svelte';
 	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
 	import Readout from '$lib/ui/Readout.svelte';
+	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import Button from '$lib/ui/Button.svelte';
 	import { cheapestListing, priceRange, variantsOf, type CpuVariant } from '$lib/cpu-pages';
@@ -168,10 +169,10 @@
 	lede="What it costs in Hetzner’s server auction, how that moved over 90 days, and the configurations it comes in."
 	{status}
 	{actions}
-	readouts={figures}
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	<ReadoutBar class="mt-6">{@render figures()}</ReadoutBar>
 	{#if cheapest}
 		<Panel title="Cheapest right now" class="mt-8">
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

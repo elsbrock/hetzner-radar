@@ -6,6 +6,7 @@
 	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
 	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
 	import Readout from '$lib/ui/Readout.svelte';
+	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import Callout from '$lib/ui/Callout.svelte';
 	import { DEAL_CATEGORIES, type DealCategory } from '$lib/deals';
 	import { prefs } from '$lib/prefs.svelte';
@@ -84,10 +85,12 @@
 	title="The best deals in the auction right now"
 	lede="The auction ranked six ways, by what you pay for performance, cores, memory and storage. Only the cheapest of each identical configuration counts."
 	{status}
-	readouts={winners.length ? figures : undefined}
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	{#if winners.length}
+		<ReadoutBar label="The winners" class="mt-6">{@render figures()}</ReadoutBar>
+	{/if}
 	<nav
 		aria-label="Categories"
 		use:scrollFade

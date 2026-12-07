@@ -10,11 +10,12 @@ quiet, ruled datasheet.
 
 ## Two surfaces
 
-**The console** is a dark instrument panel, dark in either theme. It holds three things:
+**The console** is a dark instrument panel, dark in either theme, on its own `--console`
+ground. It is a compact band that holds three things:
 
 - a status strip (live state, counts, a clock);
-- the title;
-- the page's key figures, as readouts.
+- the title and lede;
+- actions, such as a button or a `Segmented`.
 
 Every page of live data opens on one with `ConsoleHeader`: `/analyze`, `/configurations`,
 `/servers/cpu`, `/servers/cpu/[slug]`, `/cloud-status` and `/statistics`, and `/design` to
@@ -26,17 +27,20 @@ a direct child of `<main id="main">`. A `:has()` rule in `app.css` then turns th
 with it, so no page needs a list of paths. Wrapped in a `div`, the console still renders, but the
 header bar stays light.
 
-`ConsoleHeader` takes `title` and `lede`, and three optional snippets:
+`ConsoleHeader` takes `title` and `lede`, and two optional snippets:
 
 - `status`, for the strip along the top, usually `LiveStatus` and a short note;
-- `actions`, for buttons or a `Segmented` beside the title;
-- `readouts`, for one `Readout` per figure.
+- `actions`, for buttons or a `Segmented` beside the title.
 
-Leave `readouts` out when there is no data, rather than showing dashes. `Readout` takes
-`label`, `value`, `note` and `tone`. The tone is `ink` (the default), `signal` for the figure
-that matters, `good` for a gain to the buyer, or `warn`. One figure per console is `signal`.
-A value is shown full size, and shrinks only when its characters would not fit its column, so
-five long figures still share a tablet's row.
+**Key figures** go under the console, not in it: a `ReadoutBar` of `Readout`s is the first thing
+in the page container, or in the main column where a page has a sidebar (`/analyze`). Give it
+`class="mt-6"` and a `label` naming the set for screen readers. Leave it out when there is no
+data, rather than showing dashes.
+
+`Readout` takes `label`, `value`, `note` and `tone`. The tone is `ink` (the default), `signal`
+for the figure that matters, `good` for a gain to the buyer, or `warn`. One figure per page is
+`signal`. From `sm` up the figures sit together from the left, each as wide as its value; on a
+phone they go two a row, and a value shrinks only when its characters would not fit its half.
 `src/routes/servers/cpu/+page.svelte` is a short, complete example to start a new page from.
 
 **Paper** is everything else: sections divided by rules, never boxed into cards. Reading pages
@@ -49,8 +53,8 @@ Every colour has one `light-dark()` definition. The theme is `data-theme` on `<h
 OS when it is unset. The tokens resolve through `color-scheme`, which is how `.console`
 darkens everything inside it. Components use the semantic utilities (`bg-surface`,
 `text-ink-2`, `border-line`) and never raw palette colours or `dark:` pairs. The tokens from
-`bg` to `danger` in the table below have utilities. The series, scope, `grid-line` and `focus`
-tokens do not: use them as `var(--series-1)` and so on.
+`bg` to `danger` in the table below have utilities. The series, scope, `grid-line`, `console`
+and `focus` tokens do not: use them as `var(--series-1)` and so on.
 
 | Token                                                                        | Use                                                                                                                    |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -64,6 +68,7 @@ tokens do not: use them as `var(--series-1)` and so on.
 | `series-1` … `series-4`                                                      | Chart series, assigned in this order and never cycled (validated for colour blindness)                                 |
 | `scope`, `scope-line`, `scope-label`                                         | The radar                                                                                                              |
 | `grid-line`                                                                  | The console's grid                                                                                                     |
+| `console`                                                                    | The console's ground, the same dark in both themes                                                                     |
 
 **Type:**
 
@@ -77,24 +82,25 @@ tokens do not: use them as `var(--series-1)` and so on.
 
 ## Classes
 
-| Class                          | Use                                                                                      |
-| ------------------------------ | ---------------------------------------------------------------------------------------- |
-| `.figure`                      | A figure on paper: mono, tabular numbers, no wrapping                                    |
-| `.readout`                     | A figure on a console at display size: Doto dot matrix. Use `Readout` for a labelled one |
-| `.console`                     | The dark panel. `ConsoleHeader` uses it                                                  |
-| `.eyebrow`                     | Small mono caps naming a column, group or section                                        |
-| `.link`                        | An inline text link                                                                      |
-| `.table-ui` (+ `.table-dense`) | Ruled tables; dense for a chart's table view                                             |
-| `.prose-ui`                    | Long text: the guide, about, privacy and terms                                           |
-| `.signal-dot`                  | The pulsing live mark                                                                    |
-| `.scroll-fade`                 | A horizontal scroller that fades where more content is hidden (`$lib/ui/scroll-fade`)    |
+| Class                          | Use                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `.figure`                      | A figure on paper: mono, tabular numbers, no wrapping                                 |
+| `.readout`                     | A figure at display size: Doto dot matrix. Use `Readout` for a labelled one           |
+| `.console`                     | The dark panel. `ConsoleHeader` uses it                                               |
+| `.eyebrow`                     | Small mono caps naming a column, group or section                                     |
+| `.link`                        | An inline text link                                                                   |
+| `.table-ui` (+ `.table-dense`) | Ruled tables; dense for a chart's table view                                          |
+| `.prose-ui`                    | Long text: the guide, about, privacy and terms                                        |
+| `.signal-dot`                  | The pulsing live mark                                                                 |
+| `.scroll-fade`                 | A horizontal scroller that fades where more content is hidden (`$lib/ui/scroll-fade`) |
 
 ## Rules
 
 1. **Orange means something.** It marks the one action, the figure that matters, the live mark
    or a price drop, and is never decoration.
-2. **Mono for figures, Doto for readouts.** Prices and counts on paper are `.figure`. Doto
-   appears only on a console and only at display size.
+2. **Mono for figures, Doto for readouts.** Prices and counts in text and tables are
+   `.figure`. Doto appears only at display size: a page's key figures in a `ReadoutBar`, and
+   the landing console's clock and countdowns.
 3. **Rules, not boxes.** A list is `ul.border-t.border-line-strong` with
    `li.border-b.border-line` rows. In a clickable row, the link covers the row with
    `after:absolute after:inset-0` and draws its focus ring on that layer.
@@ -110,7 +116,7 @@ tokens do not: use them as `var(--series-1)` and so on.
 **`src/lib/ui`**
 
 - **Headers and figures:**
-  - `ConsoleHeader` and `Readout` for the console;
+  - `ConsoleHeader` for the console, and `ReadoutBar` of `Readout`s for the figures under it;
   - `PageHeader` for paper pages, with `rule={false}` when the first section brings its own rule;
   - `Panel`, a titled section under a rule: `split` puts the title beside the content, and
     `flush` drops the space above the content, for a table that brings its own (the CPU

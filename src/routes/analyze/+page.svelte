@@ -14,6 +14,7 @@
 	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
 	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
 	import Readout from '$lib/ui/Readout.svelte';
+	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import FilterPanel from '$lib/components/filter/FilterPanel.svelte';
 	import ListingTable from '$lib/components/listings/ListingTable.svelte';
 	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
@@ -225,7 +226,6 @@
 	title="Find your next Hetzner server"
 	lede="Every server in Hetzner’s auction and standard range, filtered your way, with the price history behind each search."
 	{status}
-	readouts={data.listings.length ? figures : undefined}
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
@@ -242,6 +242,7 @@
 			</aside>
 
 			<div class="min-w-0">
+				<ReadoutBar label="Matching servers" class="mb-6">{@render figures()}</ReadoutBar>
 				<Panel title={historyRanges.length > 1 ? 'Price history' : 'Price history, last 90 days'}>
 					{#snippet actions()}
 						{#if historyRanges.length > 1}

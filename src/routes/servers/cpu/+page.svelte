@@ -4,6 +4,7 @@
 	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
 	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
 	import Readout from '$lib/ui/Readout.svelte';
+	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import EmptyState from '$lib/ui/EmptyState.svelte';
 	import { cheapestListing, type CpuVendor } from '$lib/cpu-pages';
@@ -82,10 +83,12 @@
 	title="Hetzner servers by CPU"
 	lede="One page per CPU model with the current cheapest price, common configurations and 90 days of price history."
 	{status}
-	readouts={groups.length ? figures : undefined}
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	{#if groups.length}
+		<ReadoutBar class="mt-6">{@render figures()}</ReadoutBar>
+	{/if}
 	{#if groups.length === 0}
 		<div class="mt-8">
 			<EmptyState title="No CPU data yet">

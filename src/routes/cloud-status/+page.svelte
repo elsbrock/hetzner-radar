@@ -14,6 +14,7 @@
 	import Heatmap from '$lib/charts/Heatmap.svelte';
 	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
 	import Readout from '$lib/ui/Readout.svelte';
+	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
 	import Input from '$lib/ui/Input.svelte';
@@ -383,10 +384,12 @@
 	title="Cloud availability"
 	lede="Hetzner's reported stock for every Cloud server type in every location, checked once a minute. Pick a type, a location or a cell for its history."
 	status={liveStatus}
-	readouts={status && summary ? figures : undefined}
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	{#if status && summary}
+		<ReadoutBar label="Right now" class="mt-6">{@render figures()}</ReadoutBar>
+	{/if}
 	{#if !status || !summary}
 		<EmptyState title="Cloud availability is unavailable right now." class="mt-8">
 			The status service did not answer. This page retries every minute.

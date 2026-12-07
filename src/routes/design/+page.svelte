@@ -19,6 +19,7 @@
 	import OptionList from '$lib/ui/OptionList.svelte';
 	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
 	import Readout from '$lib/ui/Readout.svelte';
+	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import RangeSlider from '$lib/ui/RangeSlider.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
@@ -149,10 +150,10 @@
 	lede="Tokens, primitives and charts used across Server Radar. A data page opens on a console like this one; everything below it is paper."
 	{status}
 	{actions}
-	{readouts}
 />
 
-<div class="mx-auto max-w-7xl px-4 pt-8 pb-24 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pt-6 pb-24 sm:px-6">
+	<ReadoutBar class="mb-8">{@render readouts()}</ReadoutBar>
 	<div class="grid gap-6">
 		<Panel title="Colour tokens">
 			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">

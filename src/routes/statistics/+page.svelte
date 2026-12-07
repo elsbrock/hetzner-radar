@@ -4,6 +4,7 @@
 	import Seo from '$lib/components/shell/Seo.svelte';
 	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
 	import Readout from '$lib/ui/Readout.svelte';
+	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import EmptyState from '$lib/ui/EmptyState.svelte';
@@ -117,7 +118,6 @@
 			value={index === null ? '—' : index.toFixed(2)}
 			note="1.00 is a normal day"
 			tone="signal"
-			class="max-md:col-span-2"
 		/>
 		<Readout
 			label="30-day change"
@@ -150,10 +150,12 @@
 	lede="Daily figures from every auction server we’ve seen: how prices move, what a GB of memory or a TB of storage costs, and what’s on offer where. Net prices, before VAT and the IPv4 address."
 	{status}
 	{actions}
-	readouts={stats?.days.length ? figures : undefined}
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	{#if stats?.days.length}
+		<ReadoutBar label="Today" class="mt-6">{@render figures()}</ReadoutBar>
+	{/if}
 	{#if data.reconstructedThrough}
 		<p class="mt-6 max-w-3xl text-label text-ink-3">
 			Up to {formatDay(data.reconstructedThrough)}, figures are rebuilt from recorded price changes
