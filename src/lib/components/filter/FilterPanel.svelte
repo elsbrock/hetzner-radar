@@ -133,6 +133,7 @@
 	<FilterSection title="CPU" active={narrowed.cpu}>
 		<TreeSelect
 			label="CPU models"
+			searchLabel="Search CPU models"
 			nodes={cpuNodes}
 			selected={pickedCpus}
 			onchange={(next) => Object.assign(filter, encodeCpus(next, models))}

@@ -23,6 +23,7 @@
 		selected,
 		onchange,
 		label,
+		searchLabel = `Search ${label.toLowerCase()}`,
 		searchable = true,
 		class: className = ''
 	}: {
@@ -31,14 +32,15 @@
 		onchange: (next: Set<string>) => void;
 		/** Accessible name, e.g. "Locations". */
 		label: string;
+		/** The search field's placeholder and name, when lower-casing `label` reads wrong. */
+		searchLabel?: string;
 		searchable?: boolean;
 		class?: string;
 	} = $props();
 
 	let query = $state('');
-	// Top-level groups start open; later changes to `nodes` keep what the user toggled.
-	// svelte-ignore state_referenced_locally
-	const expanded = new SvelteSet<string>(nodes.map((n) => n.id));
+	// Every group starts closed, so only the top level shows; a search opens what matches.
+	const expanded = new SvelteSet<string>();
 
 	function leaves(node: TreeSelectNode): string[] {
 		return node.children?.length ? node.children.flatMap(leaves) : [node.id];
@@ -144,8 +146,8 @@
 			<input
 				type="search"
 				bind:value={query}
-				placeholder="Search {label.toLowerCase()}"
-				aria-label="Search {label.toLowerCase()}"
+				placeholder={searchLabel}
+				aria-label={searchLabel}
 				class="h-full w-full min-w-0 bg-transparent text-base outline-none placeholder:text-ink-3 sm:text-label"
 			/>
 		</div>
