@@ -32,7 +32,12 @@ minute (`AUCTION_IMPORT_INTERVAL_MS`) `AuctionImportDO`:
    (`history/days/YYYY-MM-DD.json`, lowest price per listing that UTC day),
 5. hourly and on the first import of each UTC day, rebuilds the **90-day
    history** from the day files and writes it to KV (`history:90d`),
-6. matches price alerts (below).
+6. with that rebuild, and on every import while it is behind, extends the
+   **all-time history** (`history:all`, same format, with a small
+   `history:all:meta`) by up to 30 day files from where it left off. It
+   never reads the whole archive again; a day file older than its first day
+   (a backfill) makes it start over,
+7. matches price alerts (below).
 
 `CloudAvailabilityDO` polls the Hetzner Cloud API every 60 seconds, writes
 state changes to Analytics Engine and matches cloud alerts.
@@ -96,6 +101,12 @@ them locally for instant feedback. History aggregates come from small JSON
 endpoints with edge caching. There is no WASM and no client-side database.
 Pages showing live data re-run their loaders every minute while visible.
 
+History views default to 90 days. The search page's price chart and the
+statistics page also offer 1 year and All once the all-time history reaches
+past 90 days (read from the meta record, so the several-MB all-time history
+is loaded only when a longer range is asked for). A range that is not
+available falls back to 90 days rather than an empty chart.
+
 The 90-day history is published as a dataset at `/data/history.json`: the
 history format with a description and its source, open to any origin, cached
 for 15 minutes by clients and an hour at the edge. It replaces both the
@@ -149,6 +160,26 @@ instead of Analytics Engine, and exposes `/dev/*` routes (seed history, run an
 import). Without an email binding, mail (including login codes) is printed to
 the console. Production never takes those paths.
 
+### History from before the relaunch
+
+The archive starts with a one-off backfill from v1, run at cutover with
+`npm run backfill` (`scripts/backfill-history.ts`):
+
+- The last 90 days come from `sb.duckdb`, which recorded every listing each
+  day. They are exact.
+- Older days, back to May 2025, come from v1's D1 table `auctions`, exported
+  once with `wrangler d1 export` (one read of each row). The site never
+  reads D1 for history. That table has a row only when a listing appeared or
+  its price changed, so a listing that kept one price looks gone after a
+  day. These day files are marked `reconstructed`.
+- Reconstructed days are written only when, over the days both sources
+  cover, the reconstruction's daily lowest and median prices stay within 5 %
+  of the exact ones (p90); otherwise the archive starts with the exact days.
+  Charts note reconstructed days, and statistics leave their server counts
+  and departures out.
+- v1 kept no history of standard servers, so backfilled days hold auctions
+  only.
+
 ## Contracts that must not break
 
 - **Stored filter JSON** (`price_alert.filter`, `ServerFilter`, version 1):
@@ -172,6 +203,9 @@ the console. Production never takes those paths.
   on the server.
 - **Listing history in D1.** Every history view would read tens of thousands
   of rows per request; a 90-day blob read once per isolate costs nothing.
+  For the same reason v1's history is exported from D1 once, not queried.
+- **Rebuilding the all-time history from every day file.** Hundreds of R2
+  reads and over 100 MB of JSON per rebuild, growing every day.
 - **A UI component library** (Flowbite, bits-ui). We need about twenty
   primitives. Native elements cover the hard accessibility parts, and an
   in-house set does not force migrations on us.

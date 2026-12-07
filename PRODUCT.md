@@ -17,7 +17,8 @@ page every hour.
    and the fixed-price catalogue, by CPU, RAM, disks, location and extras.
    See the matching servers ranked by price.
 2. **Know whether a price is good.** For any filter, see how the cheapest
-   matching price has moved over the last 90 days.
+   matching price has moved over the last 90 days, or over a year and
+   longer once the history reaches that far.
 3. **Get told when it appears.** Save a filter with a target price. Get one
    notification (email, Discord, webhook or ntfy) when a matching server
    reaches it. An alert whose target is already met fires on the next
