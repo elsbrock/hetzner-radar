@@ -30,8 +30,8 @@ minute (`AUCTION_IMPORT_INTERVAL_MS`) `AuctionImportDO`:
 3. writes the **snapshot** to KV (`snapshot:v2`),
 4. folds the listings into today's **day file** in R2
    (`history/days/YYYY-MM-DD.json`, lowest price per listing that UTC day),
-5. at most once an hour, rebuilds the **90-day history** from the day files
-   and writes it to KV (`history:90d`),
+5. hourly and on the first import of each UTC day, rebuilds the **90-day
+   history** from the day files and writes it to KV (`history:90d`),
 6. matches price alerts (below).
 
 `CloudAvailabilityDO` polls the Hetzner Cloud API every 60 seconds, writes
@@ -43,11 +43,13 @@ again without a manual call.
 
 The app reaches the engine only through the service binding's RPC
 (`EngineRpc` in core): cloud status, cloud history, and the settings page's
-test notifications. The app sends no notifications itself.
+test notifications. The app sends no alert or cloud notifications itself; it
+sends only its own account mail (sign-in codes, the account-deleted notice).
 
 D1 holds only user data: users, sessions, OAuth, alerts and alert history. It
 no longer stores listings. The v1 tables `auctions`, `current_auctions`,
-`latest_batch` and `email_verification_code` are dropped after cutover.
+`latest_batch` and `email_verification_code` are dropped after cutover, once
+their data has been exported (see the cutover runbook).
 
 R2 day files are the archive. They are append-only per day, readable by hand,
 and kept beyond 90 days (storage is negligible). The KV history blob is a
@@ -63,7 +65,11 @@ the CPU spec table. It exports one predicate:
 matchesFilter(filter: ServerFilter, listing: Listing): boolean
 ```
 
-The browser, the alert engine and MCP all call it. There is no SQL matcher.
+The browser, the alert engine and MCP alerts all call it. There is no SQL
+matcher. One exception: MCP's `search_auctions` takes its own query (the
+`ServerFilter` features plus a CPU substring) and filters the snapshot with
+its own predicate in `src/lib/server/mcp/search.ts`. Alerts created through
+MCP are stored as `ServerFilter` and matched by `matchesFilter`.
 Its semantics are the v1 DuckDB matcher's (the reference implementation), and
 it was proven equal to both v1 SQL matchers over the conformance cross-product
 before they were deleted.
@@ -93,8 +99,9 @@ Pages showing live data re-run their loaders every minute while visible.
 The 90-day history is published as a dataset at `/data/history.json`: the
 history format with a description and its source, open to any origin, cached
 for 15 minutes by clients and an hour at the edge. It replaces both the
-in-browser SQL console and the public `sb.duckdb` file, which is no longer
-updated and stays served as a frozen snapshot.
+in-browser SQL console and the public `sb.duckdb` file on
+static.radar.iodev.org, which is no longer updated and stays served there as
+a frozen snapshot.
 
 Each data source has explicit states and the UI renders each differently:
 the snapshot is `fresh`, `stale` (older than 10 minutes) or `unavailable`;
@@ -111,8 +118,8 @@ settings, which is what the alert price rule below uses.
 
 ### One notification layer
 
-One `NotificationChannel` interface with email, Discord and webhook (ntfy is a
-webhook format) implementations. Price alerts and cloud alerts are two event
+One set of deliverers in the engine (`worker/src/notify`): email, Discord and
+webhook (ntfy is a webhook format). Price alerts and cloud alerts are two event
 types sent through the same channels.
 
 ### UI stack
@@ -150,7 +157,8 @@ the console. Production never takes those paths.
 - **Shared URLs**: `?filter=` holds an lz-string-compressed `ServerFilter`
   and keeps decoding. Public page URLs stay the same.
 - **Alert price rule**: an alert fires when
-  `target ≥ (price + IPv4 if included) × (1 + VAT)`, prices net of VAT.
+  `target ≥ (price + IPv4 if included) × (1 + VAT)`, prices net of VAT and
+  the right-hand side rounded to cents.
 - **MCP tool names and result shapes**, and the OAuth endpoints. The v1
   result shapes are mapped from `Listing`.
 - **Snapshot and history formats** carry a `version`. A reader rejects a

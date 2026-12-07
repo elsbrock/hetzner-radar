@@ -7,8 +7,9 @@
  * The query schema mirrors the UI's `ServerFilter` feature-for-feature (ranges,
  * per-disk vs total sizing, AND/OR disk matching) so anything expressible in the
  * web filter is expressible here, and an alert created via MCP behaves
- * identically to one created in the UI. The matching semantics below are ported
- * from `src/lib/api/frontend/filter.ts`, which is the reference implementation.
+ * identically to one created in the UI. The matching semantics below were ported
+ * from v1's browser filter; `matchesFilter` in `@server-radar/core` is the
+ * reference implementation.
  *
  * Units are plain and stated in the field names (GB, EUR, counts). The encoded
  * forms `ServerFilter` uses internally — log2 for RAM, 500 GB units for disks —
