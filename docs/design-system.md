@@ -6,7 +6,9 @@ quiet, ruled datasheet.
 
 - **Tokens and classes:** the top of `src/app.css`.
 - **Components:** `src/lib/ui`, and the charts in `src/lib/charts`.
-- **Live view:** `/design` in development shows every token and component, in either theme.
+- **Live view:** `/design` in development shows every token and the components, in either
+  theme. The rest are seen in use: `PageHeader` on any content page, `Toaster` after an action,
+  `TreeSelect` in the search filter, `ViewToggle` on any chart.
 
 ## Two surfaces
 
@@ -34,8 +36,9 @@ header bar stays light.
 
 **Key figures** go under the console, not in it: a `ReadoutBar` of `Readout`s is the first thing
 in the page container, or in the main column where a page has a sidebar (`/analyze`). Give it
-`class="mt-6"` and a `label` naming the set for screen readers. Leave it out when there is no
-data, rather than showing dashes.
+`class="mt-6"` (`mb-6` in a main column) and a `label` naming the set for screen readers. Leave
+out a figure that is not known, and the whole bar when there is no data, rather than showing
+dashes.
 
 `Readout` takes `label`, `value`, `note` and `tone`. The tone is `ink` (the default), `signal`
 for the figure that matters, `good` for a gain to the buyer, or `warn`. One figure per page is
@@ -96,8 +99,10 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
 
 ## Rules
 
-1. **Orange means something.** It marks the one action, the figure that matters, the live mark
-   or a price drop, and is never decoration.
+1. **Orange means something.** It marks the one action, the figure that matters, the live mark,
+   a price drop, and what is on or narrowed: a checked box, a switch, a slider's range, the
+   current page or tab, the mark on a filter in use. In a chart it is the series the chart is
+   about, and a label pointing to that series wears it too. It is never decoration.
 2. **Mono for figures, Doto for readouts.** Prices and counts in text and tables are
    `.figure`. Doto appears only at display size: a page's key figures in a `ReadoutBar`, and
    the landing console's clock and countdowns.
