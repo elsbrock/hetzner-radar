@@ -108,13 +108,17 @@ function parseNdjson(text: string, path: string): V1Row[] {
 	});
 }
 
-/** The ARCHIVE binding's bucket, from the JSONC config (no parser: the object is plain). */
-async function archiveBucket(): Promise<string> {
+/**
+ * The ARCHIVE binding's bucket and jurisdiction, from the JSONC config (no parser: the object is
+ * plain). A bucket in a jurisdiction is only found remotely when the jurisdiction is named.
+ */
+async function archiveBucket(): Promise<{ bucket?: string; jurisdiction?: string }> {
 	const config = await readFile(resolve('worker/wrangler.jsonc'), 'utf8');
 	const binding = config.match(/\{[^{}]*"binding":\s*"ARCHIVE"[^{}]*\}/)?.[0];
-	const bucket = binding?.match(/"bucket_name":\s*"([^"]+)"/)?.[1];
-	if (!bucket) throw new Error('no ARCHIVE bucket_name in worker/wrangler.jsonc; pass --bucket');
-	return bucket;
+	return {
+		bucket: binding?.match(/"bucket_name":\s*"([^"]+)"/)?.[1],
+		jurisdiction: binding?.match(/"jurisdiction":\s*"([^"]+)"/)?.[1]
+	};
 }
 
 function pct(fraction: number): string {
@@ -194,11 +198,13 @@ function gate(c: Comparison | null, max: number): string | null {
 async function upload(
 	mode: 'local' | 'remote',
 	bucket: string,
+	jurisdiction: string | undefined,
 	files: { day: string; path: string }[]
 ): Promise<number> {
+	const where = jurisdiction ? `${bucket} (${jurisdiction})` : bucket;
 	if (mode === 'remote') {
 		console.log(
-			`About to upload ${files.length} day files to bucket "${bucket}" (remote, production).`
+			`About to upload ${files.length} day files to bucket "${where}" (remote, production).`
 		);
 		const rl = createInterface({ input: process.stdin, output: process.stdout });
 		const answer = await rl.question('Type "yes" to continue: ');
@@ -208,8 +214,11 @@ async function upload(
 			return 1;
 		}
 	}
+	// Local storage knows buckets by name only.
 	const flags =
-		mode === 'remote' ? ['--remote'] : ['--local', '--persist-to', resolve('.wrangler/state')];
+		mode === 'remote'
+			? ['--remote', ...(jurisdiction ? ['--jurisdiction', jurisdiction] : [])]
+			: ['--local', '--persist-to', resolve('.wrangler/state')];
 	for (const [i, file] of files.entries()) {
 		const target = `${bucket}/${dayFileKey(file.day)}`;
 		console.log(`[${i + 1}/${files.length}] ${target}`);
@@ -235,7 +244,7 @@ async function upload(
 			return 1;
 		}
 	}
-	console.log(`uploaded ${files.length} day files to ${bucket} (${mode})`);
+	console.log(`uploaded ${files.length} day files to ${where} (${mode})`);
 	return 0;
 }
 
@@ -268,7 +277,7 @@ async function main(): Promise<number> {
 		const rows = parseNdjson(await readFile(args.daily, 'utf8'), args.daily);
 		const { mapped, skipped } = mapRows(rows, names);
 		printInput('daily', rows.length, skipped, mapped);
-		allMapped.push(...mapped);
+		for (const m of mapped) allMapped.push(m); // a spread overflows the stack at D1 sizes
 		exact = exactDays(
 			mapped.map((m) => m.listing),
 			now
@@ -291,7 +300,7 @@ async function main(): Promise<number> {
 		db.close();
 		const { mapped, skipped } = mapRows(rows, names);
 		printInput('d1', rows.length, skipped, mapped);
-		allMapped.push(...mapped);
+		for (const m of mapped) allMapped.push(m); // a spread overflows the stack at D1 sizes
 		changes = mapped.map((m) => m.listing);
 		if (!exportDay) {
 			const latest = changes
@@ -351,8 +360,10 @@ async function main(): Promise<number> {
 	console.log(`wrote ${written.length} day files to ${out}`);
 
 	if (args.upload === 'local' || args.upload === 'remote') {
-		const bucket = args.bucket ?? (await archiveBucket());
-		return upload(args.upload, bucket, written);
+		const archive = await archiveBucket();
+		const bucket = args.bucket ?? archive.bucket;
+		if (!bucket) throw new Error('no ARCHIVE bucket_name in worker/wrangler.jsonc; pass --bucket');
+		return upload(args.upload, bucket, archive.jurisdiction, written);
 	}
 	return 0;
 }

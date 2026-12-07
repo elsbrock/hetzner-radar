@@ -82,6 +82,8 @@
 		{
 			"binding": "ARCHIVE",
 			"bucket_name": "server-radar",
+			// The bucket lives in the EU jurisdiction; without this the binding finds no bucket.
+			"jurisdiction": "eu",
 		},
 	],
 	"d1_databases": [
