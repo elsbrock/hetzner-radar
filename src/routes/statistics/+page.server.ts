@@ -21,8 +21,15 @@ export const load: PageServerLoad = async ({ platform, url }) => {
 		cache.set(range, entry);
 		stats.catch(() => cache.get(range)?.stats === stats && cache.delete(range));
 	}
+	const stats = await entry.stats.catch(() => {
+		// Started by a request that ended before it finished, its promise can never settle here
+		// (Workers keep promises to their request): compute it in this one.
+		const own = computeStatisticsOver(read.parts());
+		cache.set(range, { at: generated_at, stats: own });
+		return own;
+	});
 	return {
-		stats: await entry.stats,
+		stats,
 		state,
 		generatedAt: generated_at,
 		range,

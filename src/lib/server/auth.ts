@@ -5,12 +5,13 @@ import { emailOTP, mcp } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 
 /**
- * Better Auth instance, built per D1 binding.
+ * Better Auth instance, built per request.
  *
- * On Cloudflare the D1 binding only exists at request time (`platform.env.DB`),
- * so the instance cannot live at module scope. It is memoised against the
- * binding object itself, which is stable for the lifetime of an isolate — so in
- * practice this constructs once per isolate, not once per request.
+ * An instance holds promises it creates on first use (its context, Kysely's
+ * driver init). Shared across an isolate's requests, a promise created by a
+ * request that ended before it settled can never settle elsewhere: every later
+ * session lookup in that isolate failed with "Failed to get session" until the
+ * isolate was recycled. Building one takes about a millisecond.
  */
 
 /** Matches the legacy `email_verification_code` flow: 6 digits, 15 minutes. */
@@ -30,8 +31,7 @@ const DEFAULT_BASE_URL = 'https://radar.iodev.org';
  * preview deployments — auth appears to vanish entirely off production.
  *
  * So: prefer an explicit BETTER_AUTH_URL, otherwise adopt the origin of the
- * request being served. The instance is memoised per D1 binding and a given
- * deployment only ever serves one origin, so resolving this once is safe.
+ * request being served. A given deployment only ever serves one origin.
  */
 function resolveBaseUrl(env: PlatformEnv): string {
 	if (env.BETTER_AUTH_URL) return env.BETTER_AUTH_URL;
@@ -54,6 +54,7 @@ type BetterAuthDatabase = NonNullable<BetterAuthOptions['database']>;
 
 export type Auth = ReturnType<typeof createAuth>;
 
+/** Keyed on the request event, so the hook and later calls in one request share an instance. */
 const instances = new WeakMap<object, Auth>();
 
 function createAuth(env: PlatformEnv) {
@@ -181,11 +182,17 @@ https://radar.iodev.org/`
 }
 
 export function getAuth(env: PlatformEnv): Auth {
-	const key = env.DB as unknown as object;
-	const existing = instances.get(key);
+	let request: object;
+	try {
+		request = getRequestEvent();
+	} catch {
+		// Outside a request (tests, scripts) there is nothing to share it with.
+		return createAuth(env);
+	}
+	const existing = instances.get(request);
 	if (existing) return existing;
 
 	const auth = createAuth(env);
-	instances.set(key, auth);
+	instances.set(request, auth);
 	return auth;
 }

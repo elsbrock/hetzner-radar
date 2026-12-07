@@ -55,6 +55,30 @@ describe('data layer', () => {
 		expect(get).toHaveBeenCalledTimes(2);
 	});
 
+	it("loads the snapshot itself when the read it waited on, another request's, fails", async () => {
+		const now = Date.parse('2026-12-07T12:00:00Z');
+		const snapshot = {
+			version: SNAPSHOT_VERSION,
+			generated_at: '2026-12-07T11:59:00Z',
+			listings: [listing]
+		};
+		// The first read never succeeds: on Workers, a promise whose request has ended rejects
+		// for every other request that awaits it.
+		let fail: (error: Error) => void = () => {};
+		const get = vi
+			.fn()
+			.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)))
+			.mockImplementation(async () => snapshot);
+		const kv = { get } as DataNamespace;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const first = getSnapshot(kv, now);
+		const second = getSnapshot(kv, now);
+		fail(new Error('This promise was created by a request that has since ended'));
+		expect((await first).snapshot).toBeNull();
+		expect((await second).snapshot?.listings).toHaveLength(1);
+		expect(get).toHaveBeenCalledTimes(2);
+	});
+
 	it('decodes the history blob', async () => {
 		const history = buildHistory(
 			[{ version: 1, day: '2026-12-06', updated_at: '2026-12-06T23:55:00Z', listings: [listing] }],

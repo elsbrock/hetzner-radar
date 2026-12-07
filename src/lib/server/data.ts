@@ -56,7 +56,14 @@ async function cached<T>(
 	store: (e: Entry<T>) => void
 ): Promise<T> {
 	if (entry && entry.expires > now) return entry.value;
-	if (entry?.pending) return entry.pending;
+	if (entry?.pending) {
+		try {
+			return await entry.pending;
+		} catch {
+			// Another request's load: if that request ended first, its promise can never settle
+			// here (Workers keep promises to their request). Load it in this one.
+		}
+	}
 	const pending = load();
 	store({ value: entry?.value as T, expires: 0, pending });
 	try {
