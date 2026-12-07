@@ -16,11 +16,26 @@ quiet, ruled datasheet.
 - the title;
 - the page's key figures, as readouts.
 
-Every page of live data opens on one with `ConsoleHeader`: search, best deals, CPUs, a CPU,
-cloud, statistics. The landing page's hero is a console as well, with the radar and the board
-of next price drops. Put `ConsoleHeader` outside the page container, as the page's first
-element. A `:has()` rule in `app.css` then turns the header bar dark with it, so pages need no
-path list.
+Every page of live data opens on one with `ConsoleHeader`: `/analyze`, `/configurations`,
+`/servers/cpu`, `/servers/cpu/[slug]`, `/cloud-status` and `/statistics`, and `/design` to
+show it. The landing page's hero is a console as well, with the radar and the board of next
+price drops.
+
+Put `ConsoleHeader` outside the page container, as the page's first top-level element, so it is
+a direct child of `<main id="main">`. A `:has()` rule in `app.css` then turns the header bar dark
+with it, so no page needs a list of paths. Wrapped in a `div`, the console still renders, but the
+header bar stays light.
+
+`ConsoleHeader` takes `title` and `lede`, and three optional snippets:
+
+- `status`, for the strip along the top, usually `LiveStatus` and a short note;
+- `actions`, for buttons or a `Segmented` beside the title;
+- `readouts`, for one `Readout` per figure.
+
+Leave `readouts` out when there is no data, rather than showing dashes. `Readout` takes
+`label`, `value`, `note` and `tone`. The tone is `ink` (the default), `signal` for the figure
+that matters, `good` for a gain to the buyer, or `warn`. One figure per console is `signal`.
+`src/routes/servers/cpu/+page.svelte` is a short, complete example to start a new page from.
 
 **Paper** is everything else: sections divided by rules, never boxed into cards. Reading pages
 are paper from the top and start with `PageHeader`: the guide, about, legal, changelog,
@@ -31,7 +46,9 @@ settings and alerts.
 Every colour has one `light-dark()` definition. The theme is `data-theme` on `<html>`, or the
 OS when it is unset. The tokens resolve through `color-scheme`, which is how `.console`
 darkens everything inside it. Components use the semantic utilities (`bg-surface`,
-`text-ink-2`, `border-line`) and never raw palette colours or `dark:` pairs.
+`text-ink-2`, `border-line`) and never raw palette colours or `dark:` pairs. The tokens from
+`bg` to `danger` in the table below have utilities. The series, scope, `grid-line` and `focus`
+tokens do not: use them as `var(--series-1)` and so on.
 
 | Token                                | Use                                                                                                                    |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
@@ -93,8 +110,9 @@ darkens everything inside it. Components use the semantic utilities (`bg-surface
 - **Headers and figures:**
   - `ConsoleHeader` and `Readout` for the console;
   - `PageHeader` for paper pages, with `rule={false}` when the first section brings its own rule;
-  - `Panel`, a titled section under a rule: `split` puts the title beside the content, `flush`
-    drops the padding.
+  - `Panel`, a titled section under a rule: `split` puts the title beside the content, and
+    `flush` drops the space above the content, for a table that brings its own (the CPU
+    index is `Panel flush` around a `.table-ui`).
 - **Actions and status:**
   - `Button`: `primary`, `secondary`, `ghost` or `danger`, in sizes `sm`, `md` and `lg`;
   - `IconButton`;
@@ -106,3 +124,12 @@ darkens everything inside it. Components use the semantic utilities (`bg-surface
 
 **`src/lib/charts`:** `LineChart`, `ColumnChart`, `BarList` and `Heatmap`. Each has a table view
 behind `ViewToggle`, and the colours follow the series tokens.
+
+**Elsewhere:**
+
+- `LiveStatus` (`$lib/components/shell`): the live mark and the snapshot's age.
+- **Prices:** always in the visitor's price view, as
+  `prefs.price(monthlyPrice(listing, prefs.view))` (`$lib/prefs.svelte`, `@server-radar/core`).
+  This applies VAT, the IPv4 address and the currency the visitor chose.
+- **Data:** a page's data comes from its `+page.server.ts`, which reads the snapshot and
+  history through `$lib/server/data`.
