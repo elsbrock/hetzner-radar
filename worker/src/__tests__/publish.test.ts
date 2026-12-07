@@ -205,6 +205,21 @@ describe('extendAllHistory', () => {
 		expect(history!.days[0]).toBe('2026-11-01');
 		expect(history!.days).toHaveLength(4);
 	});
+
+	it('stops at a day file it cannot read instead of passing over it', async () => {
+		const kv = fakeKv();
+		const r2 = fakeR2();
+		await archiveDays(r2, '2026-12-07', 3);
+		r2.objects.set(dayFileKey('2026-12-06'), JSON.stringify({ version: 99 }));
+
+		await expect(extendAllHistory(kv, r2, at('2026-12-07'))).rejects.toThrow('2026-12-06');
+		expect(await kv.get(HISTORY_ALL_KEY)).toBeNull();
+
+		await foldDayFile(r2, [listing(1, 90, at('2026-12-06').toISOString())], at('2026-12-06'));
+		expect(await extendAllHistory(kv, r2, at('2026-12-07'))).toBe('2026-12-07');
+		const history = decodeHistory(await kv.get(HISTORY_ALL_KEY, 'json'));
+		expect(history!.days).toEqual(['2026-12-05', '2026-12-06', '2026-12-07']);
+	});
 });
 
 describe('allHistoryDue', () => {

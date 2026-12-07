@@ -53,8 +53,10 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 3. Rebuild the history from the last 90 day files at most hourly, and on the first import of
    each UTC day. With each rebuild, and on every import while it is behind, extend the all-time
    history by up to 30 day files from where it left off (`extendAllHistory`). A day file older
-   than its first day (a backfill) makes it start over. Failures are logged and do not fail the
-   import.
+   than its first day (a backfill) makes it start over; a day file it cannot read stops it until
+   fixed. It does not see a rewritten day file behind where it left off: delete `history:all` and
+   it rebuilds from the archive, starting with the next history rebuild. Failures are logged and
+   do not fail the import.
 4. Match price alerts with `packages/core` (`matchesFilter`, `meetsTarget`). Each alert is
    notified, then recorded and deleted in one D1 batch. `ALERTS_MODE=dry-run` only logs.
 

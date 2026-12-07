@@ -45,6 +45,15 @@ async function readDayFile(archive: R2Bucket, day: string): Promise<DayFile | nu
 	return object ? parseDayFile(await object.json<unknown>()) : null;
 }
 
+/** A day file, or null when there is none; throws when there is one it cannot read. */
+async function readDayFileStrict(archive: R2Bucket, day: string): Promise<DayFile | null> {
+	const object = await archive.get(dayFileKey(day));
+	if (!object) return null;
+	const file = parseDayFile(await object.json<unknown>());
+	if (!file) throw new Error(`day file ${day} cannot be read`);
+	return file;
+}
+
 /** Folds one import into today's day file, keeping each listing's lowest price. */
 export async function foldDayFile(archive: R2Bucket, listings: Listing[], now: Date): Promise<void> {
 	const day = utcDay(now);
@@ -79,7 +88,8 @@ async function firstArchivedDay(archive: R2Bucket): Promise<string | null> {
  * its meta: from the last day it folded (which may have grown since) onwards,
  * at most `HISTORY_EXTEND_MAX_DAYS` per call. Starts over from the earliest
  * day file when there is no history yet, or when an older day file has
- * appeared since (a backfill). Returns the last day folded.
+ * appeared since (a backfill). A day file it cannot read stops it, so the
+ * day is not passed over for good. Returns the last day folded.
  */
 export async function extendAllHistory(data: KVNamespace, archive: R2Bucket, now: Date): Promise<string | null> {
 	const today = utcDay(now);
@@ -95,7 +105,7 @@ export async function extendAllHistory(data: KVNamespace, archive: R2Bucket, now
 	for (let day = previous?.through ?? first; day <= today && days.length < HISTORY_EXTEND_MAX_DAYS; day = daysBefore(day, -1)) {
 		days.push(day);
 	}
-	const loaded = await Promise.all(days.map((day) => readDayFile(archive, day)));
+	const loaded = await Promise.all(days.map((day) => readDayFileStrict(archive, day)));
 	const files = loaded.filter((file): file is DayFile => file !== null);
 	const through = days.at(-1) ?? today;
 
