@@ -23,7 +23,7 @@
 		return `/analyze?filter=${encodeFilter(f)}`;
 	});
 
-	/** "€0.42 per core" in the visitor's price view. */
+	/** "€0.42" per "core", in the visitor's price view. */
 	function perUnit(category: DealCategory, l: Listing) {
 		if (!category.unit) return null;
 		const value = monthlyPrice(l, prefs.view) / category.unit.of(l);
@@ -32,7 +32,10 @@
 			minimumFractionDigits: digits,
 			maximumFractionDigits: digits
 		});
-		return `${prefs.currency === 'USD' ? '$' : '€'}${amount} per ${category.unit.label}`;
+		return {
+			amount: `${prefs.currency === 'USD' ? '$' : '€'}${amount}`,
+			label: category.unit.label
+		};
 	}
 
 	function open(l: Listing) {
@@ -47,9 +50,8 @@
 	path="/configurations"
 />
 
-<div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		eyebrow="Best deals"
 		title="The best deals in the auction right now"
 		lede="The auction ranked six ways, by what you pay for performance, cores, memory and storage. Only the cheapest of each identical configuration counts."
 	>
@@ -64,7 +66,7 @@
 		{#each DEAL_CATEGORIES as c (c.id)}
 			<a
 				href="#{c.anchor}"
-				class="shrink-0 rounded-full border border-line px-3 py-1 text-label text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+				class="shrink-0 rounded-md border border-line px-2.5 py-1 text-label text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
 			>
 				{c.title}
 			</a>
@@ -79,68 +81,74 @@
 		</Callout>
 	{/if}
 
-	{#each DEAL_CATEGORIES as category (category.id)}
-		{@const deals = data.deals[category.id]}
-		<section id={category.anchor} class="mt-12 scroll-mt-20" aria-labelledby="{category.id}-title">
-			<h2 id="{category.id}-title" class="text-title">{category.title}</h2>
-			<p class="mt-1 max-w-3xl text-ink-2">{category.tagline}</p>
-
-			{#if deals.length === 0}
-				<p
-					class="mt-5 rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-ink-3"
-				>
-					Nothing in the auction qualifies right now.
-				</p>
-			{:else}
-				<ol class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-					{#each deals as l, i (l.id)}
-						{@const unit = perUnit(category, l)}
-						<li
-							data-lead={i === 0 ? '' : undefined}
-							class="signal-edge relative flex flex-col rounded-lg border border-line bg-bg p-4 transition-colors hover:bg-surface"
-						>
-							<span
-								class="font-mono text-[0.6875rem] tracking-[0.12em] {i === 0
-									? 'text-accent'
-									: 'text-ink-3'}"
+	<div class="mt-10 grid gap-x-12 gap-y-12 xl:grid-cols-2">
+		{#each DEAL_CATEGORIES as category (category.id)}
+			{@const deals = data.deals[category.id]}
+			<section
+				id={category.anchor}
+				class="min-w-0 scroll-mt-20"
+				aria-labelledby="{category.id}-title"
+			>
+				<h2 id="{category.id}-title" class="text-title">{category.title}</h2>
+				<p class="mt-1 max-w-[60ch] text-sm text-ink-2">{category.tagline}</p>
+				{#if deals.length === 0}
+					<p class="mt-4 border-t border-line-strong py-4 text-sm text-ink-3">
+						Nothing in the auction qualifies right now.
+					</p>
+				{:else}
+					<ol class="mt-4 border-t border-line-strong">
+						{#each deals as l, i (l.id)}
+							{@const unit = perUnit(category, l)}
+							{@const price = prefs.price(monthlyPrice(l, prefs.view))}
+							<li
+								class="relative grid grid-cols-[1.75rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-3 border-b border-line py-3 transition-colors hover:bg-surface"
 							>
-								{String(i + 1).padStart(2, '0')}
-							</span>
-							<button
-								type="button"
-								class="mt-1 text-left font-semibold text-ink after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)"
-								onclick={() => open(l)}
-							>
-								{l.cpu}
-							</button>
-							<p class="mt-1 text-label text-ink-2">
-								{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') ||
-									'no drives'}
-							</p>
-							<p class="text-label text-ink-3">{datacenterName(l.datacenter)}</p>
-							<div class="mt-auto pt-4">
-								<p class="figure text-xl font-medium text-ink">
-									{prefs.price(monthlyPrice(l, prefs.view))}
-									<span class="text-label font-normal text-ink-3">/ month</span>
-								</p>
-								{#if unit}
-									<p class="figure text-label text-accent">{unit}</p>
-								{/if}
+								<span class="figure text-label text-ink-3">{String(i + 1).padStart(2, '0')}</span>
+								<div class="min-w-0">
+									<button
+										type="button"
+										class="text-left font-semibold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)"
+										onclick={() => open(l)}
+									>
+										{l.cpu}
+									</button>
+									<p class="text-label text-ink-2">
+										{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') ||
+											'no drives'}
+									</p>
+									<p class="text-label text-ink-3">{datacenterName(l.datacenter)}</p>
+								</div>
+								<div class="text-right">
+									{#if unit}
+										<p class="whitespace-nowrap">
+											<span class="figure font-medium text-ink">{unit.amount}</span>
+											<span class="text-label text-ink-3">per {unit.label}</span>
+										</p>
+										<p class="text-label whitespace-nowrap text-ink-3">
+											<span class="figure">{price}</span> per month
+										</p>
+									{:else}
+										<p class="figure font-medium text-ink">{price}</p>
+										<p class="text-label text-ink-3">per month</p>
+									{/if}
+								</div>
 								<a
 									href={hetznerUrl(l, 'deals')}
 									target="_blank"
 									rel="noopener"
-									class="relative z-10 mt-2 inline-flex items-center gap-1 text-label text-ink-2 hover:text-ink"
+									class="relative z-10 inline-flex size-8 items-center justify-center self-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink"
+									aria-label="Open {l.cpu} at Hetzner"
+									title="Open at Hetzner"
 								>
-									Open at Hetzner <ExternalLink class="size-3" />
+									<ExternalLink class="size-4" />
 								</a>
-							</div>
-						</li>
-					{/each}
-				</ol>
-			{/if}
-		</section>
-	{/each}
+							</li>
+						{/each}
+					</ol>
+				{/if}
+			</section>
+		{/each}
+	</div>
 
 	<p class="mt-12 max-w-3xl text-label text-ink-3">
 		Prices are the current auction asks and fall the longer a server goes unsold, so the rankings
