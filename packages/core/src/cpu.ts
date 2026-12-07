@@ -84,6 +84,27 @@ export function cpuVendor(cpu: string): CpuVendor {
 	return 'Other';
 }
 
+/**
+ * The product line a CPU belongs to, for grouping models in a picker:
+ * "AMD Ryzen 9 5950X" → "Ryzen 9", "Intel Xeon E3-1275V6" → "Xeon E3".
+ * Unknown lines fall back to the first word after the vendor.
+ */
+export function cpuFamily(cpu: string): string {
+	const rest = normalizeCpuName(cpu)
+		.replace(/^(AMD|Intel)\s+/i, '')
+		.trim();
+	let m: RegExpMatchArray | null;
+	if (/^Ryzen Threadripper/i.test(rest)) return 'Ryzen Threadripper';
+	if ((m = rest.match(/^Ryzen (\d)/i))) return `Ryzen ${m[1]}`;
+	if (/^EPYC/i.test(rest)) return 'EPYC';
+	if ((m = rest.match(/^Core Ultra (\d)/i))) return `Core Ultra ${m[1]}`;
+	if ((m = rest.match(/^Core i(\d)/i))) return `Core i${m[1]}`;
+	if ((m = rest.match(/^Xeon (Bronze|Silver|Gold|Platinum)/i)))
+		return `Xeon ${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()}`;
+	if ((m = rest.match(/^Xeon (E\d?|W|D)-/i))) return `Xeon ${m[1].toUpperCase()}`;
+	return rest.split(' ')[0] || 'Other';
+}
+
 /** Without trademark symbols and doubled spaces. */
 export function displayCpuName(cpu: string): string {
 	return cpu

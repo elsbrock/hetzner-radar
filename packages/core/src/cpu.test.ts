@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { cpuFamily } from './cpu';
+
+describe('cpuFamily', () => {
+	it.each([
+		['AMD Ryzen 9 5950X', 'Ryzen 9'],
+		['AMD Ryzen 7 PRO 8700GE', 'Ryzen 7'],
+		['AMD Ryzen Threadripper 2950X', 'Ryzen Threadripper'],
+		['AMD EPYC 7502P', 'EPYC'],
+		['Intel Core i7-6700', 'Core i7'],
+		['Intel Core Ultra 7 265', 'Core Ultra 7'],
+		['Intel XEON E-2176G', 'Xeon E'],
+		['Intel Xeon E3-1275v5', 'Xeon E3'],
+		['Intel Xeon E5-1650V3', 'Xeon E5'],
+		['Intel Xeon W-2295', 'Xeon W'],
+		['Intel Xeon Gold 5412U', 'Xeon Gold'],
+		['2x Intel Xeon Silver 4210', 'Xeon Silver'],
+		['Something 9000', 'Something']
+	])('%s → %s', (cpu, family) => {
+		expect(cpuFamily(cpu)).toBe(family);
+	});
+});
