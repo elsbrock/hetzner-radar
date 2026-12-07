@@ -15,7 +15,7 @@
 		primary: 'bg-signal text-signal-ink hover:bg-signal-strong',
 		secondary: 'border border-line-strong bg-bg text-ink hover:bg-surface',
 		ghost: 'text-ink-2 hover:bg-surface hover:text-ink',
-		danger: 'bg-danger text-bg hover:opacity-90'
+		danger: 'bg-danger-fill text-white hover:opacity-90'
 	};
 
 	export function buttonClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md') {

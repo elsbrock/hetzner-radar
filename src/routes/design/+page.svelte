@@ -106,6 +106,7 @@
 		['good', 'Good'],
 		['warn', 'Warn'],
 		['danger', 'Danger'],
+		['danger-fill', 'Danger fill'],
 		['series-1', 'Series 1'],
 		['series-2', 'Series 2'],
 		['series-3', 'Series 3'],

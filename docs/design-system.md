@@ -52,18 +52,18 @@ darkens everything inside it. Components use the semantic utilities (`bg-surface
 `bg` to `danger` in the table below have utilities. The series, scope, `grid-line` and `focus`
 tokens do not: use them as `var(--series-1)` and so on.
 
-| Token                                | Use                                                                                                                    |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `bg`, `surface`, `surface-2`         | Page, hover and quiet fills, and one step more                                                                         |
-| `line`, `line-strong`                | Rules: `line` between rows, `line-strong` opens a section                                                              |
-| `ink`, `ink-2`, `ink-3`              | Text: primary, secondary, metadata                                                                                     |
-| `signal`                             | The brand orange as a fill: the one primary action, the live mark, the figure that matters. Text on it is `signal-ink` |
-| `signal-strong`, `accent`            | Orange deepened for focus rings (`signal-strong`) and for text and lines (`accent`)                                    |
-| `accent-soft`                        | A highlighted row                                                                                                      |
-| `good`, `warn`, `danger` (+ `-soft`) | Live, available or cheaper; time-sensitive or stale; failed or destructive. Never the brand                            |
-| `series-1` … `series-4`              | Chart series, assigned in this order and never cycled (validated for colour blindness)                                 |
-| `scope`, `scope-line`, `scope-label` | The radar                                                                                                              |
-| `grid-line`                          | The console's grid                                                                                                     |
+| Token                                                                        | Use                                                                                                                    |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `bg`, `surface`, `surface-2`                                                 | Page, hover and quiet fills, and one step more                                                                         |
+| `line`, `line-strong`                                                        | Rules: `line` between rows, `line-strong` opens a section                                                              |
+| `ink`, `ink-2`, `ink-3`                                                      | Text: primary, secondary, metadata                                                                                     |
+| `signal`                                                                     | The brand orange as a fill: the one primary action, the live mark, the figure that matters. Text on it is `signal-ink` |
+| `signal-strong`, `accent`                                                    | Orange deepened for focus rings (`signal-strong`) and for text and lines (`accent`)                                    |
+| `accent-soft`                                                                | A highlighted row                                                                                                      |
+| `good`, `warn`, `danger` (+ `-soft`; `danger-fill` for a destructive button) | Live, available or cheaper; time-sensitive or stale; failed or destructive. Never the brand                            |
+| `series-1` … `series-4`                                                      | Chart series, assigned in this order and never cycled (validated for colour blindness)                                 |
+| `scope`, `scope-line`, `scope-label`                                         | The radar                                                                                                              |
+| `grid-line`                                                                  | The console's grid                                                                                                     |
 
 **Type:**
 

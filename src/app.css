@@ -51,6 +51,8 @@
 
 	--danger: light-dark(#b42318, #f97066);
 	--danger-soft: light-dark(#fdecea, #331614);
+	/* A destructive button: deep red under white text in both themes, never near the orange. */
+	--danger-fill: light-dark(#b42318, #b8352a);
 
 	/*
 	 * Chart series, assigned to entities in this fixed order and never cycled.
@@ -102,6 +104,7 @@
 	--color-warn-soft: var(--warn-soft);
 	--color-danger: var(--danger);
 	--color-danger-soft: var(--danger-soft);
+	--color-danger-fill: var(--danger-fill);
 }
 
 @theme {
