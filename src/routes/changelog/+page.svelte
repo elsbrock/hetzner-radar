@@ -120,7 +120,8 @@
 							every five, so alerts arrive sooner. Pages no longer download a database into your
 							browser, so they load faster, especially on a phone. Locations pick as country, city
 							and datacenter, and CPUs as vendor, family and model. Each part of a search shows
-							above the results, with how many more servers you would see without it. The
+							above the results, with how many more servers you would see without it, and every
+							auction server says how its price compares with what that machine usually costs. The
 							<a href="/servers/cpu" class="link">CPU index</a> maps every CPU's price against its
 							benchmark and marks the fastest at each price. The SQL Console is gone; the daily
 							prices behind it are an
