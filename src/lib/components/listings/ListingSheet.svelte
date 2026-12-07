@@ -29,7 +29,7 @@
 		open?: boolean;
 		listings: Listing[];
 		/** What each machine usually costs, by configKey; empty shows no comparison. */
-		contexts?: Record<string, PriceContext>;
+		contexts?: Record<string, PriceContext> | null;
 		/** Create an alert for a filter, given the listing's price in EUR; omitted where alerts are not offered. */
 		onalert?: (filter: ServerFilter, priceEur: number) => void;
 	} = $props();
@@ -108,7 +108,7 @@
 </script>
 
 {#if listing}
-	{@const verdict = priceVerdict(listing, contexts[configKey(listing)], prefs.view)}
+	{@const verdict = contexts && priceVerdict(listing, contexts[configKey(listing)], prefs.view)}
 	<Dialog
 		bind:open
 		variant="sheet"

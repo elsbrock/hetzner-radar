@@ -64,23 +64,21 @@
 	);
 	let grouped = $state(page.url.searchParams.get('group') === '1');
 	let maxPrice = $state('');
-	/** What each machine usually costs, by configKey; fetched once, empty until then or on failure. */
-	let contexts: Record<string, PriceContext> = $state({});
+	/** What each machine usually costs, by configKey; null while it loads, empty on failure. */
+	let contexts: Record<string, PriceContext> | null = $state(null);
 
 	// The comparison is an extra: if it cannot load, rows simply go without it.
 	onMount(() => {
 		fetch('/api/price-context')
 			.then((r) => (r.ok ? r.json() : null))
-			.then((body) => {
-				if (body?.configs) contexts = body.configs;
-			})
-			.catch(() => {});
+			.then((body) => (contexts = body?.configs ?? {}))
+			.catch(() => (contexts = {}));
 	});
 	let ready = $state(false);
 
 	let filtersOpen = $state(false);
 	let historyRange = $state<HistoryRange>('90d');
-	let historyRanges = $state<HistoryRange[]>(['90d']);
+	let historyRanges = $state<HistoryRange[]>(untrack(() => data.historyRanges));
 	let selected: Listing[] = $state([]);
 	let sheetOpen = $state(false);
 	let alertOpen = $state(false);

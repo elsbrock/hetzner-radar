@@ -86,6 +86,8 @@
 {#if failed && !days}
 	<p class="text-sm text-ink-2">The price history could not be loaded right now.</p>
 {:else if !days}
+	<!-- Room for the chart's legend row too, so nothing below moves when it arrives. -->
+	<div class="mb-2 h-7" aria-hidden="true"></div>
 	<div style:height="{height}px"><Skeleton class="h-full w-full" /></div>
 {:else if days.length < 2}
 	<p class="py-6 text-center text-sm text-ink-2">

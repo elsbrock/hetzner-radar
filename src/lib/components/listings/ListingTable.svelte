@@ -22,8 +22,12 @@
 		groups: ListingGroup[];
 		onselect: (group: ListingGroup) => void;
 		pageSize?: number;
-		/** What each machine usually costs, by configKey; empty shows no comparison. */
-		contexts?: Record<string, PriceContext>;
+		/**
+		 * What each machine usually costs, by configKey; empty shows no comparison.
+		 * Null while it loads: auction rows keep its line free, so they do not grow
+		 * when it arrives.
+		 */
+		contexts?: Record<string, PriceContext> | null;
 	} = $props();
 
 	// Back to the first page whenever the results change.
@@ -82,7 +86,7 @@
 {#snippet priceCell(group: ListingGroup)}
 	{@const l = group.listings[0]}
 	{@const note = dropNote(l)}
-	{@const verdict = priceVerdict(l, contexts[configKey(l)], prefs.view)}
+	{@const verdict = contexts && priceVerdict(l, contexts[configKey(l)], prefs.view)}
 	<p class="figure text-base font-medium text-ink">{prefs.price(price(l))}</p>
 	{#if verdict}
 		<p
@@ -93,6 +97,8 @@
 		>
 			{verdict.text}
 		</p>
+	{:else if contexts === null && l.server_type === 'auction'}
+		<p class="text-label" aria-hidden="true">&nbsp;</p>
 	{/if}
 	{#if group.listings.length > 1}
 		<p class="text-label text-ink-2">

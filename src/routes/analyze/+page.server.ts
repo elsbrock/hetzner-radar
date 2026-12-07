@@ -1,13 +1,17 @@
+import { availableRanges } from '@server-radar/core';
 import { getUser } from '$lib/api/backend/user';
 import { decodeFilterString } from '$lib/filter';
-import { getSnapshot } from '$lib/server/data';
+import { getHistoryMeta, getSnapshot } from '$lib/server/data';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, platform, locals, depends }) => {
 	// The page re-runs this every minute while it is open.
 	depends('app:listings');
 	const env = platform?.env;
-	const { snapshot, state } = await getSnapshot(env?.DATA);
+	const [{ snapshot, state }, historyMeta] = await Promise.all([
+		getSnapshot(env?.DATA),
+		getHistoryMeta(env?.DATA)
+	]);
 	const encoded = url.searchParams.get('filter');
 
 	let channels = { discord: false, webhook: false };
@@ -20,6 +24,8 @@ export const load: PageServerLoad = async ({ url, platform, locals, depends }) =
 		listings: snapshot?.listings ?? [],
 		generatedAt: snapshot?.generated_at ?? null,
 		state,
+		/** Known up front so the chart's range toggle does not appear late and move the page. */
+		historyRanges: availableRanges(historyMeta),
 		/** From a shared link; null when absent or unreadable (then local or default). */
 		urlFilter: encoded ? decodeFilterString(encoded) : null,
 		invalidFilter: Boolean(encoded) && !decodeFilterString(encoded!),
