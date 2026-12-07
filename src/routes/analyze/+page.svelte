@@ -191,7 +191,7 @@
 	<PageHeader
 		eyebrow="Server search"
 		title="Find your next Hetzner server"
-		lede="Every server in Hetzner’s auction and standard range, filtered your way, with ninety days of prices behind each search."
+		lede="Every server in Hetzner’s auction and standard range, filtered your way, with the price history behind each search."
 	>
 		<LiveStatus at={data.generatedAt} state={data.state} count={data.listings.length} />
 	</PageHeader>

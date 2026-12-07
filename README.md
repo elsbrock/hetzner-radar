@@ -2,7 +2,7 @@
 
 Server Radar tracks Hetzner's [dedicated server auction](https://www.hetzner.com/sb/) and Hetzner
 Cloud availability over time. Hetzner's own pages show what is on offer right now; Server Radar
-keeps ninety days of prices, so you can tell a real deal from a normal day, and tells you when a
+keeps every day's prices, so you can tell a real deal from a normal day, and tells you when a
 server reaches your price or a cloud server type comes back in stock.
 
 It runs at **[radar.iodev.org](https://radar.iodev.org)**.
@@ -15,7 +15,7 @@ It runs at **[radar.iodev.org](https://radar.iodev.org)**.
 ## Features
 
 - **Search** every auction and standard server by CPU, memory, drives, location and price, with
-  ninety days of price history for any filter.
+  the price history of any filter over 90 days, a year or all of it.
 - **Best deals**: the auction ranked by price per benchmark point, per core, per GB of memory and
   per TB of storage.
 - **CPU pages**: every CPU model seen in the auction, with prices, history and common
@@ -24,8 +24,8 @@ It runs at **[radar.iodev.org](https://radar.iodev.org)**.
   minute, with the history of when capacity came and went.
 - **Alerts** by email, Discord or webhook when a server matches your search at your price, or when
   a cloud server type becomes available.
-- **Statistics** on prices and volume over ninety days, and the daily prices as an
-  [open dataset](https://radar.iodev.org/data/history.json).
+- **Statistics** on prices and volume over the same periods, and the last ninety days' prices as
+  an [open dataset](https://radar.iodev.org/data/history.json).
 - An **[MCP server](https://radar.iodev.org/mcp)**, so an AI assistant can search the auction.
 
 ## Running it locally

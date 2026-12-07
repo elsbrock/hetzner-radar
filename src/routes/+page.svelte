@@ -86,7 +86,7 @@
 		{
 			icon: History,
 			title: 'Auction and standard servers',
-			body: 'Every server in Hetzner’s auction and standard range in one search, filtered by CPU, memory, drives and location, with ninety days of prices behind each one so you can tell a real deal from a normal day.',
+			body: 'Every server in Hetzner’s auction and standard range in one search, filtered by CPU, memory, drives and location, with the price history behind each one so you can tell a real deal from a normal day.',
 			href: '/analyze',
 			cta: 'Search servers'
 		},
@@ -125,8 +125,8 @@
 				Track Hetzner server prices and availability over time
 			</h1>
 			<p class="mt-5 max-w-xl text-lg text-ink-2">
-				Server Radar watches Hetzner’s server auction and cloud every minute and keeps ninety days
-				of prices. Find the configuration you need, see what it usually costs, and get told when it
+				Server Radar watches Hetzner’s server auction and cloud every minute and keeps every day’s
+				prices. Find the configuration you need, see what it usually costs, and get told when it
 				gets cheaper.
 			</p>
 			<div class="mt-7 flex flex-wrap gap-3">
