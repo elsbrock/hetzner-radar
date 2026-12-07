@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { Listing } from '@server-radar/core';
-import { datacenterName, formatDrives, formatPrice, formatSize, storageLines } from './format';
+import {
+	datacenterName,
+	formatDrives,
+	formatPrice,
+	formatSize,
+	storageLines,
+	toDate
+} from './format';
+
+describe('toDate', () => {
+	it('reads zone-less D1 timestamps as UTC', () => {
+		expect(toDate('2026-12-07 10:31:00').toISOString()).toBe('2026-12-07T10:31:00.000Z');
+		expect(toDate('2026-12-07T10:31:00Z').toISOString()).toBe('2026-12-07T10:31:00.000Z');
+		expect(toDate('2026-12-07').toISOString()).toBe('2026-12-07T00:00:00.000Z');
+	});
+});
 
 describe('format', () => {
 	it('formats euro prices', () => {

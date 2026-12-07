@@ -62,9 +62,20 @@ export function storageLines(listing: Listing): string[] {
 
 const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
+/**
+ * A date from an ISO string, epoch or Date. Zone-less timestamps, which is how
+ * D1/SQLite writes CURRENT_TIMESTAMP ("2026-12-07 10:31:00"), are UTC.
+ */
+export function toDate(at: string | number | Date): Date {
+	if (typeof at === 'string' && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(at)) {
+		return new Date(`${at.replace(' ', 'T')}Z`);
+	}
+	return new Date(at);
+}
+
 /** "3 minutes ago", "in 2 hours", "yesterday". */
 export function relativeTime(at: string | number | Date, now: number = Date.now()): string {
-	const seconds = Math.round((new Date(at).getTime() - now) / 1000);
+	const seconds = Math.round((toDate(at).getTime() - now) / 1000);
 	const abs = Math.abs(seconds);
 	if (abs < 60) return rtf.format(seconds, 'second');
 	if (abs < 3600) return rtf.format(Math.round(seconds / 60), 'minute');
@@ -74,7 +85,7 @@ export function relativeTime(at: string | number | Date, now: number = Date.now(
 
 /** "7 Dec" or "7 Dec 2025" when not this year. */
 export function formatDay(day: string | number | Date): string {
-	const date = new Date(day);
+	const date = toDate(day);
 	const sameYear = date.getUTCFullYear() === new Date().getUTCFullYear();
 	return date.toLocaleDateString('en-GB', {
 		day: 'numeric',

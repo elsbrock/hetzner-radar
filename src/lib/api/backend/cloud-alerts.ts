@@ -1,3 +1,4 @@
+import { toDate } from "$lib/format";
 export const MAX_CLOUD_ALERTS = 3;
 export const MAX_NAME_LENGTH = 100;
 
@@ -67,14 +68,14 @@ function parseCloudAlert(raw: CloudAlertRow): CloudAvailabilityAlert {
     discord_notifications: Boolean(raw.discord_notifications),
     webhook_notifications: Boolean(raw.webhook_notifications),
     is_armed: Boolean(raw.is_armed),
-    created_at: new Date(raw.created_at),
+    created_at: toDate(raw.created_at),
   };
 }
 
 function parseCloudAlertHistory(raw: CloudAlertHistoryRow): CloudAlertHistory {
   return {
     ...raw,
-    triggered_at: new Date(raw.triggered_at),
+    triggered_at: toDate(raw.triggered_at),
   };
 }
 
