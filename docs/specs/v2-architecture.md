@@ -56,8 +56,8 @@ sends only its own account mail (sign-in codes, the account-deleted notice).
 D1 holds only user data: users, sessions, OAuth, alerts and alert history. It
 no longer stores listings. The v1 tables `auctions`, `current_auctions`,
 `latest_batch` and `email_verification_code` are dropped after cutover, once
-their data has been exported (the relaunch's pull request lists the cutover
-steps).
+their data has been exported (the relaunch's merge commit on main lists the
+cutover steps).
 
 R2 day files are the archive: one per UTC day, rewritten during that day as
 imports lower a listing's price, and left alone after it. They are readable
