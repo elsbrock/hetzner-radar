@@ -108,9 +108,9 @@
 
 {#snippet figures()}
 	<Readout
-		label="Per 1,000 points"
+		label="Best value"
 		value={prefs.price(perThousand(bestValue))}
-		note={bestValue.cpu.displayName}
+		note="per 1,000 Geekbench points, {bestValue.cpu.displayName.replaceAll(' ', '\u00a0')}"
 		tone="signal"
 	/>
 	<Readout
