@@ -100,6 +100,22 @@ test('the dataset is public and cacheable', async ({ request }) => {
 	expect(data.days.length).toBeGreaterThanOrEqual(30);
 });
 
+test('similar servers narrows the search, and Back restores it', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await page.evaluate(() => localStorage.clear());
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const rows = page.locator('tr.cursor-pointer');
+	const all = await rows.count();
+	await rows.first().click();
+	const sheet = page.getByRole('dialog');
+	await sheet.getByRole('link', { name: /Similar servers/ }).click();
+	await expect(sheet).toBeHidden();
+	await expect(page).toHaveURL(/filter=/);
+	await expect.poll(() => rows.count()).toBeLessThan(all);
+	await page.goBack();
+	await expect.poll(() => rows.count()).toBe(all);
+});
+
 test('the price history and statistics show longer ranges', async ({ page }) => {
 	// npm run dev seeds 400 days, so the history offers 1 year and All.
 	const errors = collectErrors(page);

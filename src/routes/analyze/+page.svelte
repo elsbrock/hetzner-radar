@@ -2,7 +2,7 @@
 	import { refreshEvery } from '$lib/live';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { replaceState } from '$app/navigation';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { matchesFilter, monthlyPrice, type HistoryRange, type Listing } from '@server-radar/core';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -80,6 +80,17 @@
 		}
 		ready = true;
 		return refreshEvery('app:listings');
+	});
+
+	// A link to this page with another filter, such as "Similar servers" in the
+	// sheet, replaces the current filter, and Back restores the one before: the
+	// address carries every filter but the default. The page's own address
+	// updates (replaceState) and the minute's refresh are not navigations.
+	afterNavigate(({ type }) => {
+		if (type === 'enter') return;
+		if (data.urlFilter) filter = data.urlFilter;
+		else if (type === 'popstate') filter = createDefaultFilter();
+		sheetOpen = false;
 	});
 
 	// Keep the address and local storage in step, so a reload or a shared
