@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+	availableRanges,
 	buildHistory,
 	dailyPrices,
 	daysBefore,
 	decodeHistory,
 	encodeHistory,
+	extendHistory,
 	foldIntoDay,
+	historyMeta,
 	listingPrices,
-	utcDay
+	parseHistoryMeta,
+	parseHistoryRange,
+	rangeStart,
+	sliceHistory,
+	utcDay,
+	type DayFile
 } from './history';
 import type { Listing } from './listing';
 import { meetsTarget, monthlyPrice } from './pricing';
@@ -111,6 +119,93 @@ describe('history', () => {
 			{ day: '2026-12-02', price: 38 }
 		]);
 		expect(listingPrices(history, 404)).toEqual([]);
+	});
+});
+
+describe('all-time history', () => {
+	const day = (d: string, listings: Listing[], reconstructed = false): DayFile => ({
+		...foldIntoDay(null, d, listings, 't'),
+		...(reconstructed && { reconstructed: true as const })
+	});
+	const files = [
+		day('2026-12-01', [listing(1, 40), listing(2, 50)], true),
+		day('2026-12-02', [listing(1, 39)], true),
+		day('2026-12-03', [listing(1, 38), listing(3, 70)])
+	];
+
+	it('builds the same history in steps as in one go', () => {
+		let history = extendHistory(null, files.slice(0, 1), '2026-12-01', 'a');
+		history = extendHistory(history, files.slice(1), '2026-12-03', 'b');
+		const whole = buildHistory(files, 'b');
+		expect(history.days).toEqual(whole.days);
+		expect(history.listings).toEqual(whole.listings);
+		expect(history.points).toEqual(whole.points);
+		expect(history.through).toBe('2026-12-03');
+		expect(history.reconstructed_through).toBe('2026-12-02');
+	});
+
+	it("replaces a day folded again, as today's file grows", () => {
+		const morning = extendHistory(null, [day('2026-12-03', [listing(1, 40)])], '2026-12-03', 'a');
+		const evening = extendHistory(
+			morning,
+			[day('2026-12-03', [listing(1, 38), listing(4, 90)])],
+			'2026-12-03',
+			'b'
+		);
+		expect(evening.days).toEqual(['2026-12-03']);
+		expect(dailyPrices(evening, () => true)).toEqual([
+			{ day: '2026-12-03', count: 2, min: 38, median: 64 }
+		]);
+	});
+
+	it('moves past days without a file', () => {
+		const history = extendHistory(buildHistory(files, 'a'), [], '2026-12-09', 'b');
+		expect(history.days).toHaveLength(3);
+		expect(history.through).toBe('2026-12-09');
+	});
+
+	it('slices a range and drops listings it no longer shows', () => {
+		const sliced = sliceHistory(buildHistory(files, 'a'), '2026-12-02');
+		expect(sliced.days).toEqual(['2026-12-02', '2026-12-03']);
+		expect(sliced.listings.map((l) => l.id).sort()).toEqual([1, 3]);
+		expect(sliced.reconstructed_through).toBe('2026-12-02');
+		expect(sliceHistory(buildHistory(files, 'a'), '2026-12-03').reconstructed_through).toBe(
+			undefined
+		);
+	});
+
+	it('keeps its cursor and reconstructed mark through encoding', () => {
+		const history = extendHistory(null, files, '2026-12-04', 'a');
+		const decoded = decodeHistory(JSON.parse(JSON.stringify(encodeHistory(history))));
+		expect(decoded?.through).toBe('2026-12-04');
+		expect(decoded?.reconstructed_through).toBe('2026-12-02');
+	});
+
+	it('offers longer ranges only when there is more to show', () => {
+		const meta = (first: string, last: string) =>
+			parseHistoryMeta(
+				JSON.parse(
+					JSON.stringify({
+						...historyMeta(buildHistory([], 'a')),
+						first_day: first,
+						last_day: last
+					})
+				)
+			);
+		expect(availableRanges(null)).toEqual(['90d']);
+		expect(availableRanges(meta('2026-09-08', '2026-12-06'))).toEqual(['90d']);
+		expect(availableRanges(meta('2026-06-01', '2026-12-06'))).toEqual(['90d', 'all']);
+		expect(availableRanges(meta('2025-05-02', '2026-12-06'))).toEqual(['90d', '1y', 'all']);
+		expect(parseHistoryMeta({ version: 2, days: 1 })).toBeNull();
+	});
+
+	it('reads ranges from the URL and finds where they start', () => {
+		expect(parseHistoryRange('1y')).toBe('1y');
+		expect(parseHistoryRange('forever')).toBe('90d');
+		expect(parseHistoryRange(null)).toBe('90d');
+		expect(rangeStart('90d', '2026-12-06')).toBe('2026-09-08');
+		expect(rangeStart('1y', '2026-12-06')).toBe('2025-12-07');
+		expect(rangeStart('all', '2026-12-06')).toBeNull();
 	});
 });
 

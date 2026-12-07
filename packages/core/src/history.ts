@@ -8,6 +8,10 @@
  * (its latest observation) plus one price point per listing per day it was
  * seen. The history is stored in KV and published as a dataset, so it is
  * encoded column by column to stay small and quick to parse.
+ *
+ * The **all-time history** has the same format and covers every day file. It
+ * grows by `extendHistory`, so the engine never reads the whole archive again,
+ * and a small **meta** record says how far it reaches without loading it.
  */
 
 import type { Listing } from './listing';
@@ -17,6 +21,11 @@ export const DAY_FILE_VERSION = 1;
 export const HISTORY_VERSION = 1;
 export const HISTORY_KEY = 'history:90d';
 export const HISTORY_WINDOW_DAYS = 90;
+export const HISTORY_ALL_KEY = 'history:all';
+export const HISTORY_ALL_META_KEY = 'history:all:meta';
+export const HISTORY_META_VERSION = 1;
+/** The most day files the engine folds into the all-time history in one run. */
+export const HISTORY_EXTEND_MAX_DAYS = 30;
 
 export function dayFileKey(day: string): string {
 	return `history/days/${day}.json`;
@@ -39,6 +48,11 @@ export interface DayFile {
 	updated_at: string;
 	/** Latest observation of each listing that day, `price` lowered to the day's minimum. */
 	listings: Listing[];
+	/**
+	 * Rebuilt by the backfill from v1's price-change rows instead of observed:
+	 * a listing that kept its price may be missing, so counts run low.
+	 */
+	reconstructed?: true;
 }
 
 export function parseDayFile(value: unknown): DayFile | null {
@@ -78,6 +92,10 @@ export interface History {
 	listings: Listing[];
 	/** Parallel arrays, one entry per (listing, day): lowest net price that day. */
 	points: { listing: number[]; day: number[]; price: number[] };
+	/** All-time history: the last calendar day folded in, whether or not it had a day file. */
+	through?: string;
+	/** The last day that came from a reconstructed day file, if any is included. */
+	reconstructed_through?: string;
 }
 
 export type HistoryState = 'available' | 'unavailable';
@@ -93,7 +111,18 @@ export function buildHistory(
 	const indexById = new Map<number, number>();
 	const points = { listing: [] as number[], day: [] as number[], price: [] as number[] };
 
-	files.forEach((file, dayIndex) => {
+	const history: History = { generated_at: generatedAt, days: [], listings, points };
+	appendDays(history, indexById, files);
+	return history;
+}
+
+/** Appends day files, already sorted and all later than the history's last day. */
+function appendDays(history: History, indexById: Map<number, number>, files: DayFile[]): void {
+	const { listings, points } = history;
+	for (const file of files) {
+		const dayIndex = history.days.length;
+		history.days.push(file.day);
+		if (file.reconstructed) history.reconstructed_through = file.day;
 		for (const l of file.listings) {
 			let i = indexById.get(l.id);
 			if (i === undefined) {
@@ -107,14 +136,150 @@ export function buildHistory(
 			points.day.push(dayIndex);
 			points.price.push(l.price);
 		}
-	});
+	}
+}
 
+/**
+ * Keeps the days `keep` accepts (a prefix or a suffix of the sorted days) and
+ * drops listings left without a point.
+ */
+function keepDays(history: History, keep: (day: string) => boolean): History {
+	const dayMap = new Map<number, number>();
+	const days: string[] = [];
+	history.days.forEach((day, i) => {
+		if (keep(day)) {
+			dayMap.set(i, days.length);
+			days.push(day);
+		}
+	});
+	const listingMap = new Map<number, number>();
+	const listings: Listing[] = [];
+	const points = { listing: [] as number[], day: [] as number[], price: [] as number[] };
+	const { listing, day, price } = history.points;
+	for (let i = 0; i < listing.length; i++) {
+		const d = dayMap.get(day[i]);
+		if (d === undefined) continue;
+		let l = listingMap.get(listing[i]);
+		if (l === undefined) {
+			l = listings.length;
+			listingMap.set(listing[i], l);
+			listings.push(history.listings[listing[i]]);
+		}
+		points.listing.push(l);
+		points.day.push(d);
+		points.price.push(price[i]);
+	}
+	// Reconstructed days all come before observed ones.
+	const marked = history.reconstructed_through;
+	const reconstructed = marked === undefined ? undefined : days.filter((d) => d <= marked).at(-1);
 	return {
-		generated_at: generatedAt,
-		days: files.map((f) => f.day),
+		generated_at: history.generated_at,
+		days,
 		listings,
-		points
+		points,
+		...(history.through !== undefined && { through: history.through }),
+		...(reconstructed !== undefined && { reconstructed_through: reconstructed })
 	};
+}
+
+/**
+ * Folds day files into the all-time history without reading older ones again.
+ * Days from the earliest file on are replaced (today's file grows all day);
+ * `through` records the last calendar day looked at, so days without a file
+ * are not looked at again.
+ */
+export function extendHistory(
+	previous: History | null,
+	dayFiles: DayFile[],
+	through: string,
+	generatedAt: string
+): History {
+	const files = [...dayFiles].sort((a, b) => a.day.localeCompare(b.day));
+	const base: History =
+		previous && files.length > 0
+			? keepDays(previous, (day) => day < files[0].day)
+			: (previous ?? {
+					generated_at: generatedAt,
+					days: [],
+					listings: [],
+					points: { listing: [], day: [], price: [] }
+				});
+	const history: History = {
+		...base,
+		generated_at: generatedAt,
+		listings: [...base.listings],
+		days: [...base.days],
+		points: {
+			listing: [...base.points.listing],
+			day: [...base.points.day],
+			price: [...base.points.price]
+		},
+		through
+	};
+	const indexById = new Map(history.listings.map((l, i) => [l.id, i] as const));
+	appendDays(history, indexById, files);
+	return history;
+}
+
+/** The days from `fromDay` on, with only the listings seen on them. */
+export function sliceHistory(history: History, fromDay: string): History {
+	return keepDays(history, (day) => day >= fromDay);
+}
+
+/* ------------------------------------------------------------ ranges */
+
+export const HISTORY_RANGES = ['90d', '1y', 'all'] as const;
+export type HistoryRange = (typeof HISTORY_RANGES)[number];
+
+export function parseHistoryRange(value: string | null | undefined): HistoryRange {
+	return HISTORY_RANGES.find((r) => r === value) ?? '90d';
+}
+
+/** How far the all-time history reaches, small enough to read on every request. */
+export interface HistoryMeta {
+	version: typeof HISTORY_META_VERSION;
+	generated_at: string;
+	first_day: string | null;
+	last_day: string | null;
+	/** Days with data. */
+	days: number;
+	reconstructed_through?: string;
+}
+
+export function historyMeta(history: History): HistoryMeta {
+	return {
+		version: HISTORY_META_VERSION,
+		generated_at: history.generated_at,
+		first_day: history.days[0] ?? null,
+		last_day: history.days.at(-1) ?? null,
+		days: history.days.length,
+		...(history.reconstructed_through && { reconstructed_through: history.reconstructed_through })
+	};
+}
+
+export function parseHistoryMeta(value: unknown): HistoryMeta | null {
+	if (!value || typeof value !== 'object') return null;
+	const m = value as Partial<HistoryMeta>;
+	if (m.version !== HISTORY_META_VERSION || typeof m.days !== 'number') return null;
+	return m as HistoryMeta;
+}
+
+/**
+ * The ranges worth offering: only 90 days until the all-time history reaches
+ * past them, and "1 year" only once there is more than a year.
+ */
+export function availableRanges(meta: HistoryMeta | null): HistoryRange[] {
+	if (!meta?.first_day || !meta.last_day) return ['90d'];
+	if (meta.first_day > daysBefore(meta.last_day, HISTORY_WINDOW_DAYS)) return ['90d'];
+	if (meta.first_day > daysBefore(meta.last_day, 365)) return ['90d', 'all'];
+	return ['90d', '1y', 'all'];
+}
+
+/** The first day a range shows, counting back from the history's last day; null for all of it. */
+export function rangeStart(range: HistoryRange, lastDay: string): string | null {
+	if (range === '90d') return daysBefore(lastDay, HISTORY_WINDOW_DAYS - 1);
+	if (range === '1y') return daysBefore(lastDay, 364);
+	return null;
 }
 
 /* ------------------------------------------------------------ encoding */
@@ -129,6 +294,8 @@ export interface EncodedHistory {
 	/** One column per Listing field; repeated values are dictionary-encoded. */
 	listings: Record<string, Column>;
 	points: History['points'];
+	through?: string;
+	reconstructed_through?: string;
 }
 
 function encodeColumn(values: unknown[]): Column {
@@ -169,7 +336,11 @@ export function encodeHistory(history: History): EncodedHistory {
 		days: history.days,
 		listing_count: history.listings.length,
 		listings,
-		points: history.points
+		points: history.points,
+		...(history.through !== undefined && { through: history.through }),
+		...(history.reconstructed_through !== undefined && {
+			reconstructed_through: history.reconstructed_through
+		})
 	};
 }
 
@@ -199,7 +370,11 @@ export function decodeHistory(value: unknown): History | null {
 		generated_at: e.generated_at ?? '',
 		days: e.days,
 		listings,
-		points: e.points
+		points: e.points,
+		...(typeof e.through === 'string' && { through: e.through }),
+		...(typeof e.reconstructed_through === 'string' && {
+			reconstructed_through: e.reconstructed_through
+		})
 	};
 }
 
