@@ -30,14 +30,18 @@
 <div
 	role="radiogroup"
 	aria-label={label}
-	class={cn('inline-flex rounded-md border border-line-strong bg-bg p-0.5', className)}
+	class={cn(
+		'inline-flex rounded-md border border-line-strong bg-bg p-0.5',
+		size === 'sm' ? 'h-8' : 'h-10 sm:h-9',
+		className
+	)}
 >
 	{#each options as option, i (i)}
 		<label
 			title={option.title}
 			class={cn(
 				'flex cursor-pointer items-center rounded-[5px] px-2.5 whitespace-nowrap text-ink-2 transition-colors select-none hover:text-ink has-checked:bg-surface-2 has-checked:font-medium has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-(--focus)',
-				size === 'sm' ? 'h-7 text-label' : 'h-8 text-sm'
+				size === 'sm' ? 'text-label' : 'text-sm'
 			)}
 		>
 			<input

@@ -215,7 +215,7 @@
 	{:else}
 		<div class="mt-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
 			<aside
-				class="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] overflow-y-auto pt-1 pr-1 pb-8 lg:block"
+				class="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain pt-1 pr-1 pb-8 lg:block"
 				aria-label="Filter"
 			>
 				{@render filterHeader()}
@@ -254,7 +254,7 @@
 				<div
 					class="sticky top-14 z-20 -mx-4 mt-6 flex flex-wrap items-center gap-2 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
 				>
-					<Button class="lg:hidden" onclick={() => (filtersOpen = true)}>
+					<Button size="sm" class="lg:hidden" onclick={() => (filtersOpen = true)}>
 						<SlidersHorizontal class="size-4" /> Filter
 						{#if !isDefault}<span class="size-1.5 rounded-full bg-signal" aria-label="(active)"
 							></span>{/if}
@@ -272,6 +272,7 @@
 						placeholder="Max price"
 						aria-label="Maximum monthly price"
 						suffix={prefs.currency === 'EUR' ? '€' : '$'}
+						size="sm"
 						class="w-32"
 					/>
 					<Switch bind:checked={grouped} label="Group identical" class="ml-1" />

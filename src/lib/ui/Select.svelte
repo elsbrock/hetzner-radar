@@ -24,7 +24,7 @@
 		bind:value
 		class={cn(
 			'w-full min-w-0 appearance-none rounded-md border border-line-strong bg-bg pr-8 pl-3 text-ink',
-			size === 'sm' ? 'h-8 text-label' : 'h-10 text-base sm:text-sm'
+			size === 'sm' ? 'h-8 text-label' : 'h-10 text-base sm:h-9 sm:text-sm'
 		)}
 		{...rest}
 	>
