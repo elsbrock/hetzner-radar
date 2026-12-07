@@ -1,3 +1,4 @@
+import { HISTORY_VERSION } from '@server-radar/core';
 import { error, json } from '@sveltejs/kit';
 import { getHistory } from '$lib/server/data';
 import type { RequestHandler } from './$types';
@@ -18,7 +19,8 @@ export const GET: RequestHandler = async ({ platform }) => {
 			description:
 				'Hetzner server auction and standard catalogue, last 90 days. Prices are monthly, EUR, net of VAT and without the IPv4 address. points: parallel arrays; entry i means listings[points.listing[i]] cost points.price[i] on days[points.day[i]]. Independent project, not affiliated with Hetzner.',
 			source: 'https://radar.iodev.org/statistics',
-			...history
+			...history,
+			version: HISTORY_VERSION
 		},
 		{
 			headers: {
