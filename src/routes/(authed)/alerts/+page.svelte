@@ -9,6 +9,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Search from '@lucide/svelte/icons/search';
+	import Server from '@lucide/svelte/icons/server';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import Seo from '$lib/components/shell/Seo.svelte';
 	import AlertDialog, { type EditableAlert } from '$lib/components/alerts/AlertDialog.svelte';
@@ -155,7 +156,7 @@
 			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 				<h2 id="price-active" class="text-title">Active</h2>
 				<div class="flex items-center gap-3">
-					<span class="text-label text-ink-3">{priceCount} of {data.limits.price}</span>
+					<span class="text-label text-ink-3">{priceCount} of {data.limits.price} used</span>
 					<Button size="sm" href="/analyze" disabled={priceCount >= data.limits.price}>
 						<Plus class="size-4" /> New from a search
 					</Button>
@@ -256,13 +257,12 @@
 								<td class="text-right">
 									<Button
 										size="sm"
-										variant="ghost"
 										onclick={() => {
 											viewing = fired.id;
 											matchesOpen = true;
 										}}
 									>
-										Servers
+										<Server class="size-4" /> Servers
 									</Button>
 								</td>
 							</tr>
@@ -276,7 +276,7 @@
 			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 				<h2 id="cloud-active" class="text-title">Active</h2>
 				<div class="flex items-center gap-3">
-					<span class="text-label text-ink-3">{cloudCount} of {data.limits.cloud}</span>
+					<span class="text-label text-ink-3">{cloudCount} of {data.limits.cloud} used</span>
 					<Button
 						size="sm"
 						disabled={!data.cloudStatus || cloudCount >= data.limits.cloud}

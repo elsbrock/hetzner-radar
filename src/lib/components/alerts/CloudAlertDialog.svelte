@@ -53,11 +53,14 @@
 	let discord = $state(false);
 	let webhook = $state(false);
 	let error: string | null = $state(null);
+	let nameError: string | null = $state(null);
+	let nameField: HTMLElement | undefined = $state();
 	let saving = $state(false);
 
 	$effect(() => {
 		if (!open) return;
 		error = null;
+		nameError = null;
 		name = alert?.name ?? '';
 		types = (alert?.server_type_ids ?? initial?.serverTypeIds ?? []).map(String);
 		locations = (alert?.location_ids ?? initial?.locationIds ?? []).map(String);
@@ -83,7 +86,12 @@
 
 	async function save() {
 		error = null;
-		if (!name.trim()) return (error = 'Give the alert a name.');
+		nameError = null;
+		if (!name.trim()) {
+			nameError = 'Give the alert a name.';
+			nameField?.querySelector('input')?.focus();
+			return;
+		}
 		if (types.length === 0) return (error = 'Pick at least one server type.');
 		if (locations.length === 0) return (error = 'Pick at least one location.');
 		if (!email && !discord && !webhook) return (error = 'Pick at least one way to be notified.');
@@ -126,11 +134,21 @@
 		: 'Hear when Hetzner Cloud server types become orderable (or stop being) in the locations you pick.'}
 >
 	<div class="grid gap-4">
-		<Field label="Name">
-			{#snippet children({ id })}
-				<Input {id} bind:value={name} maxlength={100} placeholder="e.g. CAX in Falkenstein" />
-			{/snippet}
-		</Field>
+		<div bind:this={nameField} class="contents">
+			<Field label="Name" error={nameError}>
+				{#snippet children({ id, describedby, invalid })}
+					<Input
+						{id}
+						bind:value={name}
+						required
+						{invalid}
+						aria-describedby={describedby}
+						maxlength={100}
+						placeholder="e.g. CAX in Falkenstein"
+					/>
+				{/snippet}
+			</Field>
+		</div>
 		<div class="grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 			<div>
 				<p class="mb-1.5 text-label font-medium text-ink">Server types</p>

@@ -57,6 +57,7 @@
 				class="hidden h-9 items-center gap-1.5 rounded-md px-2.5 text-label text-ink-2 hover:bg-surface hover:text-ink sm:inline-flex"
 				title="Change how prices are shown"
 			>
+				<span class="sr-only">Prices: </span>
 				<span class="figure text-ink">{prefs.currency === 'EUR' ? '€' : '$'}</span>
 				{prefs.vatLabel}{prefs.includeIpv4 ? ' · IPv4' : ''}
 			</button>
@@ -94,6 +95,14 @@
 		{#if signedIn}
 			<a href="/alerts" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface">Alerts</a>
 			<a href="/settings" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface">Settings</a>
+			<form method="POST" action="/auth/logout">
+				<button
+					type="submit"
+					class="w-full rounded-md px-2 py-2.5 text-left text-ink hover:bg-surface"
+				>
+					Sign out
+				</button>
+			</form>
 		{/if}
 	</nav>
 	<div class="mt-4 border-t border-line pt-4">

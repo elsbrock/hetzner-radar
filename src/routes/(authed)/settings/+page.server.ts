@@ -57,6 +57,7 @@ async function updateChannelSettings(
 		enabledField: string;
 		validate: (url: string) => boolean;
 		invalidMessage: string;
+		removedMessage: string;
 		persistUrl: typeof updateUserWebhookUrl;
 	}
 ) {
@@ -93,7 +94,7 @@ async function updateChannelSettings(
 
 		return {
 			success: true,
-			message: `${channel.label} settings updated successfully.`
+			message: url ? `${channel.label} settings updated successfully.` : channel.removedMessage
 		};
 	} catch (err) {
 		console.error(`Error updating ${channel.label} settings:`, err);
@@ -155,6 +156,7 @@ export const actions: Actions = {
 			enabledField: 'discord_notifications',
 			validate: validateDiscordWebhookUrl,
 			invalidMessage: 'Invalid Discord webhook URL. Please provide a valid Discord webhook URL.',
+			removedMessage: 'Discord webhook removed.',
 			persistUrl: updateUserDiscordWebhook
 		}),
 
@@ -166,6 +168,7 @@ export const actions: Actions = {
 			enabledField: 'webhook_notifications',
 			validate: validateWebhookUrl,
 			invalidMessage: 'Invalid webhook URL. Please provide a public HTTPS endpoint.',
+			removedMessage: 'Webhook removed.',
 			persistUrl: updateUserWebhookUrl
 		}),
 

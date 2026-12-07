@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import PageHeader from '$lib/ui/PageHeader.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
@@ -24,6 +25,23 @@
 		AUTHENTICATE = 2;
 
 	let currentStep = $state(IDENTIFY);
+
+	const RESEND_SECONDS = 30;
+	let resendIn = $state(0);
+
+	$effect(() => {
+		if (resendIn === 0) return;
+		const timer = setTimeout(() => (resendIn -= 1), 1000);
+		return () => clearTimeout(timer);
+	});
+
+	const destinationNote = $derived.by(() => {
+		const destination = page.url.searchParams.get('destination');
+		if (!destination) return null;
+		if (destination.startsWith('/alerts')) return 'Sign in to see your alerts.';
+		if (destination.startsWith('/settings')) return 'Sign in to open your settings.';
+		return 'Sign in to continue.';
+	});
 
 	let codeInputs: HTMLInputElement[] = $state([]);
 
@@ -62,8 +80,9 @@
 			if (input.value === '' && index > 0) {
 				event.preventDefault(); // Prevent default backspace behavior (like browser back navigation)
 				await tick(); // Wait for DOM update
+				codeInputs[index - 1].value = '';
+				code = code.slice(0, index - 1) + code.slice(index);
 				codeInputs[index - 1].focus();
-				// No need to clear previous input here, let user do it or type over
 			} else if (input.value !== '') {
 				// If current input is not empty, allow backspace to clear it.
 				// The 'input' event will handle the state update.
@@ -153,7 +172,11 @@
 </svelte:head>
 
 <div class="mx-auto max-w-md px-4 pb-16 sm:px-6">
-	<PageHeader eyebrow={currentStep === IDENTIFY ? 'Step 1 of 2' : 'Step 2 of 2'} title="Sign in" />
+	<PageHeader
+		eyebrow={currentStep === IDENTIFY ? 'Step 1 of 2' : 'Step 2 of 2'}
+		title="Sign in"
+		lede={destinationNote ?? undefined}
+	/>
 
 	<Panel class="mt-8">
 		{#if currentStep === 1}
@@ -170,6 +193,7 @@
 						// Check result type before accessing data
 						if (result.type === 'success' && result.data?.success === true) {
 							currentStep = AUTHENTICATE;
+							resendIn = RESEND_SECONDS;
 							form = undefined; // Clear form on success
 						} else if (result.type === 'failure') {
 							// Assign the data returned on failure to the form variable
@@ -218,10 +242,7 @@
 				</div>
 
 				{#if form?.error}
-					<Callout tone="danger">
-						<span class="font-medium">Error:</span>
-						{form?.error}
-					</Callout>
+					<Callout tone="danger">{form?.error}</Callout>
 				{/if}
 
 				<Button type="submit" variant="primary" class="w-full" loading={identifying}>
@@ -274,12 +295,10 @@
 			>
 				<p class="text-sm text-ink-2">Please check your inbox and enter the received code.</p>
 				{#if form?.error}
-					<Callout tone="danger">
-						<span class="font-medium">Error:</span>
-						{form?.error}
-					</Callout>
+					<Callout tone="danger">{form?.error}</Callout>
 				{/if}
-				<div class="flex justify-center gap-2 py-2">
+				<fieldset class="grid justify-items-center gap-3">
+					<legend class="w-full text-center text-sm text-ink-2">Code sent to {email}</legend>
 					<input type="hidden" name="email" bind:value={email} />
 					<input type="hidden" name="code" bind:value={code} />
 					{#if data.oauthResume}
@@ -288,29 +307,73 @@
 					{#if data.destination}
 						<input type="hidden" name="destination" value={data.destination} />
 					{/if}
-					{#each Array(6) as _, index (index)}
-						<input
-							use:registerInput={index}
-							class="size-12 rounded-md border border-line-strong bg-bg text-center text-xl text-ink caret-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--focus) sm:size-13"
-							type="tel"
-							inputmode="numeric"
-							autocomplete="one-time-code"
-							aria-label="Digit {index + 1}"
-							maxlength="1"
-							oninput={(e) => handleCodeInput(index, e)}
-							onkeydown={(e) => handleCodeKeyDown(index, e)}
-							onpaste={handleCodePaste}
-							required
-						/>
-					{/each}
-				</div>
+					<div class="flex justify-center gap-2 py-2">
+						{#each Array(6) as _, index (index)}
+							<input
+								use:registerInput={index}
+								class="size-12 rounded-md border border-line-strong bg-bg text-center text-xl text-ink caret-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--focus) sm:size-13"
+								type="tel"
+								inputmode="numeric"
+								autocomplete="one-time-code"
+								aria-label="Digit {index + 1}"
+								maxlength="1"
+								oninput={(e) => handleCodeInput(index, e)}
+								onkeydown={(e) => handleCodeKeyDown(index, e)}
+								onpaste={handleCodePaste}
+								required
+							/>
+						{/each}
+					</div>
+					<p class="text-label text-ink-3">The code is valid for 15 minutes.</p>
+					<Button
+						variant="ghost"
+						size="sm"
+						type="submit"
+						form="resend-form"
+						disabled={resendIn > 0}
+					>
+						{resendIn > 0 ? `Send a new code in ${resendIn} s` : 'Send a new code'}
+					</Button>
+				</fieldset>
 				<div class="flex items-center justify-between gap-3">
-					<Button variant="ghost" type="button" onclick={() => (currentStep = 1)}>Back</Button>
+					<Button
+						variant="ghost"
+						type="button"
+						onclick={() => {
+							currentStep = 1;
+							form = undefined;
+						}}
+					>
+						Back
+					</Button>
 
 					<Button type="submit" variant="primary" loading={code.length === 6}>
 						{code.length === 6 ? 'Verifying' : 'Sign in'}
 					</Button>
 				</div>
+			</form>
+			<!-- Requests a new code for the same address; the consent was given in step 1. -->
+			<form
+				id="resend-form"
+				method="POST"
+				action="?/identify"
+				class="hidden"
+				use:enhance={() => {
+					return async ({ result }) => {
+						if (result.type === 'success' && result.data?.success === true) {
+							resendIn = RESEND_SECONDS;
+						} else if (result.type === 'failure') {
+							form = {
+								success: false,
+								error: (result.data?.error as string) ?? 'Could not send a new code.'
+							};
+						}
+					};
+				}}
+			>
+				<input type="hidden" name="email" value={email} />
+				<input type="hidden" name="tosagree" value="on" />
+				<input type="hidden" name="cookieconsent" value="on" />
 			</form>
 		{/if}
 	</Panel>

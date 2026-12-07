@@ -78,9 +78,18 @@
 					hint="Your email address is used for authentication and notifications."
 				>
 					{#snippet children({ id, describedby })}
-						<Input {id} value={data.user.email} disabled aria-describedby={describedby} />
+						<Input
+							{id}
+							value={data.user.email}
+							autocomplete="email"
+							disabled
+							aria-describedby={describedby}
+						/>
 					{/snippet}
 				</Field>
+				<form method="POST" action="/auth/logout" class="mt-4 flex justify-end">
+					<Button type="submit" size="sm">Sign out</Button>
+				</form>
 			</Panel>
 
 			<Panel title="Notifications">
@@ -308,10 +317,12 @@
 
 		<Dialog bind:open={confirmOpen} title="Delete your account?" size="sm">
 			<p class="text-sm text-ink-2">
-				Are you sure you want to delete your account? This action is irreversible.
+				Are you sure you want to delete your account? This permanently removes your price and cloud
+				alerts and their history, your notification settings and your sign-in sessions. It can’t be
+				undone.
 			</p>
 			{#snippet footer()}
-				<Button onclick={() => (confirmOpen = false)}>I changed my mind</Button>
+				<Button autofocus onclick={() => (confirmOpen = false)}>I changed my mind</Button>
 				<Button variant="danger" onclick={confirmDelete}>Yes, I'm sure</Button>
 			{/snippet}
 		</Dialog>
