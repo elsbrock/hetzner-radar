@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { faPlug, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
-	import { FontAwesomeIcon } from '@fortawesome/svelte-fontawesome';
-	import { Alert, Button } from 'flowbite-svelte';
+	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import Panel from '$lib/ui/Panel.svelte';
+	import Button from '$lib/ui/Button.svelte';
+	import Callout from '$lib/ui/Callout.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData | undefined } = $props();
@@ -24,43 +25,44 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<div class="flex items-center justify-center px-3 py-10">
-	<div class="w-[480px] space-y-6 rounded-lg bg-white p-6 shadow-md dark:bg-gray-800">
-		<div class="flex items-center gap-3">
-			<FontAwesomeIcon class="h-6 w-6 text-orange-500" icon={faPlug} />
-			<h2 class="text-2xl font-semibold text-gray-800 dark:text-white">Authorize access</h2>
-		</div>
+<div class="mx-auto max-w-md px-4 pb-16 sm:px-6">
+	<PageHeader eyebrow="Connected application" title="Authorize access" />
 
-		<p class="text-gray-600 dark:text-gray-400">
-			<strong class="text-gray-900 dark:text-white">{data.clientName}</strong>
-			wants to connect to your Server Radar account{#if data.userEmail}
-				&nbsp;({data.userEmail}){/if}.
-		</p>
-
+	<div class="mt-2 grid gap-4">
 		{#if !data.clientKnown}
-			<Alert color="red">
-				<FontAwesomeIcon class="mr-1 h-4 w-4" icon={faTriangleExclamation} />
+			<Callout tone="danger">
 				This application is not recognised. Only continue if you started this yourself.
-			</Alert>
+			</Callout>
 		{/if}
 
-		<div class="rounded-md border border-gray-200 p-4 dark:border-gray-700">
-			<p class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">It will be able to:</p>
-			<ul class="space-y-1 text-sm text-gray-600 dark:text-gray-400">
-				{#each data.scopes as scope (scope.id)}
-					<li>• {scope.label}</li>
-				{/each}
-				<li>• View and manage your price alerts</li>
-			</ul>
-		</div>
+		<Panel>
+			<p class="text-sm text-ink-2">
+				<strong class="font-medium text-ink">{data.clientName}</strong>
+				wants to connect to your Server Radar account{#if data.userEmail}
+					&nbsp;({data.userEmail}){/if}.
+			</p>
 
-		<p class="text-xs text-gray-500 dark:text-gray-400">
-			Anyone can register an application, so the name above is not verified. If you did not start
-			this from {data.clientName}, deny it.
-		</p>
+			<div class="mt-4 rounded-md bg-surface p-4">
+				<p class="mb-2 text-label font-medium text-ink">It will be able to:</p>
+				<ul class="list-disc space-y-1 pl-5 text-sm text-ink-2">
+					{#each data.scopes as scope (scope.id)}
+						<li>{scope.label}</li>
+					{/each}
+					<li>View and manage your price alerts</li>
+				</ul>
+			</div>
+
+			<p class="mt-4 text-label text-ink-3">
+				Anyone can register an application, so the name above is not verified. If you did not start
+				this from {data.clientName}, deny it.
+			</p>
+		</Panel>
 
 		{#if form?.error}
-			<Alert color="red"><span class="font-medium">Error:</span> {form.error}</Alert>
+			<Callout tone="danger">
+				<span class="font-medium">Error:</span>
+				{form.error}
+			</Callout>
 		{/if}
 
 		<div class="flex gap-3">
@@ -74,7 +76,7 @@
 				}}
 			>
 				<input type="hidden" name="consent_code" value={data.consentCode} />
-				<Button type="submit" color="alternative" class="w-full" disabled={submitting}>Deny</Button>
+				<Button type="submit" class="w-full" disabled={submitting}>Deny</Button>
 			</form>
 
 			<form
@@ -87,7 +89,7 @@
 				}}
 			>
 				<input type="hidden" name="consent_code" value={data.consentCode} />
-				<Button type="submit" class="w-full" disabled={submitting}>Allow</Button>
+				<Button type="submit" variant="primary" class="w-full" disabled={submitting}>Allow</Button>
 			</form>
 		</div>
 	</div>

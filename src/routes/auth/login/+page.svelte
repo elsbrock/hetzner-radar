@@ -2,19 +2,15 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { session } from '$lib/stores/session';
-	import { addToast } from '$lib/stores/toast.js';
-	import {
-		A,
-		Alert,
-		Button,
-		Checkbox,
-		Input,
-		Label,
-		Spinner,
-		StepIndicator
-	} from 'flowbite-svelte';
 	import { tick } from 'svelte';
+	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import Panel from '$lib/ui/Panel.svelte';
+	import Field from '$lib/ui/Field.svelte';
+	import Input from '$lib/ui/Input.svelte';
+	import Checkbox from '$lib/ui/Checkbox.svelte';
+	import Button from '$lib/ui/Button.svelte';
+	import Callout from '$lib/ui/Callout.svelte';
+	import { toast } from '$lib/ui/toast.svelte';
 	import type { ActionData, PageData } from './$types';
 	let email: string = $state('');
 
@@ -26,8 +22,6 @@
 
 	const IDENTIFY = 1,
 		AUTHENTICATE = 2;
-
-	const stepValues = ['Identify', 'Authenticate'];
 
 	let currentStep = $state(IDENTIFY);
 
@@ -154,21 +148,19 @@
 	});
 </script>
 
-<div class="flex items-center justify-center px-3 py-10">
-	<div class="w-[450px] space-y-6 rounded-lg bg-white p-6 shadow-md dark:bg-gray-800">
-		<h2 class="text-2xl font-semibold text-gray-800 dark:text-white">Welcome Back!</h2>
-		<StepIndicator
-			{currentStep}
-			steps={stepValues}
-			size="xs"
-			class="dark:[&>li>div]:bg-gray-700"
-		/>
+<svelte:head>
+	<title>Sign in — Server Radar</title>
+</svelte:head>
 
+<div class="mx-auto max-w-md px-4 pb-16 sm:px-6">
+	<PageHeader eyebrow={currentStep === IDENTIFY ? 'Step 1 of 2' : 'Step 2 of 2'} title="Sign in" />
+
+	<Panel class="mt-8">
 		{#if currentStep === 1}
 			<form
 				id="email-form"
 				method="POST"
-				class="space-y-6"
+				class="grid gap-5"
 				action="?/identify"
 				use:enhance={({ formData }) => {
 					// Correctly access formData
@@ -193,57 +185,54 @@
 					};
 				}}
 			>
-				<p class="text-gray-600 dark:text-gray-400">
-					Just enter your email, and we will send you a magic link to sign in. <strong
-						>No sign-up required!</strong
+				<p class="text-sm text-ink-2">
+					Enter your email and we’ll send you a six-digit code. <strong class="text-ink"
+						>No password, no sign-up.</strong
 					>
 				</p>
 
-				<div class="mb-6">
-					<Label for="email" class="mb-2 dark:text-gray-100">Email address</Label>
-					<Input
-						type="email"
-						name="email"
-						placeholder="john.doe@example.com"
-						required
-						bind:value={email}
-						class="dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
-					/>
-				</div>
-				<!-- Removed inconsistent form.email check -->
-				<div class="space-x-0">
-					<Checkbox class="mb-3 space-x-1 rtl:space-x-reverse" name="tosagree" required>
-						I agree with the <A
-							href="/terms"
-							class="text-primary-700 dark:text-primary-600 hover:underline">terms and conditions</A
-						>.
-					</Checkbox>
+				<Field label="Email address">
+					{#snippet children({ id, describedby })}
+						<Input
+							{id}
+							type="email"
+							name="email"
+							placeholder="john.doe@example.com"
+							autocomplete="email"
+							required
+							bind:value={email}
+							aria-describedby={describedby}
+						/>
+					{/snippet}
+				</Field>
 
-					<Checkbox class="rtl:space-x-reverse" name="cookieconsent" required>
-						I acknowledge the use of a session cookie.
+				<div class="grid gap-3">
+					<Checkbox name="tosagree" required>
+						I agree with the <a href="/terms" class="link">terms and conditions</a>.
 					</Checkbox>
+					<Checkbox
+						name="cookieconsent"
+						required
+						label="I acknowledge the use of a session cookie."
+					/>
 				</div>
 
 				{#if form?.error}
-					<Alert color="red">
+					<Callout tone="danger">
 						<span class="font-medium">Error:</span>
 						{form?.error}
-					</Alert>
+					</Callout>
 				{/if}
 
-				<Button class="w-full" type="submit" disabled={identifying}>
-					{#if identifying}
-						<Spinner size="4" class="ms-0 me-2" /> Requesting
-					{:else}
-						Request Code
-					{/if}
+				<Button type="submit" variant="primary" class="w-full" loading={identifying}>
+					Request code
 				</Button>
 			</form>
 		{:else}
 			<form
 				bind:this={authForm}
 				method="POST"
-				class="space-y-6"
+				class="grid gap-5"
 				onsubmit={handleCodeSubmit}
 				action="?/authenticate"
 				use:enhance={({ formData }) => {
@@ -254,13 +243,7 @@
 						submitting = false;
 						// Check result type before accessing data
 						if (result.type === 'success' && result.data?.success === true) {
-							// Assuming result.data.session is of type Session | null
-							session.set(result.data?.session as App.Session | null);
-							addToast({
-								color: 'green',
-								message: 'Signed in successfully.',
-								icon: 'success'
-							});
+							toast('Signed in successfully.', 'success');
 							const target = (result.data?.redirectTo as string) ?? resolve('/analyze');
 							// Resuming OAuth lands either on a server route (/api/auth/...)
 							// or straight on the client's absolute callback URL. Neither is
@@ -268,7 +251,8 @@
 							if (target.startsWith('/api/') || /^https?:\/\//.test(target)) {
 								window.location.assign(target);
 							} else {
-								await goto(target);
+								// The root layout's session is stale until it reloads.
+								await goto(target, { invalidateAll: true });
 							}
 						} else if (result.type === 'failure') {
 							// Construct ActionData for failure case
@@ -288,35 +272,30 @@
 					};
 				}}
 			>
-				<p class="text-gray-600 dark:text-gray-400">
-					Please check your inbox and enter the received code.
-				</p>
+				<p class="text-sm text-ink-2">Please check your inbox and enter the received code.</p>
 				{#if form?.error}
-					<Alert color="red">
+					<Callout tone="danger">
 						<span class="font-medium">Error:</span>
 						{form?.error}
-					</Alert>
+					</Callout>
 				{/if}
-				<div class="flex justify-center gap-x-3 py-2 md:text-lg">
+				<div class="flex justify-center gap-2 py-2">
 					<input type="hidden" name="email" bind:value={email} />
 					<input type="hidden" name="code" bind:value={code} />
 					{#if data.oauthResume}
 						<input type="hidden" name="oauth_resume" value={data.oauthResume.split('?')[1] ?? ''} />
 					{/if}
+					{#if data.destination}
+						<input type="hidden" name="destination" value={data.destination} />
+					{/if}
 					{#each Array(6) as _, index (index)}
 						<input
 							use:registerInput={index}
-							class="block size-[40px] rounded-md border-gray-200 text-center text-lg caret-transparent shadow-inner focus:border-0
-                                 focus:ring-1
-                                 focus:ring-orange-500
-                                 focus:outline-hidden disabled:pointer-events-none disabled:opacity-50 md:text-3xl
-                                 lg:size-[55px] dark:border-gray-600
-                                 dark:bg-gray-700 dark:text-gray-400 dark:placeholder-neutral-500
-                                dark:focus:ring-neutral-600 dark:focus:ring-orange-400
-                                [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+							class="size-12 rounded-md border border-line-strong bg-bg text-center text-xl text-ink caret-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--focus) sm:size-13"
 							type="tel"
 							inputmode="numeric"
 							autocomplete="one-time-code"
+							aria-label="Digit {index + 1}"
 							maxlength="1"
 							oninput={(e) => handleCodeInput(index, e)}
 							onkeydown={(e) => handleCodeKeyDown(index, e)}
@@ -325,20 +304,14 @@
 						/>
 					{/each}
 				</div>
-				<div class="flex w-full items-center justify-between">
-					<Button outline color="alternative" type="button" onclick={() => (currentStep = 1)}>
-						Back
-					</Button>
+				<div class="flex items-center justify-between gap-3">
+					<Button variant="ghost" type="button" onclick={() => (currentStep = 1)}>Back</Button>
 
-					<Button type="submit" disabled={code.length === 6}>
-						{#if code.length === 6}
-							<Spinner size="4" class="ms-0 me-2" /> Verifying
-						{:else}
-							Sign In
-						{/if}
+					<Button type="submit" variant="primary" loading={code.length === 6}>
+						{code.length === 6 ? 'Verifying' : 'Sign in'}
 					</Button>
 				</div>
 			</form>
 		{/if}
-	</div>
+	</Panel>
 </div>
