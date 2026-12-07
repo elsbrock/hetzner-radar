@@ -1,40 +1,33 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import { faBug, faCircleQuestion } from '@fortawesome/free-solid-svg-icons';
-	import { FontAwesomeIcon } from '@fortawesome/svelte-fontawesome';
-	import { A } from 'flowbite-svelte';
+	import { page } from '$app/state';
+	import Bug from '@lucide/svelte/icons/bug';
+	import CircleQuestionMark from '@lucide/svelte/icons/circle-question-mark';
+	import { GITHUB_URL } from '$lib/components/shell/nav';
 </script>
 
 <svelte:head>
-	<title>{$page.status === 500 ? 'Server Error' : 'Not Found'} — Server Radar</title>
+	<title>{page.status === 500 ? 'Server Error' : 'Not Found'} — Server Radar</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="flex items-center justify-center px-3 py-10">
-	<div class="w-[450px] rounded-lg bg-white p-6 shadow-md dark:bg-gray-800">
-		{#if $page.status === 500}
-			<h2 class="text-2xl font-semibold text-gray-800 dark:text-white">Server Error</h2>
-			<div class="text-center">
-				<FontAwesomeIcon class="my-8 text-8xl text-gray-400 dark:text-gray-500" icon={faBug} />
-			</div>
-			<p class="text-gray-500 dark:text-gray-400">
-				Uh-oh! It seems you have hit a bug. Please consider <A
-					href="https://github.com/elsbrock/hetzner-radar/issues/new">reporting</A
-				> it. We will do our best to fix it. Thank you.
-			</p>
-		{:else}
-			<h2 class="text-2xl font-semibold text-gray-800 dark:text-white">Not Found</h2>
-			<div class="text-center">
-				<FontAwesomeIcon
-					class="my-8 text-8xl text-gray-400 dark:text-gray-500"
-					icon={faCircleQuestion}
-				/>
-			</div>
-			<p class="text-gray-500 dark:text-gray-400">
-				The page you are looking for does not exist. Please consider <A
-					href="https://github.com/elsbrock/hetzner-radar/issues/new">reporting</A
-				> this in case you have followed a link on this page. Thank you.
-			</p>
-		{/if}
-	</div>
+<div class="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center sm:px-6">
+	{#if page.status === 500}
+		<Bug class="mb-6 size-16 text-ink-3" aria-hidden="true" />
+		<h1 class="text-title font-semibold text-ink">Server Error</h1>
+		<p class="mt-3 text-ink-2">
+			Uh-oh! It seems you have hit a bug. Please consider <a
+				href="{GITHUB_URL}/issues/new"
+				class="link">reporting</a
+			> it. We will do our best to fix it. Thank you.
+		</p>
+	{:else}
+		<CircleQuestionMark class="mb-6 size-16 text-ink-3" aria-hidden="true" />
+		<h1 class="text-title font-semibold text-ink">Not Found</h1>
+		<p class="mt-3 text-ink-2">
+			The page you are looking for does not exist. Please consider <a
+				href="{GITHUB_URL}/issues/new"
+				class="link">reporting</a
+			> this in case you have followed a link on this page. Thank you.
+		</p>
+	{/if}
 </div>
