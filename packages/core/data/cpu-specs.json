@@ -217,17 +217,17 @@
     "family": "Sapphire Rapids"
   },
   "Intel Xeon Gold 6438Y+": {
-    "cores": 64,
-    "threads": 128,
+    "cores": 32,
+    "threads": 64,
     "score": 1358,
-    "multicore_score": 24136,
+    "multicore_score": 12068,
     "family": "Sapphire Rapids"
   },
   "Intel Xeon Silver 4410Y": {
-    "cores": 24,
-    "threads": 48,
+    "cores": 12,
+    "threads": 24,
     "score": 1531,
-    "multicore_score": 19288,
+    "multicore_score": 9644,
     "family": "Sapphire Rapids"
   },
   "Intel Xeon W-2145": {

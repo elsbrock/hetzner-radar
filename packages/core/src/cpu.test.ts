@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cpuFamily } from './cpu';
+import { cpuFamily, enrichCpu } from './cpu';
 
 describe('cpuFamily', () => {
 	it.each([
@@ -18,5 +18,20 @@ describe('cpuFamily', () => {
 		['Something 9000', 'Something']
 	])('%s → %s', (cpu, family) => {
 		expect(cpuFamily(cpu)).toBe(family);
+	});
+});
+
+describe('enrichCpu', () => {
+	// The spec table is per socket; a "2x" listing doubles it exactly once.
+	it('scales a dual-socket listing once', () => {
+		expect(enrichCpu('2x Intel® Xeon® Gold 6438Y+')).toMatchObject({
+			cpu_cores: 64,
+			cpu_threads: 128
+		});
+		expect(enrichCpu('Intel® Xeon® Gold 6438Y+')).toMatchObject({ cpu_cores: 32, cpu_threads: 64 });
+	});
+
+	it('leaves unknown CPUs empty', () => {
+		expect(enrichCpu('Imaginary 1').cpu_cores).toBeNull();
 	});
 });
