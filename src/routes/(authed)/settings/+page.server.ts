@@ -24,12 +24,12 @@ export const load: PageServerLoad = async (event) => {
 	const env = event.platform?.env;
 	const db = env?.DB;
 	if (!db) {
-		throw error(500, { message: 'Database connection error.' });
+		error(500, { message: 'Database connection error.' });
 	}
 
 	const user = await getUser(db, event.locals.user.id.toString());
 	if (!user) {
-		throw error(404, { message: 'User not found.' });
+		error(404, { message: 'User not found.' });
 	}
 
 	return {
@@ -62,13 +62,13 @@ async function updateChannelSettings(
 	}
 ) {
 	if (!event.locals.user) {
-		return error(401, { message: 'Authentication required.' });
+		error(401, { message: 'Authentication required.' });
 	}
 
 	const env = event.platform?.env;
 	const db = env?.DB;
 	if (!db) {
-		return error(500, { message: 'Database connection error.' });
+		error(500, { message: 'Database connection error.' });
 	}
 
 	const formData = await event.request.formData();
@@ -174,11 +174,11 @@ export const actions: Actions = {
 
 	testDiscordWebhook: async (event) => {
 		if (!event.locals.user) {
-			return error(401, { message: 'Authentication required.' });
+			error(401, { message: 'Authentication required.' });
 		}
 		const db = event.platform?.env?.DB;
 		if (!db) {
-			return error(500, { message: 'Database connection error.' });
+			error(500, { message: 'Database connection error.' });
 		}
 		const user = await getUser(db, event.locals.user.id.toString());
 		if (!user?.discord_webhook_url) {
@@ -192,11 +192,11 @@ export const actions: Actions = {
 
 	testWebhook: async (event) => {
 		if (!event.locals.user) {
-			return error(401, { message: 'Authentication required.' });
+			error(401, { message: 'Authentication required.' });
 		}
 		const db = event.platform?.env?.DB;
 		if (!db) {
-			return error(500, { message: 'Database connection error.' });
+			error(500, { message: 'Database connection error.' });
 		}
 
 		// The Test button lives in the same form as the URL input, so test the URL
@@ -228,11 +228,11 @@ export const actions: Actions = {
 	 */
 	revokeApp: async (event) => {
 		if (!event.locals.user) {
-			return error(401, { message: 'Authentication required.' });
+			error(401, { message: 'Authentication required.' });
 		}
 		const db = event.platform?.env?.DB;
 		if (!db) {
-			return error(500, { message: 'Database connection error.' });
+			error(500, { message: 'Database connection error.' });
 		}
 
 		const formData = await event.request.formData();
@@ -256,13 +256,13 @@ export const actions: Actions = {
 
 	delete: async (event) => {
 		if (!event.locals.user || !event.locals.session) {
-			return error(401, { message: 'Authentication required.' });
+			error(401, { message: 'Authentication required.' });
 		}
 		const env = event.platform?.env;
 		const db = env?.DB;
 		if (!db) {
 			console.error('Database connection not available for delete action');
-			return error(500, { message: 'Database connection error.' });
+			error(500, { message: 'Database connection error.' });
 		}
 
 		const userRecord = await db
@@ -277,7 +277,7 @@ export const actions: Actions = {
 
 		if (!userEmail) {
 			console.error(`Could not find email for user ${event.locals.user.id}`);
-			return error(500, { message: 'Could not retrieve user email.' });
+			error(500, { message: 'Could not retrieve user email.' });
 		}
 
 		// Sign out first so Better Auth revokes the session and clears its cookie;

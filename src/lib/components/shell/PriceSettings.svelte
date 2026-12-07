@@ -10,12 +10,6 @@
 
 	/** How every price on the site is shown: VAT, currency, IPv4. */
 	let { open = $bindable(false) }: { open?: boolean } = $props();
-
-	$effect(() => {
-		// Persist whenever a choice changes.
-		void [prefs.vatCountry, prefs.currency, prefs.includeIpv4];
-		prefs.save();
-	});
 </script>
 
 <Dialog
@@ -27,7 +21,12 @@
 	<div class="grid gap-5">
 		<Field label="VAT">
 			{#snippet children({ id })}
-				<Select {id} bind:value={prefs.vatCountry} options={VAT_OPTIONS} />
+				<Select
+					{id}
+					bind:value={prefs.vatCountry}
+					options={VAT_OPTIONS}
+					onchange={() => prefs.save()}
+				/>
 			{/snippet}
 		</Field>
 		<div class="flex items-center justify-between gap-4">
@@ -35,6 +34,7 @@
 			<Segmented
 				label="Currency"
 				bind:value={prefs.currency}
+				onchange={() => prefs.save()}
 				options={[
 					{ value: 'EUR', label: 'EUR' },
 					{ value: 'USD', label: 'USD', title: 'Hetzner’s USD prices: euro × 1.10' }
@@ -43,6 +43,7 @@
 		</div>
 		<Switch
 			bind:checked={prefs.includeIpv4}
+			onchange={() => prefs.save()}
 			label="Include a primary IPv4 address"
 			description="Hetzner charges for it separately. Leave on unless you run IPv6-only."
 		/>

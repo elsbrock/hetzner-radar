@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import type { ActionResult } from '@sveltejs/kit';
@@ -25,23 +26,16 @@
 
 	let confirmOpen = $state(false);
 	let deleteForm: HTMLFormElement | null = $state(null);
-	let discordWebhookUrl = $state('');
-	let discordNotifications = $state(false);
+	// Seeded once from the load data; later refreshes must not overwrite unsaved edits.
+	let discordWebhookUrl = $state(untrack(() => data.user.discord_webhook_url || ''));
+	let discordNotifications = $state(untrack(() => data.user.notification_preferences.discord));
 	let isTestingDiscord = $state(false);
-	let webhookUrl = $state('');
-	let webhookNotifications = $state(false);
+	let webhookUrl = $state(untrack(() => data.user.webhook_url || ''));
+	let webhookNotifications = $state(untrack(() => data.user.notification_preferences.webhook));
 
 	/** clientId currently being revoked, so only that row's button disables. */
 	let revoking: string | null = $state(null);
 	let isTestingWebhook = $state(false);
-
-	// Initialize form state from props (only on mount, not reactive to data changes)
-	$effect(() => {
-		discordWebhookUrl = data.user.discord_webhook_url || '';
-		discordNotifications = data.user.notification_preferences.discord;
-		webhookUrl = data.user.webhook_url || '';
-		webhookNotifications = data.user.notification_preferences.webhook;
-	});
 
 	// Shared toast handling for the settings form actions
 	function showActionToast(result: ActionResult) {
@@ -119,6 +113,10 @@
 								isTestingDiscord = false;
 							}
 							showActionToast(result);
+							// The server only keeps a channel enabled while it has a URL.
+							if (result.type === 'success' && result.data?.success && !discordWebhookUrl) {
+								discordNotifications = false;
+							}
 							update({ reset: false });
 						};
 					}}
@@ -178,6 +176,10 @@
 								isTestingWebhook = false;
 							}
 							showActionToast(result);
+							// The server only keeps a channel enabled while it has a URL.
+							if (result.type === 'success' && result.data?.success && !webhookUrl) {
+								webhookNotifications = false;
+							}
 							update({ reset: false });
 						};
 					}}

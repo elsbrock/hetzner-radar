@@ -130,11 +130,6 @@ export class SnapshotUnavailableError extends Error {
 /** The mapped auction, reused until the engine publishes a new snapshot. */
 let mapped: AuctionSnapshot | null = null;
 
-/** Test seam: forgets the mapped snapshot. */
-export function __resetSnapshotCache(): void {
-	mapped = null;
-}
-
 /**
  * The current auction. Throws SnapshotUnavailableError when there is nothing
  * to serve: callers turn that into an MCP error rather than an empty list,

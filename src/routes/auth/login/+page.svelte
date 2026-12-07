@@ -54,6 +54,7 @@
 		if (/^\d$/.test(value)) {
 			input.value = value; // Keep the entered digit
 			code = code.slice(0, index) + value + code.slice(index + 1);
+			submitIfComplete();
 
 			// Auto-advance focus to the next input if available
 			if (index < codeInputs.length - 1) {
@@ -131,9 +132,7 @@
 				await tick();
 				codeInputs[focusIndex].focus();
 
-				// No auto-submit here: assigning `code` above already triggers the
-				// $effect below, which submits once the code is complete. Doing it
-				// here as well fired two requests with the same OTP.
+				submitIfComplete();
 			}
 		} catch (err) {
 			console.error('Failed to handle paste: ', err);
@@ -146,25 +145,21 @@
 		codeInputs[0].focus();
 	}
 
-	async function handleCodeSubmit(event: SubmitEvent) {
-		// Let SvelteKit handle the form submission
-	}
-
 	// Define an action to register inputs
 	function registerInput(node: HTMLInputElement, index: number) {
 		codeInputs[index] = node;
 	}
 
-	// Deliberately NOT $state: the $effect below reads it as a guard, and making
-	// it reactive would re-run the effect when it flips back to false — with a
-	// still-complete `code` that would submit a second time.
+	// Deliberately NOT $state: it is only a guard, and a complete `code` must not
+	// submit a second time while the first request is still in flight.
 	let submitting = false;
 
-	$effect(() => {
+	// Called once a digit or paste completes the code.
+	function submitIfComplete() {
 		if (code.length === 6 && !submitting) {
 			tick().then(() => authForm?.requestSubmit());
 		}
-	});
+	}
 </script>
 
 <svelte:head>
@@ -254,7 +249,6 @@
 				bind:this={authForm}
 				method="POST"
 				class="grid gap-5"
-				onsubmit={handleCodeSubmit}
 				action="?/authenticate"
 				use:enhance={({ formData }) => {
 					// Correctly access formData

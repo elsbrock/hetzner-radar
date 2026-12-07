@@ -38,10 +38,6 @@ export function formatSize(gb: number): string {
 	return `${gb} GB`;
 }
 
-export function formatRam(gb: number): string {
-	return `${gb} GB`;
-}
-
 /** "2 × 3.84 TB" for equal drives, "512 GB + 1 TB" otherwise. */
 export function formatDrives(sizes: number[]): string {
 	if (sizes.length === 0) return '';

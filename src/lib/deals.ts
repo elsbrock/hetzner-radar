@@ -82,7 +82,7 @@ export const DEAL_CATEGORIES: readonly DealCategory[] = [
 ];
 
 /** Net monthly price with the IPv4 address. */
-export const effectivePrice = (l: Listing) => l.price + l.ipv4_price;
+const effectivePrice = (l: Listing) => l.price + l.ipv4_price;
 
 /** What makes two listings the same deal for a buyer. */
 function configKey(l: Listing) {

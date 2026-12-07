@@ -13,7 +13,7 @@ import type { RequestEvent } from './$types';
  */
 export async function GET(event: RequestEvent) {
 	if (!event.locals.user) {
-		throw error(401, { message: 'Authentication required.' });
+		error(401, { message: 'Authentication required.' });
 	}
 
 	const env = event.platform?.env;
@@ -21,7 +21,7 @@ export async function GET(event: RequestEvent) {
 
 	if (!db) {
 		console.error('Database connection not available for exportData');
-		throw error(500, { message: 'Database connection error.' });
+		error(500, { message: 'Database connection error.' });
 	}
 
 	const userId = event.locals.user.id;

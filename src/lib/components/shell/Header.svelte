@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import Menu from '@lucide/svelte/icons/menu';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -22,8 +23,7 @@
 	}
 
 	// Close the mobile menu when navigating.
-	$effect(() => {
-		void page.url.pathname;
+	afterNavigate(() => {
 		menuOpen = false;
 	});
 </script>

@@ -29,14 +29,12 @@
 		onalert?: (filter: ServerFilter, priceEur: number) => void;
 	} = $props();
 
-	let activeId = $state<number | null>(null);
-	const listing = $derived(listings.find((l) => l.id === activeId) ?? listings[0]);
-
-	$effect(() => {
-		// A new selection starts at its cheapest offer.
+	// A new selection starts at its cheapest offer.
+	let activeId = $derived.by((): number | null => {
 		void listings;
-		activeId = null;
+		return null;
 	});
+	const listing = $derived(listings.find((l) => l.id === activeId) ?? listings[0]);
 
 	type History = { prices: { day: string; price: number }[]; available: boolean };
 	let history = $state<History | null>(null);
