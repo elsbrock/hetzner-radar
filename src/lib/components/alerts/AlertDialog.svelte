@@ -182,14 +182,24 @@
 					bind:checked={discord}
 					disabled={!channels.discord && !discord}
 					label="Discord"
-					aside={channels.discord ? undefined : 'set up in Settings'}
+					aside={channels.discord ? undefined : 'not set up'}
 				/>
 				<Checkbox
 					bind:checked={webhook}
 					disabled={!channels.webhook && !webhook}
 					label="Webhook / ntfy"
-					aside={channels.webhook ? undefined : 'set up in Settings'}
+					aside={channels.webhook ? undefined : 'not set up'}
 				/>
+				{#if !channels.discord || !channels.webhook}
+					<p class="mt-1 text-label text-ink-2">
+						{!channels.discord && !channels.webhook
+							? 'Discord and webhooks are'
+							: !channels.discord
+								? 'Discord is'
+								: 'Webhooks are'} set up once, in
+						<a class="link" href="/settings#notifications">Settings</a>.
+					</p>
+				{/if}
 			</fieldset>
 			{#if error}<Callout tone="danger">{error}</Callout>{/if}
 		</form>

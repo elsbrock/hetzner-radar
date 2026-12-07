@@ -91,7 +91,7 @@
 				</form>
 			</Panel>
 
-			<Panel split title="Notifications">
+			<Panel split title="Notifications" id="notifications" class="scroll-mt-20">
 				<p class="text-sm text-ink-2">
 					Choose how alert notifications reach you. Email is always on and acts as fallback when
 					other channels fail or are disabled.
