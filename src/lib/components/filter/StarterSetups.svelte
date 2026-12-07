@@ -7,8 +7,8 @@
 	/**
 	 * One-click starting points for an unfiltered search, by what the server is
 	 * for, each with how many servers fit right now and from what price. A setup
-	 * nothing fits is left out. One row that scrolls sideways, edge to edge on a
-	 * phone, snapping card by card.
+	 * nothing fits is left out. Below lg one row that scrolls sideways (edge to
+	 * edge, card by card, no scrollbar); from lg equal columns that all fit.
 	 */
 	let { listings, onpick }: { listings: Listing[]; onpick: (filter: ServerFilter) => void } =
 		$props();
@@ -30,20 +30,22 @@
 		<h2 id="setups-{uid}" class="eyebrow mb-2">Start from</h2>
 		<ul
 			use:scrollFade
-			class="scroll-fade -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0"
+			class="scroll-fade -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:auto-cols-fr lg:grid-flow-col lg:overflow-visible lg:px-0"
 		>
 			{#each setups as setup (setup.id)}
-				<li class="shrink-0 snap-start">
+				<li class="shrink-0 snap-start lg:min-w-0">
 					<button
 						type="button"
-						class="rounded-md border border-line-strong px-3 py-2 text-left whitespace-nowrap hover:border-ink-3 hover:bg-surface"
+						class="rounded-md border border-line-strong px-3 py-2 text-left whitespace-nowrap hover:border-ink-3 hover:bg-surface lg:flex lg:size-full lg:flex-col lg:whitespace-normal"
 						onclick={() => onpick(setup.filter())}
 					>
 						<span class="block text-sm font-medium text-ink">{setup.label}</span>
-						<span class="block text-label text-ink-3">
-							{setup.detail}&nbsp;·
-							<span class="figure text-ink-2">{setup.count}</span> from
-							<span class="figure text-ink-2">{prefs.price(setup.from, true)}</span>
+						<span class="block text-label text-balance text-ink-3">
+							{setup.detail}<span class="lg:hidden">&nbsp;·</span>
+							<span class="lg:block"
+								><span class="figure text-ink-2">{setup.count}</span> from
+								<span class="figure text-ink-2">{prefs.price(setup.from, true)}</span></span
+							>
 						</span>
 					</button>
 				</li>

@@ -17,7 +17,7 @@ import {
 export interface Setup {
 	id: string;
 	label: string;
-	/** What the setup asks for, in a few words. */
+	/** What the setup asks for, in a few words; no-break spaces and hyphen keep a figure on one line in narrow cards. */
 	detail: string;
 	/** The whole filter: the default, narrowed to this need. */
 	filter: () => ServerFilter;
@@ -37,7 +37,7 @@ export const SETUPS: Setup[] = [
 	{
 		id: 'storage',
 		label: 'Storage box',
-		detail: '≥ 16 TB of HDD',
+		detail: '≥\u00a016\u00a0TB of HDD',
 		filter: narrowed((f) => {
 			f.hddSizeMode = 'total';
 			f.hddInternalSize = [16 * TB, diskSizeCeiling('total', HDD_PER_DISK_MAX, HDD_MAX_DEVICES)];
@@ -46,7 +46,7 @@ export const SETUPS: Setup[] = [
 	{
 		id: 'memory',
 		label: 'Lots of memory',
-		detail: '≥ 128 GB RAM',
+		detail: '≥\u00a0128\u00a0GB RAM',
 		filter: narrowed((f) => {
 			f.ramInternalSize = [7, 10]; // 2^7 GB to 1 TB
 		})
@@ -54,7 +54,7 @@ export const SETUPS: Setup[] = [
 	{
 		id: 'cores',
 		label: 'Many cores',
-		detail: '≥ 16 cores',
+		detail: '≥\u00a016 cores',
 		filter: narrowed((f) => {
 			f.cpuCores = [16, CPU_CORES_CEILING];
 		})
@@ -62,7 +62,7 @@ export const SETUPS: Setup[] = [
 	{
 		id: 'nvme',
 		label: 'Fast NVMe',
-		detail: '2+ drives, ≥ 1 TB each',
+		detail: '2+ drives, ≥\u00a01\u00a0TB each',
 		filter: narrowed((f) => {
 			f.ssdNvmeCount = [2, NVME_MAX_DEVICES];
 			f.ssdNvmeInternalSize = [1 * TB, NVME_PER_DISK_MAX];
@@ -71,7 +71,7 @@ export const SETUPS: Setup[] = [
 	{
 		id: 'ecc',
 		label: 'ECC memory',
-		detail: 'error-correcting RAM',
+		detail: 'error\u2011correcting',
 		filter: narrowed((f) => {
 			f.extrasECC = true;
 		})
