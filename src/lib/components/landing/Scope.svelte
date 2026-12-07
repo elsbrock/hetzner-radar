@@ -8,10 +8,24 @@
 	 * The live radar: each blip is one of the cheapest servers listed right now.
 	 * Distance from the centre is price (closer is cheaper), the sector is the
 	 * location. The sweep lights blips up as it passes; under reduced motion it
-	 * stands still. `active` is shared with the list beside it.
+	 * stands still. `active` is shared with the list beside it. With `onopen`
+	 * a click opens the server; the link to its search stays for a new tab.
 	 */
-	let { contacts, active = $bindable(null) }: { contacts: Listing[]; active?: number | null } =
-		$props();
+	let {
+		contacts,
+		active = $bindable(null),
+		onopen
+	}: {
+		contacts: Listing[];
+		active?: number | null;
+		onopen?: (listing: Listing) => void;
+	} = $props();
+
+	function open(event: MouseEvent, listing: Listing) {
+		if (!onopen || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+		event.preventDefault();
+		onopen(listing);
+	}
 
 	const W = 620; // viewBox width: room for the sector labels left and right
 	const H = 460;
@@ -148,6 +162,7 @@
 				onpointerleave={() => (active = null)}
 				onfocus={() => (active = b.listing.id)}
 				onblur={() => (active = null)}
+				onclick={(e) => open(e, b.listing)}
 			>
 				<circle cx={b.x} cy={b.y} r="10" fill="transparent" />
 				<circle class="halo" cx={b.x} cy={b.y} r="9" fill="var(--signal)" />

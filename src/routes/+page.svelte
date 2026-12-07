@@ -37,6 +37,12 @@
 		opened = [l];
 		sheetOpen = true;
 	}
+	/** A plain click opens the server here; a modified one keeps the link to its search. */
+	function openFrom(event: MouseEvent, l: Listing) {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+		event.preventDefault();
+		open(l);
+	}
 
 	const HOUR = 3_600_000;
 	/** Before the clock starts, the snapshot's own time stands in. */
@@ -55,7 +61,9 @@
 	/** "in 2 h 14 min", for a next drop more than an hour away. */
 	function later(ms: number): string {
 		const min = Math.round(ms / 60_000);
-		return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+		if (min < 60) return `${min} min`;
+		if (min < 48 * 60) return `${Math.floor(min / 60)} h ${min % 60} min`;
+		return `${Math.round(min / 1440)} days`;
 	}
 	const fmt = (n: number | null) => (n === null ? '—' : n.toLocaleString('en-US'));
 
@@ -194,7 +202,7 @@
 
 			<div>
 				{#if data.contacts.length}
-					<Scope contacts={data.contacts} bind:active />
+					<Scope contacts={data.contacts} bind:active onopen={open} />
 					<p class="eyebrow mt-2 text-center">
 						The cheapest of each CPU · closer to the centre is cheaper
 					</p>
@@ -267,6 +275,7 @@
 					<li>
 						<a
 							href="/analyze?filter={encodeFilter(filterForListing(l))}"
+							onclick={(e) => openFrom(e, l)}
 							class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 border-b border-line py-3 transition-colors hover:bg-surface data-active:bg-accent-soft md:grid-cols-[minmax(0,2fr)_5rem_minmax(0,2fr)_minmax(0,1.4fr)_7rem] md:py-2.5"
 							data-active={active === l.id || undefined}
 							onpointerenter={() => (active = l.id)}
