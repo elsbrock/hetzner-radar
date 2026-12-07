@@ -147,21 +147,25 @@
 	<Button variant="secondary" href={searchHref}>Search all {cpu.displayName} servers</Button>
 {/snippet}
 
+<!-- A figure we do not know is left out, not shown as a dash. -->
 {#snippet figures()}
-	<Readout
-		label="From"
-		value={range ? prefs.price(range.min, true) : '—'}
-		note={range && prefs.price(range.min, true) !== prefs.price(range.max, true)
-			? `up to ${prefs.price(range.max, true)} per month`
-			: 'per month'}
-		tone="signal"
-	/>
+	{#if range}
+		<Readout
+			label="From"
+			value={prefs.price(range.min, true)}
+			note={prefs.price(range.min, true) !== prefs.price(range.max, true)
+				? `up to ${prefs.price(range.max, true)} per month`
+				: 'per month'}
+			tone="signal"
+		/>
+	{/if}
 	<Readout label="Servers listed" value={cpu.listings.length} note="right now" />
-	<Readout label="Cores / threads" value={`${cpu.cores ?? '—'}/${cpu.threads ?? '—'}`} />
-	<Readout
-		label="Geekbench 5 multicore"
-		value={cpu.multicoreScore?.toLocaleString('en-US') ?? '—'}
-	/>
+	{#if cpu.cores && cpu.threads}
+		<Readout label="Cores / threads" value={`${cpu.cores}/${cpu.threads}`} />
+	{/if}
+	{#if cpu.multicoreScore}
+		<Readout label="Geekbench 5 multicore" value={cpu.multicoreScore.toLocaleString('en-US')} />
+	{/if}
 {/snippet}
 
 <ConsoleHeader
@@ -172,7 +176,7 @@
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<ReadoutBar class="mt-6">{@render figures()}</ReadoutBar>
+	<ReadoutBar label="This CPU" class="mt-6">{@render figures()}</ReadoutBar>
 	{#if cheapest}
 		<Panel title="Cheapest right now" class="mt-8">
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
