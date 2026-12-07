@@ -1,13 +1,14 @@
 <script lang="ts" module>
 	export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-	export type ButtonSize = 'sm' | 'md';
+	export type ButtonSize = 'sm' | 'md' | 'lg';
 
 	const base =
 		'inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap select-none transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50';
 
 	const sizes: Record<ButtonSize, string> = {
 		sm: 'h-8 px-2.5 text-label',
-		md: 'h-10 px-3.5 text-sm sm:h-9'
+		md: 'h-10 px-3.5 text-sm sm:h-9',
+		lg: 'h-11 px-5 text-base'
 	};
 
 	const variants: Record<ButtonVariant, string> = {
