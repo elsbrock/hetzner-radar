@@ -65,6 +65,12 @@
 		if (min < 48 * 60) return `${Math.floor(min / 60)} h ${min % 60} min`;
 		return `${Math.round(min / 1440)} days`;
 	}
+	/** A countdown read aloud: seconds under a minute, minutes above. */
+	function spoken(ms: number): string {
+		const sec = Math.max(0, Math.round(ms / 1000));
+		if (sec < 60) return sec === 1 ? '1 second' : `${sec} seconds`;
+		return later(ms);
+	}
 	const fmt = (n: number | null) => (n === null ? '—' : n.toLocaleString('en-US'));
 
 	const MCP_URL = 'https://radar.iodev.org/mcp';
@@ -179,9 +185,9 @@
 					<span class="mt-1 block text-ink-2">
 						{#if soon > 0}
 							<span class="readout tracking-normal text-signal">{soon}</span>
-							{soon === 1 ? 'gets' : 'get'} cheaper in the next hour.
+							{soon === 1 ? 'drops' : 'drop'} in price within the hour.
 						{:else if nextDrop}
-							The next one gets cheaper in {later(nextDrop - at)}.
+							The next price drop is in {later(nextDrop - at)}.
 						{:else}
 							Every one is at its floor price.
 						{/if}
@@ -203,8 +209,8 @@
 			<div>
 				{#if data.contacts.length}
 					<Scope contacts={data.contacts} bind:active onopen={open} />
-					<p class="eyebrow mt-2 text-center">
-						The cheapest of each CPU · closer to the centre is cheaper
+					<p class="eyebrow mt-2 text-center text-balance">
+						Cheapest per CPU · cheaper towards the centre
 					</p>
 				{:else}
 					<div class="mx-auto w-full max-w-[22rem] opacity-80">
@@ -228,10 +234,11 @@
 						>
 							<span
 								class="readout text-xl sm:text-2xl {left < 60_000 ? 'text-signal' : 'text-accent'}"
-								aria-label="in {later(left)}"
+								aria-hidden="true"
 							>
 								{formatCountdown(left)}
 							</span>
+							<span class="sr-only">Price drops in {spoken(left)}:</span>
 							<div class="min-w-0">
 								<button
 									type="button"
@@ -240,9 +247,13 @@
 								>
 									{l.cpu}
 								</button>
-								<p class="truncate text-label text-ink-3">
-									{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') ||
-										'no drives'} · {datacenterName(l.datacenter)}
+								<p class="flex flex-col text-label text-ink-3 sm:flex-row sm:gap-1.5">
+									<span class="truncate"
+										>{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') ||
+											'no drives'}</span
+									>
+									<span class="max-sm:hidden" aria-hidden="true">·</span>
+									<span class="shrink-0 truncate">{datacenterName(l.datacenter)}</span>
 								</p>
 							</div>
 							<p class="figure text-right font-medium text-ink">
