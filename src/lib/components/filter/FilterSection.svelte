@@ -26,7 +26,9 @@
 	>
 		<span class="flex items-center gap-2">
 			{title}
-			{#if active}<span class="size-1.5 rounded-full bg-signal" aria-label="(narrowed)"></span>{/if}
+			{#if active}<span class="size-1.5 rounded-full bg-signal" aria-hidden="true"></span><span
+					class="sr-only">(narrowed)</span
+				>{/if}
 		</span>
 		<ChevronDown class="size-4 text-ink-3 transition-transform group-open:rotate-180" />
 	</summary>

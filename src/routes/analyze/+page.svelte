@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { refreshEvery } from '$lib/live';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import { matchesFilter, monthlyPrice, type HistoryRange, type Listing } from '@server-radar/core';
@@ -157,6 +157,7 @@
 		if (limit !== null && Number.isFinite(limit)) {
 			out.push({
 				label: `≤ ${prefs.currency === 'USD' ? '$' : '€'}${limit} a month`,
+				name: 'the max price',
 				gain: count(base, null) - matching.length,
 				clear: () => (maxPrice = '')
 			});
@@ -188,6 +189,22 @@
 	function reset() {
 		filter = createDefaultFilter();
 		maxPrice = '';
+	}
+
+	/** The count line over the results: where focus and scrolling land after a change. */
+	let resultsTop: HTMLElement | undefined = $state();
+
+	async function clearAll() {
+		reset();
+		await tick();
+		resultsTop?.focus();
+	}
+
+	/** Closes the phone filter sheet and shows the top of the results, chips first. */
+	async function showResults() {
+		filtersOpen = false;
+		await tick();
+		resultsTop?.scrollIntoView({ block: 'start' });
 	}
 
 	function open(group: ListingGroup) {
@@ -302,12 +319,16 @@
 				</Panel>
 
 				<div
-					class="sticky top-14 z-20 -mx-4 mt-6 flex flex-wrap items-center gap-2 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
+					class="sticky top-14 z-20 -mx-4 mt-6 flex flex-wrap items-center gap-1.5 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
 				>
 					<Button size="sm" class="lg:hidden" onclick={() => (filtersOpen = true)}>
 						<SlidersHorizontal class="size-4" /> Filter
-						{#if !isDefault}<span class="size-1.5 rounded-full bg-signal" aria-label="(active)"
-							></span>{/if}
+						{#if chips.length}<span
+								class="figure rounded-full bg-signal px-1.5 text-[0.6875rem] leading-4 text-signal-ink"
+								><span class="sr-only">(</span>{chips.length}<span class="sr-only">
+									active)</span
+								></span
+							>{/if}
 					</Button>
 					<Select
 						size="sm"
@@ -316,16 +337,17 @@
 						options={SORT_OPTIONS}
 						class="w-40 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
 					/>
-					<!-- On phones these two live in the filter sheet, to keep this bar one row. -->
+					<!-- On phones these and Share live in the filter sheet, so the sort label fits one row. -->
 					<div class="contents max-sm:hidden">{@render viewControls()}</div>
 					<div class="ml-auto flex gap-2">
 						<Button
 							size="sm"
 							variant="ghost"
+							class="max-sm:hidden"
 							onclick={copyLink}
 							aria-label="Copy link to this search"
 						>
-							<Link class="size-4" /><span class="hidden sm:inline">Share</span>
+							<Link class="size-4" />Share
 						</Button>
 						<Button
 							size="sm"
@@ -336,20 +358,27 @@
 									prices.length ? Math.floor(display(prices[0])) : null
 								)}
 						>
-							<Bell class="size-4" /> Alert me
+							<Bell class="size-4 max-[380px]:hidden" /> Alert me
 						</Button>
 					</div>
 				</div>
 
 				{#if chips.length}
-					<div class="mt-3"><ActiveFilters {chips} onclearall={reset} /></div>
+					<div class="mt-3">
+						<ActiveFilters {chips} onclearall={clearAll} onempty={() => resultsTop?.focus()} />
+					</div>
 				{:else}
 					<div class="mt-4">
 						<StarterSetups listings={data.listings} onpick={(next) => (filter = next)} />
 					</div>
 				{/if}
 
-				<p class="mt-3 mb-2 text-label text-ink-3" aria-live="polite">
+				<p
+					bind:this={resultsTop}
+					tabindex="-1"
+					class="mt-3 mb-2 scroll-mt-48 text-label text-ink-3 outline-none lg:scroll-mt-20"
+					aria-live="polite"
+				>
 					{matching.length.toLocaleString('en-US')}
 					{matching.length === 1 ? 'server' : 'servers'}{grouped
 						? ` in ${groups.length} ${groups.length === 1 ? 'configuration' : 'configurations'}`
@@ -368,7 +397,7 @@
 						{#snippet actions()}
 							{#each ways as way (way.label)}
 								<Button onclick={way.clear}>
-									Without “{way.label}”: {way.gain}
+									Without {way.name ?? `“${way.label}”`}: {way.gain}
 									{way.gain === 1 ? 'server' : 'servers'}
 								</Button>
 							{/each}
@@ -402,15 +431,20 @@
 	<div class="mb-4 flex flex-wrap items-center gap-3 border-b border-line pb-4 sm:hidden">
 		{@render viewControls()}
 	</div>
-	{#if !isDefault}
-		<div class="-mt-2 mb-1 flex justify-end">
-			<Button variant="ghost" size="sm" onclick={reset}><RotateCcw class="size-3.5" /> Reset</Button
+	<!-- Share sits here on phones; in the bar from sm. -->
+	<div class="-mt-2 mb-1 flex items-center {isDefault ? 'sm:hidden' : ''}">
+		<Button size="sm" variant="ghost" class="sm:hidden" onclick={copyLink}>
+			<Link class="size-4" /> Copy link
+		</Button>
+		{#if !isDefault}
+			<Button variant="ghost" size="sm" class="ml-auto" onclick={reset}
+				><RotateCcw class="size-3.5" /> Reset</Button
 			>
-		</div>
-	{/if}
+		{/if}
+	</div>
 	<FilterPanel bind:filter listings={data.listings} />
 	{#snippet footer()}
-		<Button variant="primary" class="w-full" onclick={() => (filtersOpen = false)}>
+		<Button variant="primary" class="w-full" onclick={showResults}>
 			Show {matching.length.toLocaleString('en-US')}
 			{matching.length === 1 ? 'server' : 'servers'}
 		</Button>

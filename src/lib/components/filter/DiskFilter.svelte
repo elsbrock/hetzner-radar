@@ -70,7 +70,7 @@
 			bind:value={count}
 			min={0}
 			max={maxDevices}
-			format={(v) => (v === 1 ? '1 drive' : `${v} drives`)}
+			format={(v) => (v >= maxDevices ? 'any' : v === 1 ? '1 drive' : `${v} drives`)}
 		/>
 		<div class="mt-1 flex items-center justify-between gap-2">
 			<p class="text-label text-ink-2">{mode === 'total' ? 'Total size' : 'Size of each drive'}</p>
@@ -90,7 +90,7 @@
 			bind:value={size}
 			min={0}
 			max={ceiling}
-			format={(v) => (v === 0 ? '0' : formatSize(v * DISK_UNIT_GB))}
+			format={(v) => (v >= ceiling ? 'any' : v === 0 ? '0' : formatSize(v * DISK_UNIT_GB))}
 		/>
 	</div>
 </details>

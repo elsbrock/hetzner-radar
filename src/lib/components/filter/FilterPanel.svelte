@@ -232,9 +232,9 @@
 		{#if driveTypesNarrowed >= 2}
 			<div class="flex items-center justify-between gap-3">
 				<span class="text-sm text-ink">
-					Drive types
+					Must match
 					<Hint
-						text="“All” requires every drive type to fit its ranges. “Any” matches when one of the types you narrowed fits."
+						text="“All types” needs every drive type you narrowed to fit. “Any type” matches when one of them fits."
 					/>
 				</span>
 				<Segmented
@@ -242,8 +242,8 @@
 					size="sm"
 					bind:value={filter.diskMode}
 					options={[
-						{ value: 'and', label: 'All' },
-						{ value: 'or', label: 'Any' }
+						{ value: 'and', label: 'All types' },
+						{ value: 'or', label: 'Any type' }
 					]}
 				/>
 			</div>
