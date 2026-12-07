@@ -153,8 +153,8 @@
 		</div>
 	{/if}
 
-	<div class={showTable ? 'max-h-80 overflow-auto' : 'sr-only'}>
-		<table class="table-ui">
+	<div class={showTable ? '' : 'sr-only'}>
+		<table class="table-ui table-dense">
 			<caption class="sr-only">{label}</caption>
 			<tbody>
 				{#each bars as bar (bar.key)}

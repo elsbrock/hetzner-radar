@@ -218,6 +218,8 @@
 	/**
 	 * Ticks on the first bucket after a boundary of the reader's clock: every
 	 * four hours over a day, each midnight over a week, every fifth over a month.
+	 * The first bucket is labelled with the period it falls in, as the heatmap's
+	 * table starts a period at each tick.
 	 */
 	function tickLabels(starts: number[], span: number): (string | null)[] {
 		const hours = span <= HISTORY_RANGES['24h'] ? 4 : 24;
@@ -226,11 +228,13 @@
 		const local = (t: number) => t - new Date(t).getTimezoneOffset() * 60_000;
 		let crossed = 0;
 		return starts.map((t, i) => {
-			if (i === 0 || Math.floor(local(t) / step) === Math.floor(local(starts[i - 1]) / step)) {
+			if (i > 0 && Math.floor(local(t) / step) === Math.floor(local(starts[i - 1]) / step)) {
 				return null;
 			}
-			crossed += 1;
-			if ((crossed - 1) % every !== 0) return null;
+			if (i > 0) {
+				crossed += 1;
+				if ((crossed - 1) % every !== 0) return null;
+			}
 			const boundary = t - (local(t) % step);
 			if (hours < 24) return timeOf(boundary);
 			return formatDate(

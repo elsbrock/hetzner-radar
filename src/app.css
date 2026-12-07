@@ -283,6 +283,10 @@
 	.table-ui :where(tbody tr:hover) {
 		background: var(--surface);
 	}
+	/* A chart's table view: it lists every point, so rows and cells are tighter. */
+	.table-ui.table-dense :where(th, td) {
+		padding: 0.3125rem 0.25rem;
+	}
 }
 
 @layer components {
