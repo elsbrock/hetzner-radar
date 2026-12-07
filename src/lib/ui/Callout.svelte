@@ -24,7 +24,7 @@
 
 	const tones: Record<Tone, string> = {
 		info: 'border-line bg-surface text-ink-2 [--icon:var(--ink-2)]',
-		success: 'border-transparent bg-accent-soft text-ink [--icon:var(--accent)]',
+		success: 'border-transparent bg-good-soft text-ink [--icon:var(--good)]',
 		warn: 'border-transparent bg-warn-soft text-ink [--icon:var(--warn)]',
 		danger: 'border-transparent bg-danger-soft text-ink [--icon:var(--danger)]'
 	};

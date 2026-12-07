@@ -29,7 +29,7 @@
 		className
 	)}
 >
-	<input type="checkbox" bind:checked class="size-4 shrink-0 accent-(--accent)" {...rest} />
+	<input type="checkbox" bind:checked class="size-4 shrink-0 accent-(--signal-strong)" {...rest} />
 	<span class="min-w-0 flex-1 truncate">
 		{#if children}{@render children()}{:else}{label}{/if}
 	</span>

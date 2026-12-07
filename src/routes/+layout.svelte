@@ -18,7 +18,9 @@
 
 <svelte:head>
 	<meta name="author" content="Simon Elsbrock" />
-	{@html `<script type="application/ld+json">${JSON.stringify(websiteJsonLd)}</` + `script>`}
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- static JSON-LD built in code -->
+	{@html `<script type="application/ld+json">${JSON.stringify(websiteJsonLd).replace(/</g, '\\u003c')}</` +
+		`script>`}
 </svelte:head>
 
 <a
@@ -26,10 +28,12 @@
 	class="sr-only z-50 rounded-md bg-bg px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
 	>Skip to content</a
 >
-<Header signedIn={Boolean(data.session)} />
-<DataStatus state={data.data.state} generatedAt={data.data.generatedAt} />
-<main id="main">
-	{@render children()}
-</main>
-<Footer />
+<div class="flex min-h-svh flex-col">
+	<Header signedIn={Boolean(data.session)} />
+	<DataStatus state={data.data.state} generatedAt={data.data.generatedAt} />
+	<main id="main" class="flex-1">
+		{@render children()}
+	</main>
+	<Footer />
+</div>
 <Toaster />

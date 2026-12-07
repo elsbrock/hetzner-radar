@@ -32,7 +32,7 @@
 	<span class="relative mt-0.5 inline-flex shrink-0">
 		<input type="checkbox" role="switch" bind:checked class="peer sr-only" {...rest} />
 		<span
-			class="h-5 w-9 rounded-full bg-line-strong transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--focus)"
+			class="h-5 w-9 rounded-full bg-line-strong transition-colors peer-checked:bg-signal peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--focus)"
 		></span>
 		<span
 			class="absolute top-0.5 left-0.5 size-4 rounded-full bg-bg shadow-sm transition-transform peer-checked:translate-x-4"

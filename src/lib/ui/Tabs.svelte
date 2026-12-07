@@ -48,7 +48,7 @@
 			class={cn(
 				'-mb-px inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm whitespace-nowrap transition-colors',
 				active
-					? 'border-accent font-medium text-ink'
+					? 'border-signal font-medium text-ink'
 					: 'border-transparent text-ink-2 hover:text-ink'
 			)}
 		>

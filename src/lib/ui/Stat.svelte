@@ -23,7 +23,7 @@
 </script>
 
 <div class={cn('min-w-0', className)}>
-	<p class="text-label text-ink-3">{label}</p>
+	<p class="font-mono text-[0.6875rem] tracking-[0.12em] text-ink-3 uppercase">{label}</p>
 	<p class={cn('figure mt-0.5 text-2xl leading-tight font-medium', tones[tone])}>
 		{#if children}{@render children()}{:else}{value}{/if}
 	</p>

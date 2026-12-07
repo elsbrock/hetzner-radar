@@ -10,6 +10,8 @@
 	import SearchX from '@lucide/svelte/icons/search-x';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Seo from '$lib/components/shell/Seo.svelte';
+	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
+	import PageHeader from '$lib/ui/PageHeader.svelte';
 	import FilterPanel from '$lib/components/filter/FilterPanel.svelte';
 	import ListingTable from '$lib/components/listings/ListingTable.svelte';
 	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
@@ -25,7 +27,7 @@
 	import Switch from '$lib/ui/Switch.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { prefs } from '$lib/prefs.svelte';
-	import { USD_PER_EUR, relativeTime } from '$lib/format';
+	import { USD_PER_EUR } from '$lib/format';
 	import {
 		createDefaultFilter,
 		defaultFilter,
@@ -180,19 +182,13 @@
 {/snippet}
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<header class="py-6">
-		<h1 class="text-display">Server search</h1>
-		<p class="mt-1 max-w-2xl text-ink-2">
-			Every server in Hetzner’s auction and standard range, filtered your way.
-			{#if data.generatedAt}
-				<span class="text-ink-3">
-					{data.listings.length.toLocaleString('en-US')} listed · updated {relativeTime(
-						data.generatedAt
-					)}
-				</span>
-			{/if}
-		</p>
-	</header>
+	<PageHeader
+		eyebrow="Server search"
+		title="Find your next Hetzner server"
+		lede="Every server in Hetzner’s auction and standard range, filtered your way, with ninety days of prices behind each search."
+	>
+		<LiveStatus at={data.generatedAt} state={data.state} count={data.listings.length} />
+	</PageHeader>
 
 	{#if data.listings.length === 0}
 		<EmptyState title="Listings are unavailable right now" icon={CloudOff}>
@@ -200,7 +196,7 @@
 			shortly.
 		</EmptyState>
 	{:else}
-		<div class="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
+		<div class="mt-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
 			<aside
 				class="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] overflow-y-auto pt-1 pr-1 pb-8 lg:block"
 				aria-label="Filter"
@@ -230,7 +226,7 @@
 				>
 					<Button class="lg:hidden" onclick={() => (filtersOpen = true)}>
 						<SlidersHorizontal class="size-4" /> Filter
-						{#if !isDefault}<span class="size-1.5 rounded-full bg-accent" aria-label="(active)"
+						{#if !isDefault}<span class="size-1.5 rounded-full bg-signal" aria-label="(active)"
 							></span>{/if}
 					</Button>
 					<Select

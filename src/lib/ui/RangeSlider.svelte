@@ -43,7 +43,7 @@
 	<div class="relative h-6">
 		<div class="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-line"></div>
 		<div
-			class="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-accent"
+			class="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-signal"
 			style:left="{pct(lo)}%"
 			style:right="{100 - pct(hi)}%"
 		></div>
@@ -96,7 +96,7 @@
 		height: 1.125rem;
 		border-radius: 999px;
 		background: var(--bg);
-		border: 2px solid var(--accent);
+		border: 2px solid var(--signal-strong);
 		cursor: grab;
 	}
 	.thumb::-moz-range-thumb {
@@ -105,7 +105,7 @@
 		height: 0.875rem;
 		border-radius: 999px;
 		background: var(--bg);
-		border: 2px solid var(--accent);
+		border: 2px solid var(--signal-strong);
 		cursor: grab;
 	}
 	.thumb:focus-visible::-webkit-slider-thumb {

@@ -60,7 +60,7 @@
 			>
 				<input
 					type="checkbox"
-					class="size-4 shrink-0 accent-(--accent)"
+					class="size-4 shrink-0 accent-(--signal-strong)"
 					{checked}
 					onchange={(e) => toggle(option.value, e.currentTarget.checked)}
 				/>

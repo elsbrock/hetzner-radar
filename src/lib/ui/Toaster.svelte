@@ -8,7 +8,7 @@
 	const icons = { info: Info, success: CircleCheck, warn: CircleAlert, danger: CircleAlert };
 	const iconTone = {
 		info: 'text-ink-2',
-		success: 'text-accent',
+		success: 'text-good',
 		warn: 'text-warn',
 		danger: 'text-danger'
 	};

@@ -17,21 +17,32 @@
 :root {
 	color-scheme: light dark;
 
-	--bg: light-dark(#ffffff, #0c0f0e);
-	--surface: light-dark(#f4f6f5, #131816);
-	--surface-2: light-dark(#e9eeeb, #1b211f);
-	--line: light-dark(#e1e6e3, #242b28);
-	--line-strong: light-dark(#c3cbc7, #36403c);
+	/* Warm neutrals: paper and graphite, not blue-grey. */
+	--bg: light-dark(#fcfbf9, #0f0d0b);
+	--surface: light-dark(#f4f2ee, #1a1714);
+	--surface-2: light-dark(#ebe7e1, #24201c);
+	--line: light-dark(#e5e0d9, #2b2622);
+	--line-strong: light-dark(#bdb5ac, #433c36);
 
-	--ink: light-dark(#0e1311, #e7ecea);
-	--ink-2: light-dark(#4a5551, #a2ada8);
-	--ink-3: light-dark(#76817c, #707b77);
+	--ink: light-dark(#1c1917, #f5f2ee);
+	--ink-2: light-dark(#57534e, #c2bab1);
+	--ink-3: light-dark(#736c65, #958b81);
 
-	/* Signal green: actions, links, the leading chart series, good prices. */
-	--accent: light-dark(#087a52, #3fcf91);
-	--accent-strong: light-dark(#06603f, #6fe0ad);
-	--accent-ink: light-dark(#ffffff, #03130c);
-	--accent-soft: light-dark(#e2f3ea, #10291e);
+	/*
+	 * Signal orange, the brand. `--signal` fills (primary buttons, controls,
+	 * the logo, markers) and always carries dark `--signal-ink` text, which
+	 * keeps AA contrast where white would not. `--accent` is the same hue
+	 * deepened for text and lines (links, highlighted figures).
+	 */
+	--signal: #f97316;
+	--signal-strong: light-dark(#ea580c, #fb8f4a);
+	--signal-ink: #1a0b02;
+	--accent: light-dark(#c2410c, #fb8f4a);
+	--accent-soft: light-dark(#ffeedf, #2b1709);
+
+	/* Emerald: live, available, done. Never used for the brand. */
+	--good: light-dark(#047857, #34d399);
+	--good-soft: light-dark(#e3f5ec, #0f2a1f);
 
 	/* Amber: time-sensitive and stale. */
 	--warn: light-dark(#9a5800, #f0b458);
@@ -42,16 +53,22 @@
 
 	/*
 	 * Chart series, assigned to entities in this fixed order and never cycled.
-	 * Validated (dataviz validate_palette.js) against #ffffff and #0c0f0e:
-	 * adjacent CVD ΔE ≥ 21. Slot 3 is under 3:1 on white, so charts using it
-	 * keep a legend and a table view. Scatter-like charts use slots 1–2 only.
+	 * Validated (dataviz validate_palette.js) against #fcfbf9 and #0f0d0b: all
+	 * checks pass, worst adjacent CVD ΔE 17.9.
 	 */
-	--series-1: light-dark(#0a9b6a, #20ad77);
-	--series-2: light-dark(#257de0, #338ced);
-	--series-3: light-dark(#f47230, #e76624);
-	--series-4: light-dark(#6a4ce2, #9887ef);
+	--series-1: light-dark(#e8590c, #e66a1c);
+	--series-2: light-dark(#2b7bd6, #3d8fed);
+	--series-3: light-dark(#0f9a6c, #22b07a);
+	--series-4: light-dark(#7550e0, #9a86f0);
 
-	--focus: var(--accent);
+	/* The logo's scope disc, dark in both themes. */
+	--scope: light-dark(#1f1b18, #27221e);
+	--scope-line: light-dark(#4d4640, #4f4740);
+
+	/* The instrument grid behind headers and the hero. */
+	--grid-line: light-dark(rgb(87 83 78 / 0.07), rgb(194 186 177 / 0.05));
+
+	--focus: var(--signal-strong);
 	--shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.22);
 }
 
@@ -72,10 +89,13 @@
 	--color-ink: var(--ink);
 	--color-ink-2: var(--ink-2);
 	--color-ink-3: var(--ink-3);
+	--color-signal: var(--signal);
+	--color-signal-strong: var(--signal-strong);
+	--color-signal-ink: var(--signal-ink);
 	--color-accent: var(--accent);
-	--color-accent-strong: var(--accent-strong);
-	--color-accent-ink: var(--accent-ink);
 	--color-accent-soft: var(--accent-soft);
+	--color-good: var(--good);
+	--color-good-soft: var(--good-soft);
 	--color-warn: var(--warn);
 	--color-warn-soft: var(--warn-soft);
 	--color-danger: var(--danger);
@@ -93,10 +113,12 @@
 	/* Four type sizes for content, plus the 13px floor for labels. */
 	--text-display: 2.5rem;
 	--text-display--line-height: 1.05;
-	--text-display--letter-spacing: -0.02em;
+	--text-display--letter-spacing: -0.025em;
+	--text-display--font-weight: 600;
 	--text-title: 1.375rem;
 	--text-title--line-height: 1.2;
-	--text-title--letter-spacing: -0.01em;
+	--text-title--letter-spacing: -0.015em;
+	--text-title--font-weight: 600;
 	--text-label: 0.8125rem;
 	--text-label--line-height: 1.35;
 }
@@ -142,7 +164,7 @@
 	}
 
 	::selection {
-		background: var(--accent-soft);
+		background: color-mix(in oklab, var(--signal) 28%, transparent);
 		color: var(--ink);
 	}
 
@@ -237,8 +259,11 @@
 	}
 	.table-ui :where(th) {
 		text-align: left;
+		font-family: var(--font-mono);
 		font-weight: 500;
-		font-size: var(--text-label);
+		font-size: 0.6875rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 		color: var(--ink-3);
 		padding: 0.5rem 0.75rem;
 		border-bottom: 1px solid var(--line-strong);
@@ -251,6 +276,120 @@
 	}
 	.table-ui :where(tbody tr:hover) {
 		background: var(--surface);
+	}
+}
+
+@layer components {
+	/*
+	 * The monitoring language, carried over from the first site: an instrument
+	 * grid, a telemetry eyebrow, a live pulse and a signal edge.
+	 */
+
+	/* Faint square grid behind page headers and the hero. */
+	.radar-grid {
+		background-image:
+			linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+			linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+		background-size: 24px 24px;
+		background-position: -1px -1px;
+	}
+
+	/* The band behind page headers: grid fading out, with a signal glow. */
+	.page-band {
+		background-image:
+			radial-gradient(
+				ellipse 45% 110% at 8% 0%,
+				color-mix(in oklab, var(--signal) 10%, transparent),
+				transparent 70%
+			),
+			linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+			linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+		background-size:
+			auto,
+			24px 24px,
+			24px 24px;
+		background-position:
+			0 0,
+			-1px -1px,
+			-1px -1px;
+	}
+
+	/* Section label: a marker, then monospace caps. */
+	.eyebrow {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+	.eyebrow::before {
+		content: '';
+		width: 0.375rem;
+		height: 0.375rem;
+		border-radius: 9999px;
+		background: var(--signal);
+	}
+
+	/* "Live": an emerald dot with a slow ping. */
+	.signal-dot {
+		position: relative;
+		display: inline-block;
+		flex: none;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 9999px;
+		background: var(--good);
+	}
+	.signal-dot::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: 9999px;
+		background: var(--good);
+		animation: signal-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+	}
+	.signal-dot[data-state='stale'] {
+		background: var(--warn);
+	}
+	.signal-dot[data-state='stale']::after {
+		animation: none;
+	}
+
+	/* A top edge that lights up in signal orange on hover or focus. */
+	.signal-edge {
+		position: relative;
+	}
+	.signal-edge::before {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		top: -1px;
+		height: 2px;
+		border-radius: 9999px;
+		background: linear-gradient(to right, transparent, var(--signal), transparent);
+		opacity: 0;
+		transition: opacity 0.2s ease;
+		pointer-events: none;
+	}
+	.signal-edge:hover::before,
+	.signal-edge:focus-within::before {
+		opacity: 1;
+	}
+}
+
+@keyframes signal-ping {
+	0% {
+		transform: scale(1);
+		opacity: 0.6;
+	}
+	75%,
+	100% {
+		transform: scale(2.6);
+		opacity: 0;
 	}
 }
 

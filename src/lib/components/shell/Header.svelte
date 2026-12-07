@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import Menu from '@lucide/svelte/icons/menu';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -30,7 +30,10 @@
 
 <header class="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
 	<div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
-		<a href="/" class="mr-4 flex shrink-0 items-center gap-2 font-semibold tracking-tight">
+		<a
+			href="/"
+			class="brand mr-4 flex shrink-0 items-center gap-2.5 rounded-md text-[1.0625rem] font-semibold tracking-tight"
+		>
 			<Logo />
 			<span>Server Radar</span>
 		</a>
@@ -40,7 +43,7 @@
 				<a
 					href={item.href}
 					aria-current={active(item.href) ? 'page' : undefined}
-					class="rounded-md px-2.5 py-1.5 text-sm text-ink-2 transition-colors hover:bg-surface hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-ink"
+					class="relative rounded-md px-2.5 py-1.5 text-sm text-ink-2 transition-colors after:absolute after:inset-x-2.5 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-signal after:opacity-0 after:transition-opacity hover:bg-surface hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:after:opacity-100"
 				>
 					{item.label}
 				</a>
@@ -71,6 +74,10 @@
 			</IconButton>
 		</div>
 	</div>
+	{#if navigating.to}
+		<!-- The scan line: shown while a page loads. -->
+		<div class="scan absolute inset-x-0 -bottom-px h-0.5 overflow-hidden" aria-hidden="true"></div>
+	{/if}
 </header>
 
 <Dialog bind:open={menuOpen} variant="sheet" title="Server Radar">
@@ -79,7 +86,7 @@
 			<a
 				href={item.href}
 				aria-current={active(item.href) ? 'page' : undefined}
-				class="rounded-md px-2 py-2.5 text-ink hover:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-accent"
+				class="rounded-md px-2 py-2.5 text-ink hover:bg-surface aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent"
 			>
 				{item.label}
 			</a>
@@ -104,3 +111,22 @@
 </Dialog>
 
 <PriceSettings bind:open={pricesOpen} />
+
+<style>
+	.scan::after {
+		content: '';
+		position: absolute;
+		inset-block: 0;
+		width: 40%;
+		background: linear-gradient(to right, transparent, var(--signal), transparent);
+		animation: scan 1.1s ease-in-out infinite;
+	}
+	@keyframes scan {
+		from {
+			transform: translateX(-100%);
+		}
+		to {
+			transform: translateX(250%);
+		}
+	}
+</style>
