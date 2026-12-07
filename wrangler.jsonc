@@ -58,7 +58,7 @@
   // /mcp reads it so MCP traffic never hits D1.
   "kv_namespaces": [
     {
-      "binding": "SNAPSHOT",
+      "binding": "DATA",
       "id": "aa8acd635f004b6fa19b2037bf6fc4f1",
     },
   ],
@@ -105,7 +105,7 @@
       // Environments do not inherit top-level bindings, so this is repeated.
       "kv_namespaces": [
         {
-          "binding": "SNAPSHOT",
+          "binding": "DATA",
           "id": "aa8acd635f004b6fa19b2037bf6fc4f1",
         },
       ],
@@ -128,7 +128,7 @@
       ],
       "kv_namespaces": [
         {
-          "binding": "SNAPSHOT",
+          "binding": "DATA",
           "id": "aa8acd635f004b6fa19b2037bf6fc4f1",
         },
       ],

@@ -1,0 +1,98 @@
+import type { Listing } from '@server-radar/core';
+
+export type Currency = 'EUR' | 'USD';
+
+/**
+ * Hetzner bills USD customers from its own USD price list, which sits at a
+ * fixed 1.10 to the euro prices; listings are published in euro.
+ */
+export const USD_PER_EUR = 1.1;
+
+const formatters = new Map<string, Intl.NumberFormat>();
+function formatter(currency: Currency, whole: boolean): Intl.NumberFormat {
+	const key = `${currency}${whole}`;
+	let f = formatters.get(key);
+	if (!f) {
+		f = new Intl.NumberFormat(currency === 'EUR' ? 'en-IE' : 'en-US', {
+			style: 'currency',
+			currency,
+			minimumFractionDigits: whole ? 0 : 2,
+			maximumFractionDigits: whole ? 0 : 2
+		});
+		formatters.set(key, f);
+	}
+	return f;
+}
+
+/** A euro amount in the chosen currency: "€38.40", "$42.24"; `whole` drops the cents. */
+export function formatPrice(eur: number, currency: Currency = 'EUR', whole = false): string {
+	return formatter(currency, whole).format(currency === 'USD' ? eur * USD_PER_EUR : eur);
+}
+
+/** Hetzner sizes are decimal: 3840 GB is "3.84 TB". */
+export function formatSize(gb: number): string {
+	if (gb >= 1000) {
+		const tb = gb / 1000;
+		return `${Number.isInteger(tb) ? tb : Number(tb.toFixed(2))} TB`;
+	}
+	return `${gb} GB`;
+}
+
+export function formatRam(gb: number): string {
+	return `${gb} GB`;
+}
+
+/** "2 × 3.84 TB" for equal drives, "512 GB + 1 TB" otherwise. */
+export function formatDrives(sizes: number[]): string {
+	if (sizes.length === 0) return '';
+	if (sizes.every((s) => s === sizes[0])) {
+		return sizes.length === 1 ? formatSize(sizes[0]) : `${sizes.length} × ${formatSize(sizes[0])}`;
+	}
+	return sizes.map(formatSize).join(' + ');
+}
+
+/** One line per drive type, e.g. ["2 × 3.84 TB NVMe", "2 × 16 TB HDD"]. */
+export function storageLines(listing: Listing): string[] {
+	const lines: string[] = [];
+	if (listing.nvme_drives.length) lines.push(`${formatDrives(listing.nvme_drives)} NVMe`);
+	if (listing.sata_drives.length) lines.push(`${formatDrives(listing.sata_drives)} SATA`);
+	if (listing.hdd_drives.length) lines.push(`${formatDrives(listing.hdd_drives)} HDD`);
+	return lines;
+}
+
+const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+
+/** "3 minutes ago", "in 2 hours", "yesterday". */
+export function relativeTime(at: string | number | Date, now: number = Date.now()): string {
+	const seconds = Math.round((new Date(at).getTime() - now) / 1000);
+	const abs = Math.abs(seconds);
+	if (abs < 60) return rtf.format(seconds, 'second');
+	if (abs < 3600) return rtf.format(Math.round(seconds / 60), 'minute');
+	if (abs < 86_400) return rtf.format(Math.round(seconds / 3600), 'hour');
+	return rtf.format(Math.round(seconds / 86_400), 'day');
+}
+
+/** "7 Dec" or "7 Dec 2025" when not this year. */
+export function formatDay(day: string | number | Date): string {
+	const date = new Date(day);
+	const sameYear = date.getUTCFullYear() === new Date().getUTCFullYear();
+	return date.toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'short',
+		year: sameYear ? undefined : 'numeric',
+		timeZone: 'UTC'
+	});
+}
+
+export const LOCATION_NAMES: Record<string, string> = {
+	FSN: 'Falkenstein',
+	NBG: 'Nuremberg',
+	HEL: 'Helsinki'
+};
+
+/** "FSN1-DC14" → "Falkenstein · DC14". */
+export function datacenterName(datacenter: string): string {
+	const city = LOCATION_NAMES[datacenter.slice(0, 3).toUpperCase()];
+	const dc = datacenter.split('-')[1];
+	return city ? (dc ? `${city} · ${dc}` : city) : datacenter;
+}

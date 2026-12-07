@@ -1,122 +1,35 @@
 <script lang="ts">
-	import Footer from '$lib/components/Footer.svelte';
-	import Nav from '$lib/components/Nav.svelte';
-	import Toast from '$lib/components/Toast.svelte';
 	import '../app.css';
-	import FloatingActionButton from '$lib/components/FloatingActionButton.svelte';
-	import SqlConsoleLauncher from '$lib/components/console/SqlConsoleLauncher.svelte';
-	import { faArrowUp } from '@fortawesome/free-solid-svg-icons';
-	import { browser } from '$app/environment';
-	import { resolve } from '$app/paths';
+	import Header from '$lib/components/shell/Header.svelte';
+	import Footer from '$lib/components/shell/Footer.svelte';
+	import DataStatus from '$lib/components/shell/DataStatus.svelte';
+	import Toaster from '$lib/ui/Toaster.svelte';
 
-	import Banner from '$lib/components/Banner.svelte';
-	import { session } from '$lib/stores/session';
-	import { onDestroy } from 'svelte';
-	import { tearDownDB } from '../stores/db';
-	import AnimatedBackground from '$lib/components/AnimatedBackground.svelte';
+	let { data, children } = $props();
 
-	// FontAwesome injects its CSS at runtime by default, which leaves SSR'd icons
-	// unsized until hydration (visible nav reflow). Ship the CSS statically instead.
-	import { config as faConfig } from '@fortawesome/fontawesome-svg-core';
-	import '@fortawesome/fontawesome-svg-core/styles.css';
-	faConfig.autoAddCss = false;
-
-	let { data, children } = $props<
-		import('./$types').LayoutData & { children: import('svelte').Snippet }
-	>();
-
-	// Reactively update session when data changes
-	$effect(() => {
-		if (data.session) {
-			session.set(data.session);
-		}
-	});
-
-	let showScrollToTop = $state(false);
-
-	// DuckDB is initialized lazily by the pages/components that query it
-	// (analyze, configurations, statistics, server drawer, SQL console).
-	onDestroy(async () => {
-		await tearDownDB();
-	});
-
-	// Effect for scroll-to-top FAB visibility
-	$effect(() => {
-		if (!browser) return;
-
-		const scrollThreshold = window.innerHeight / 2;
-		const handleScroll = () => {
-			showScrollToTop = window.scrollY > scrollThreshold;
-		};
-		window.addEventListener('scroll', handleScroll, { passive: true });
-		handleScroll(); // Initial check
-
-		// Cleanup function
-		return () => {
-			window.removeEventListener('scroll', handleScroll);
-		};
-	});
+	const websiteJsonLd = {
+		'@context': 'https://schema.org',
+		'@type': 'WebSite',
+		name: 'Server Radar',
+		url: 'https://radar.iodev.org/',
+		publisher: { '@type': 'Person', name: 'Simon Elsbrock' }
+	};
 </script>
 
 <svelte:head>
-	<!-- Global tags only — title, description, canonical, OG and robots are owned by each page
-	     (SvelteKit does not deduplicate meta tags between layout and page heads). -->
 	<meta name="author" content="Simon Elsbrock" />
-
-	<!-- Viewport -->
-	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-	<!-- Favicon -->
-	<link rel="icon" href="/favicon.ico" type="image/x-icon" />
-
-	<!-- Structured Data (JSON-LD) -->
-	<script type="application/ld+json">
-		{
-			"@context": "https://schema.org",
-			"@type": "WebSite",
-			"name": "Server Radar",
-			"url": "https://radar.iodev.org/",
-			"description": "Server Radar helps you find the best deals on Hetzner dedicated servers. Track prices, set up email alerts, and make informed purchasing decisions effortlessly.",
-			"publisher": {
-				"@type": "Person",
-				"name": "Simon Elsbrock",
-				"url": "https://radar.iodev.org/",
-				"sameAs": ["https://github.com/elsbrock"]
-			}
-		}
-	</script>
-
-	<!-- Additional Meta Tags -->
-	<meta name="theme-color" content="#FF7F50" />
+	{@html `<script type="application/ld+json">${JSON.stringify(websiteJsonLd)}</` + `script>`}
 </svelte:head>
 
-<AnimatedBackground />
-
-<div
-	class="flex min-h-screen flex-col"
+<a
+	href="#main"
+	class="sr-only z-50 rounded-md bg-bg px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+	>Skip to content</a
 >
-	<div class="grow">
-		<Banner version={7} id="standard-servers">
-			<strong>New:</strong> <a href={resolve('/settings')}>Webhook notifications</a> — get alerts
-			delivered straight to your own endpoint, ntfy, or home automation 🔔
-		</Banner>
-		<Nav />
-
-		{@render children()}
-	</div>
-
-	<Footer />
-</div>
-
-<Toast duration={2000} />
-
-<!-- Global Scroll-to-Top FAB -->
-<FloatingActionButton
-	icon={faArrowUp}
-	visible={showScrollToTop}
-	priority={100}
-	ariaLabel="Scroll to top"
-/>
-
-<!-- Global SQL Console launcher (persistent FAB + slide-out) -->
-<SqlConsoleLauncher />
+<Header signedIn={Boolean(data.session)} />
+<DataStatus state={data.data.state} generatedAt={data.data.generatedAt} />
+<main id="main">
+	{@render children()}
+</main>
+<Footer />
+<Toaster />

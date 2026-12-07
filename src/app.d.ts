@@ -70,18 +70,12 @@ declare global {
     ): Promise<Array<QueryResult<unknown>>>;
   }
 
-  interface SnapshotNamespace {
-    get(key: string, type: "json"): Promise<unknown | null>;
-    get(key: string): Promise<string | null>;
-    put(key: string, value: string): Promise<void>;
-  }
-
   interface PlatformEnv {
     DB: DB;
     RATE_LIMIT: RateLimitNamespace;
     RADAR_WORKER?: RadarWorkerService;
-    /** Auction snapshot published by the worker; read by /mcp. */
-    SNAPSHOT?: SnapshotNamespace;
+    /** Snapshot and history published by the engine (KV). */
+    DATA?: import("$lib/server/data").DataNamespace;
     /** Cloudflare Email Sending (`send_email` binding). */
     EMAIL?: import("$lib/mail").EmailBinding;
     BETTER_AUTH_SECRET?: string;

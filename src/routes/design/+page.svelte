@@ -26,7 +26,6 @@
 	import Stat from '$lib/ui/Stat.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
 	import Tabs from '$lib/ui/Tabs.svelte';
-	import Toaster from '$lib/ui/Toaster.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import BarList from '$lib/charts/BarList.svelte';
 	import ColumnChart from '$lib/charts/ColumnChart.svelte';
@@ -425,5 +424,3 @@
 		A sheet holds listing details on wide screens and slides up on phones.
 	</p>
 </Dialog>
-
-<Toaster />
