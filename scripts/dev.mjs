@@ -115,7 +115,7 @@ if (!current.snapshot) {
 	say('first run: importing the fixture feeds');
 	await fetch(`${engineUrl}/dev/import`, { method: 'POST' });
 }
-if (!current.history || current.history.days?.length < 30) {
+if (!current.allHistory || current.allHistory.days < 365) {
 	say('first run: seeding 400 days of history (takes a few seconds)');
 	await fetch(`${engineUrl}/dev/seed?days=400`, { method: 'POST' });
 }

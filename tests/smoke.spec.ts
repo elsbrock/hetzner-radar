@@ -99,3 +99,22 @@ test('the dataset is public and cacheable', async ({ request }) => {
 	expect(data.listings.length).toBeGreaterThan(0);
 	expect(data.days.length).toBeGreaterThanOrEqual(30);
 });
+
+test('the price history and statistics show longer ranges', async ({ page }) => {
+	// npm run dev seeds 400 days, so the history offers 1 year and All.
+	const errors = collectErrors(page);
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const ranges = page.getByRole('radiogroup', { name: 'Price history range' });
+	await expect(ranges).toBeVisible();
+	const all = page.waitForResponse(
+		(r) => r.url().includes('/api/history') && r.url().includes('range=all')
+	);
+	await ranges.getByText('All', { exact: true }).click();
+	expect((await all).status()).toBe(200);
+
+	await page.goto('/statistics?range=1y', { waitUntil: 'networkidle' });
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+		'The auction over the last year'
+	);
+	expect(errors).toEqual([]);
+});

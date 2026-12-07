@@ -31,7 +31,7 @@ export default defineConfig({
 		command: 'node scripts/dev.mjs',
 		env: { PORT: String(port) },
 		url: `http://localhost:${port}`,
-		// First run: migrations, the engine, an import and 90 seeded days.
+		// First run: migrations, the engine, an import and 400 seeded days.
 		timeout: 180_000,
 		reuseExistingServer: !process.env.CI
 	}
