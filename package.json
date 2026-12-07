@@ -11,6 +11,7 @@
 		"dev:app": "vite dev",
 		"db:migrate": "wrangler d1 migrations apply DB --local --persist-to .wrangler/state",
 		"db:query": "wrangler d1 execute DB --local --persist-to .wrangler/state --command",
+		"backfill": "esbuild scripts/backfill-history.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.wrangler/tmp/backfill-history.mjs && node .wrangler/tmp/backfill-history.mjs",
 		"build": "vite build",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
