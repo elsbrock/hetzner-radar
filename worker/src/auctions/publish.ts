@@ -1,6 +1,6 @@
 /**
  * Writes an import's results: the snapshot to KV, today's day file to R2, and
- * the 90-day history back to KV.
+ * the 90-day and all-time histories back to KV.
  */
 
 import {
@@ -8,9 +8,15 @@ import {
 	dayFileKey,
 	daysBefore,
 	encodeHistory,
+	extendHistory,
 	foldIntoDay,
+	HISTORY_ALL_KEY,
+	HISTORY_ALL_META_KEY,
+	HISTORY_EXTEND_MAX_DAYS,
 	HISTORY_KEY,
 	HISTORY_WINDOW_DAYS,
+	historyMeta,
+	decodeHistory,
 	parseDayFile,
 	parseSnapshot,
 	SNAPSHOT_KEY,
@@ -57,4 +63,44 @@ export async function rebuildHistory(data: KVNamespace, archive: R2Bucket, now: 
 	const files = loaded.filter((file): file is DayFile => file !== null);
 	const history = buildHistory(files, now.toISOString());
 	await data.put(HISTORY_KEY, JSON.stringify(encodeHistory(history)));
+}
+
+const DAY_FILE_PREFIX = 'history/days/';
+
+/** The earliest day in the archive, or null when it is empty. Keys sort by date. */
+async function firstArchivedDay(archive: R2Bucket): Promise<string | null> {
+	const { objects } = await archive.list({ prefix: DAY_FILE_PREFIX, limit: 1 });
+	const key = objects[0]?.key;
+	return key ? key.slice(DAY_FILE_PREFIX.length, DAY_FILE_PREFIX.length + 10) : null;
+}
+
+/**
+ * Folds the next day files into the all-time history and publishes it with
+ * its meta: from the last day it folded (which may have grown since) onwards,
+ * at most `HISTORY_EXTEND_MAX_DAYS` per call. Starts over from the earliest
+ * day file when there is no history yet, or when an older day file has
+ * appeared since (a backfill). Returns the last day folded.
+ */
+export async function extendAllHistory(data: KVNamespace, archive: R2Bucket, now: Date): Promise<string | null> {
+	const today = utcDay(now);
+	const first = await firstArchivedDay(archive);
+	if (!first) return null;
+
+	let previous = decodeHistory(await data.get(HISTORY_ALL_KEY, 'json'));
+	if (previous && (!previous.through || (previous.days[0] !== undefined && first < previous.days[0]))) {
+		previous = null;
+	}
+
+	const days: string[] = [];
+	for (let day = previous?.through ?? first; day <= today && days.length < HISTORY_EXTEND_MAX_DAYS; day = daysBefore(day, -1)) {
+		days.push(day);
+	}
+	const loaded = await Promise.all(days.map((day) => readDayFile(archive, day)));
+	const files = loaded.filter((file): file is DayFile => file !== null);
+	const through = days.at(-1) ?? today;
+
+	const history = extendHistory(previous, files, through, now.toISOString());
+	await data.put(HISTORY_ALL_KEY, JSON.stringify(encodeHistory(history)));
+	await data.put(HISTORY_ALL_META_KEY, JSON.stringify(historyMeta(history)));
+	return through;
 }

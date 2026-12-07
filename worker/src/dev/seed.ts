@@ -3,13 +3,16 @@
  * Deterministic: the same arguments always write the same files.
  */
 
-import { DAY_FILE_VERSION, daysBefore, dayFileKey, type DayFile, type Listing } from '@server-radar/core';
+import { DAY_FILE_VERSION, daysBefore, dayFileKey, HISTORY_EXTEND_MAX_DAYS, utcDay, type DayFile, type Listing } from '@server-radar/core';
 import type { Env } from '../env';
 import { normalizeAuction, normalizeStandard } from '../auctions/normalize';
-import { rebuildHistory } from '../auctions/publish';
+import { extendAllHistory, rebuildHistory } from '../auctions/publish';
 import { AUCTION_FIXTURES, AUCTION_TICK_MS, driftedPrice, hash, STANDARD_FIXTURES, withPrice } from './fixtures';
 
 const DAY_MS = 86_400_000;
+
+/** Enough for every history range to show locally. */
+export const MAX_SEED_DAYS = 730;
 
 /**
  * The day files for the `days` days before `today`, oldest first. Each day
@@ -38,7 +41,7 @@ export function buildSeedDays(days: number, today: string): DayFile[] {
 	return files;
 }
 
-/** Writes the seeded day files to R2 and rebuilds the history from them. Overwrites. */
+/** Writes the seeded day files to R2 and rebuilds both histories from them. Overwrites. */
 export async function seedHistory(env: Pick<Env, 'DATA' | 'ARCHIVE'>, days: number, now: Date): Promise<{ days: number }> {
 	const files = buildSeedDays(days, new Date(now.getTime()).toISOString().slice(0, 10));
 	for (const file of files) {
@@ -47,5 +50,9 @@ export async function seedHistory(env: Pick<Env, 'DATA' | 'ARCHIVE'>, days: numb
 		});
 	}
 	await rebuildHistory(env.DATA, env.ARCHIVE, now);
+	// Starts over from the earliest seeded day, then catches up in steps.
+	for (let i = 0; i < Math.ceil(days / HISTORY_EXTEND_MAX_DAYS) + 1; i++) {
+		if ((await extendAllHistory(env.DATA, env.ARCHIVE, now)) === utcDay(now)) break;
+	}
 	return { days: files.length };
 }

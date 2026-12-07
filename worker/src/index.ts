@@ -4,10 +4,18 @@
  */
 
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { decodeHistory, HISTORY_KEY, HISTORY_WINDOW_DAYS, type EngineRpc, type Snapshot, type TestChannel } from '@server-radar/core';
+import {
+	decodeHistory,
+	HISTORY_ALL_META_KEY,
+	HISTORY_KEY,
+	parseHistoryMeta,
+	type EngineRpc,
+	type Snapshot,
+	type TestChannel,
+} from '@server-radar/core';
 import type { HistoryQuery } from './cloud/history';
 import { readSnapshot } from './auctions/publish';
-import { seedHistory } from './dev/seed';
+import { MAX_SEED_DAYS, seedHistory } from './dev/seed';
 import { isDevelopment, type Env } from './env';
 import { sendTest } from './notify/test';
 
@@ -77,8 +85,8 @@ export default class Engine extends WorkerEntrypoint<Env> implements EngineRpc {
 
 		if (method === 'POST' && url.pathname === '/dev/seed') {
 			const days = Number(url.searchParams.get('days') ?? '30');
-			if (!Number.isInteger(days) || days < 1 || days > HISTORY_WINDOW_DAYS) {
-				return json({ error: `days must be an integer from 1 to ${HISTORY_WINDOW_DAYS}` }, 400);
+			if (!Number.isInteger(days) || days < 1 || days > MAX_SEED_DAYS) {
+				return json({ error: `days must be an integer from 1 to ${MAX_SEED_DAYS}` }, 400);
 			}
 			return json(await seedHistory(this.env, days, new Date()));
 		}
@@ -97,13 +105,16 @@ export default class Engine extends WorkerEntrypoint<Env> implements EngineRpc {
 	private async devState() {
 		const snapshot: Snapshot | null = await readSnapshot(this.env.DATA);
 		const history = decodeHistory(await this.env.DATA.get(HISTORY_KEY, 'json'));
+		const allHistory = parseHistoryMeta(await this.env.DATA.get(HISTORY_ALL_META_KEY, 'json'));
 		const importStatus = await this.auction().status();
 		return {
 			snapshot: snapshot ? { generated_at: snapshot.generated_at, listings: snapshot.listings.length } : null,
 			history: history ? { days: history.days.length, listings: history.listings.length, generated_at: history.generated_at } : null,
+			allHistory,
 			import: {
 				failures: importStatus.failures,
 				historyBuiltAt: importStatus.historyBuiltAt,
+				allHistoryThrough: importStatus.allHistoryThrough,
 				lastImport: importStatus.lastImport,
 				alarm: importStatus.alarm ? new Date(importStatus.alarm).toISOString() : null,
 			},

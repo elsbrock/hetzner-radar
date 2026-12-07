@@ -5,7 +5,7 @@
  *  1. Applies the D1 migrations to the local database.
  *  2. Starts the engine (worker/) in development mode. It never calls Hetzner
  *     there: the feeds come from fixtures, and cloud availability is simulated.
- *  3. On first run, imports once and seeds 90 days of history.
+ *  3. On first run, imports once and seeds 400 days of history.
  *  4. Starts the app. Sign-in codes are printed to this terminal.
  *
  * App and engine share one state directory (.wrangler/state), so they see the
@@ -116,8 +116,8 @@ if (!current.snapshot) {
 	await fetch(`${engineUrl}/dev/import`, { method: 'POST' });
 }
 if (!current.history || current.history.days?.length < 30) {
-	say('first run: seeding 90 days of history (takes a few seconds)');
-	await fetch(`${engineUrl}/dev/seed?days=90`, { method: 'POST' });
+	say('first run: seeding 400 days of history (takes a few seconds)');
+	await fetch(`${engineUrl}/dev/seed?days=400`, { method: 'POST' });
 }
 
 say(`starting the app on http://localhost:${appPort}`);

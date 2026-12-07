@@ -36,12 +36,14 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 
 ## Data
 
-- **KV `DATA`**: `snapshot:v2` (every listing now offered) and `history:90d` (derived, rebuildable).
+- **KV `DATA`**: `snapshot:v2` (every listing now offered), `history:90d`, and `history:all` with
+  its small `history:all:meta` (all derived from the day files, rebuildable).
 - **R2 `ARCHIVE`** (bucket `server-radar`): `history/days/YYYY-MM-DD.json`, one per UTC day,
   lowest price per listing. The archive; never deleted by the engine.
 - **D1 `DB`**: user data only (users, alerts, alert history, cloud alerts). No listings.
 - **Analytics Engine** `cloud_availability_v2`: availability state changes.
-- **Durable Object storage**: failure streak, last import, history build time, cloud matrices.
+- **Durable Object storage**: failure streak, last import, history build time, how far the all-time
+  history reaches, cloud matrices.
 
 ## Import (every `AUCTION_IMPORT_INTERVAL_MS`, default 1 min)
 
@@ -49,7 +51,10 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
    (optional; on failure the previous snapshot's standard listings are kept for the tick).
 2. Normalise, publish the snapshot, fold today's day file.
 3. Rebuild the history from the last 90 day files at most hourly, and on the first import of
-   each UTC day. A rebuild failure is logged and does not fail the import.
+   each UTC day. With each rebuild, and on every import while it is behind, extend the all-time
+   history by up to 30 day files from where it left off (`extendAllHistory`). A day file older
+   than its first day (a backfill) makes it start over. Failures are logged and do not fail the
+   import.
 4. Match price alerts with `packages/core` (`matchesFilter`, `meetsTarget`). Each alert is
    notified, then recorded and deleted in one D1 batch. `ALERTS_MODE=dry-run` only logs.
 
@@ -108,7 +113,7 @@ migrations, starts this worker, imports and seeds on first run, then starts the 
 - Email without an `EMAIL` binding is printed to the console. This is also where login codes show up.
 - `/dev/*` routes are the only HTTP surface. Every other request, and every request in production, is a 404:
   - `POST /dev/import` runs one import now.
-  - `POST /dev/seed?days=N` writes N day files ending yesterday and rebuilds the history (N up to 90).
+  - `POST /dev/seed?days=N` writes N day files ending yesterday and rebuilds both histories (N up to 730).
   - `POST /dev/cloud/tick` runs one cloud poll now.
   - `GET /dev/state` returns the snapshot, history, and import status.
 

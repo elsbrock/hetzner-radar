@@ -46,9 +46,11 @@ export class AuctionImportDO extends DurableObject<Env> {
 		const storage = this.ctx.storage;
 		try {
 			const lastBuild = (await storage.get<string>('historyBuiltAt')) ?? null;
-			const { summary, historyBuiltAt } = await runImport(this.env, now, lastBuild);
+			const lastThrough = (await storage.get<string>('allHistoryThrough')) ?? null;
+			const { summary, historyBuiltAt, allHistoryThrough } = await runImport(this.env, now, lastBuild, lastThrough);
 			await storage.put({ failures: 0, lastImport: { at: now.toISOString(), ok: true, summary } });
 			if (historyBuiltAt) await storage.put('historyBuiltAt', historyBuiltAt);
+			if (allHistoryThrough) await storage.put('allHistoryThrough', allHistoryThrough);
 			console.log(`[AuctionImportDO] import ok: ${JSON.stringify(summary)}`);
 			return { ok: true, at: now.toISOString(), summary };
 		} catch (error) {
@@ -69,6 +71,7 @@ export class AuctionImportDO extends DurableObject<Env> {
 			alarm: await storage.getAlarm(),
 			failures: (await storage.get<number>('failures')) ?? 0,
 			historyBuiltAt: (await storage.get<string>('historyBuiltAt')) ?? null,
+			allHistoryThrough: (await storage.get<string>('allHistoryThrough')) ?? null,
 			lastImport: (await storage.get<ImportResult>('lastImport')) ?? null,
 		};
 	}

@@ -43,7 +43,7 @@ Open http://localhost:5173. `npm run dev` runs the whole stack:
 2. It starts the engine (`worker/`) in development mode. The engine never calls Hetzner there; it
    reads recorded feeds from `worker/fixtures/` that drift a little over time, and it simulates
    cloud availability.
-3. On the first run, it imports the auction once and creates ninety days of history.
+3. On the first run, it imports the auction once and creates 400 days of history.
 4. It starts the app.
 
 To sign in, use any made-up address, such as `you@example.test`. No mail is sent in development:

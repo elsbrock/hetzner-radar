@@ -12,7 +12,7 @@ import { AUCTION_TICK_MS, auctionFeedAt, STANDARD_FIXTURES } from '../dev/fixtur
 import { processAlerts, type AlertSummary } from './alerts';
 import { fetchFeed, type HetznerAuctionFeedServer, type HetznerCatalogueProduct } from './feed';
 import { normalizeAuction, normalizeStandard } from './normalize';
-import { foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from './publish';
+import { extendAllHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from './publish';
 
 export const HISTORY_REBUILD_MS = 60 * 60_000;
 
@@ -36,6 +36,13 @@ export interface ImportOutcome {
 	summary: ImportSummary;
 	/** The history build time after this import; unchanged when no rebuild ran. */
 	historyBuiltAt: string | null;
+	/** The last day in the all-time history after this import; unchanged when it did not run. */
+	allHistoryThrough: string | null;
+}
+
+/** The all-time history grows with each rebuild, and on every import until it has caught up. */
+export function allHistoryDue(rebuildDue: boolean, through: string | null, now: Date): boolean {
+	return rebuildDue || through === null || through < utcDay(now);
 }
 
 async function auctionListings(env: Env, now: Date): Promise<Listing[]> {
@@ -70,6 +77,7 @@ export async function runImport(
 	env: Env,
 	now: Date,
 	lastHistoryBuild: string | null,
+	lastAllHistoryThrough: string | null = null,
 	deliverers: Deliverers = deliverersFor(env),
 ): Promise<ImportOutcome> {
 	const auctions = await auctionListings(env, now);
@@ -81,13 +89,23 @@ export async function runImport(
 
 	let historyBuiltAt = lastHistoryBuild;
 	let historyRebuilt = false;
-	if (historyRebuildDue(lastHistoryBuild, now)) {
+	const rebuildDue = historyRebuildDue(lastHistoryBuild, now);
+	if (rebuildDue) {
 		try {
 			await rebuildHistory(env.DATA, env.ARCHIVE, now);
 			historyBuiltAt = now.toISOString();
 			historyRebuilt = true;
 		} catch (error) {
 			console.error('[import] history rebuild failed; will retry on the next import', error);
+		}
+	}
+
+	let allHistoryThrough = lastAllHistoryThrough;
+	if (allHistoryDue(rebuildDue, lastAllHistoryThrough, now)) {
+		try {
+			allHistoryThrough = await extendAllHistory(env.DATA, env.ARCHIVE, now);
+		} catch (error) {
+			console.error('[import] all-time history failed; will retry on the next import', error);
 		}
 	}
 
@@ -101,5 +119,6 @@ export async function runImport(
 			alerts,
 		},
 		historyBuiltAt,
+		allHistoryThrough,
 	};
 }
