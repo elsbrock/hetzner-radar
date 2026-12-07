@@ -138,6 +138,7 @@
 	<PageHeader
 		title="Your alerts"
 		lede="Price alerts fire once, when a matching server reaches your price. Cloud alerts tell you when Hetzner Cloud capacity changes, and can be re-armed."
+		rule={false}
 	/>
 
 	<Tabs
@@ -172,10 +173,10 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<ul class="grid gap-3">
+				<ul class="border-t border-line-strong">
 					{#each data.alerts.active as alert (alert.id)}
 						{@const filter = parseFilter(alert.filter)}
-						<li class="signal-edge rounded-lg border border-line bg-bg p-4">
+						<li class="border-b border-line py-4">
 							<div class="flex flex-wrap items-start gap-x-6 gap-y-3">
 								<div class="min-w-0 flex-1 basis-64">
 									<h3 class="font-semibold text-ink">{alert.name}</h3>
@@ -305,9 +306,9 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<ul class="grid gap-3">
+				<ul class="border-t border-line-strong">
 					{#each data.cloudAlerts.active as alert (alert.id)}
-						<li class="signal-edge rounded-lg border border-line bg-bg p-4">
+						<li class="border-b border-line py-4">
 							<div class="flex flex-wrap items-start gap-x-6 gap-y-3">
 								<div class="min-w-0 flex-1 basis-64">
 									<h3 class="flex flex-wrap items-center gap-2 font-semibold text-ink">

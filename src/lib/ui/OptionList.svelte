@@ -57,9 +57,7 @@
 		{#each visible as option, i (option.value)}
 			{@const checked = selected.includes(option.value)}
 			{#if option.group && option.group !== visible[i - 1]?.group}
-				<p
-					class="px-1 pt-2 pb-1 font-mono text-[0.6875rem] tracking-[0.12em] text-ink-3 uppercase first:pt-0"
-				>
+				<p class="eyebrow px-1 pt-2 pb-1 first:pt-0">
 					{option.group}
 				</p>
 			{/if}

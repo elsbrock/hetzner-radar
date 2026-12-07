@@ -6,10 +6,26 @@
 	import { GITHUB_URL, DISCORD_URL } from '$lib/components/shell/nav';
 	import GitHubMark from '$lib/components/icons/GitHubMark.svelte';
 
-	const cardClass =
-		'signal-edge flex flex-col rounded-lg border border-line bg-bg p-4 transition-colors hover:bg-surface';
-	const indexClass =
-		'mb-3 flex items-center justify-between font-mono text-[0.6875rem] tracking-[0.12em] text-ink-3';
+	const channels = [
+		{
+			href: `${GITHUB_URL}/issues`,
+			icon: GitHubMark,
+			name: 'GitHub issues',
+			use: 'Bug reports and feature requests, in the open.'
+		},
+		{
+			href: 'mailto:mail@radar.iodev.org',
+			icon: Mail,
+			name: 'Email',
+			use: 'Questions and feedback: mail@radar.iodev.org'
+		},
+		{
+			href: DISCORD_URL,
+			icon: MessageCircle,
+			name: 'Discord',
+			use: 'Questions and community discussion; usually the fastest answer.'
+		}
+	];
 </script>
 
 <Seo
@@ -22,31 +38,27 @@
 	<PageHeader
 		title="Get in touch"
 		lede="For bug reports and feature requests, please use GitHub Issues. For general questions or feedback, you can reach me via email or Discord."
+		rule={false}
 	/>
 
 	<div class="max-w-3xl pt-8">
-		<section class="grid gap-4 md:grid-cols-3">
-			<a href="{GITHUB_URL}/issues" class={cardClass}>
-				<span class={indexClass}>01 <GitHubMark class="size-4" /></span>
-				<h2 class="font-medium text-ink">GitHub issues</h2>
-				<p class="text-sm text-ink-2">Bug reports and feature requests</p>
-			</a>
+		<ul class="border-t border-line-strong">
+			{#each channels as c (c.name)}
+				<li
+					class="relative grid grid-cols-[1.25rem_minmax(0,1fr)] items-baseline gap-x-3 border-b border-line py-4 transition-colors hover:bg-surface sm:grid-cols-[1.25rem_9rem_minmax(0,1fr)]"
+				>
+					<span class="self-center text-ink-3" aria-hidden="true"><c.icon class="size-4" /></span>
+					<a
+						href={c.href}
+						class="font-semibold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)"
+					>
+						{c.name}
+					</a>
+					<p class="text-ink-2 max-sm:col-start-2">{c.use}</p>
+				</li>
+			{/each}
+		</ul>
 
-			<a href="mailto:mail@radar.iodev.org" class={cardClass}>
-				<span class={indexClass}>02 <Mail class="size-4" aria-hidden="true" /></span>
-				<h2 class="font-medium text-ink">Email</h2>
-				<p class="figure text-sm text-ink-2">mail@radar.iodev.org</p>
-			</a>
-
-			<a href={DISCORD_URL} class={cardClass}>
-				<span class={indexClass}>03 <MessageCircle class="size-4" aria-hidden="true" /></span>
-				<h2 class="font-medium text-ink">Discord</h2>
-				<p class="text-sm text-ink-2">Questions and community discussion</p>
-			</a>
-		</section>
-
-		<p class="mt-6 text-sm text-ink-3">
-			I typically respond within a few days. For urgent issues, Discord is usually fastest.
-		</p>
+		<p class="mt-6 text-sm text-ink-3">I usually answer within a few days.</p>
 	</div>
 </div>

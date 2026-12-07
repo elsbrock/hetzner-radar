@@ -149,7 +149,7 @@
 <figure class="min-w-0">
 	{#if !hasData}
 		<div
-			class="grid place-items-center rounded-md border border-dashed border-line px-4 text-center text-sm text-ink-3"
+			class="grid place-items-center rounded-lg bg-surface px-4 text-center text-sm text-ink-3"
 			style:height="{height}px"
 		>
 			<p>{empty}</p>

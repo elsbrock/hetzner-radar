@@ -353,28 +353,6 @@
 		letter-spacing: -0.005em;
 		color: var(--ink);
 	}
-
-	/* A top edge that lights up in signal orange on hover or focus. */
-	.signal-edge {
-		position: relative;
-	}
-	.signal-edge::before {
-		content: '';
-		position: absolute;
-		inset-inline: 0;
-		top: -1px;
-		height: 2px;
-		border-radius: 9999px;
-		background: linear-gradient(to right, transparent, var(--signal), transparent);
-		opacity: 0;
-		transition: opacity 0.2s ease;
-		pointer-events: none;
-	}
-	.signal-edge:hover::before,
-	.signal-edge:focus-within::before,
-	.signal-edge[data-lead]::before {
-		opacity: 1;
-	}
 }
 
 @keyframes signal-ping {
