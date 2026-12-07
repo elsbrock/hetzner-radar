@@ -4,7 +4,8 @@
 
 	/**
 	 * A searchable checklist for picking several values from a long list
-	 * (CPU models, datacenters). Options can carry a count of matching listings.
+	 * (CPU models, datacenters). Options can carry a count of matching listings,
+	 * and a group: consecutive options of one group get a heading.
 	 */
 	let {
 		selected = $bindable([]),
@@ -53,8 +54,15 @@
 	{/if}
 	<fieldset class="overflow-y-auto pr-1" style:max-height={maxHeight}>
 		<legend class="sr-only">{label}</legend>
-		{#each visible as option (option.value)}
+		{#each visible as option, i (option.value)}
 			{@const checked = selected.includes(option.value)}
+			{#if option.group && option.group !== visible[i - 1]?.group}
+				<p
+					class="px-1 pt-2 pb-1 font-mono text-[0.6875rem] tracking-[0.12em] text-ink-3 uppercase first:pt-0"
+				>
+					{option.group}
+				</p>
+			{/if}
 			<label
 				class="flex min-h-8 cursor-pointer items-center gap-2.5 rounded px-1 text-sm text-ink select-none hover:bg-surface"
 			>

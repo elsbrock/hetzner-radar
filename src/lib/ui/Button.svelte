@@ -54,7 +54,12 @@
 </script>
 
 {#if href}
-	<a {href} class={cn(buttonClass(variant, size), className)} {...rest}>
+	<a
+		href={disabled ? undefined : href}
+		aria-disabled={disabled || undefined}
+		class={cn(buttonClass(variant, size), className)}
+		{...rest}
+	>
 		{@render children()}
 	</a>
 {:else}
