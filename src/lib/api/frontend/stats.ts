@@ -2,7 +2,7 @@
  * Statistics
  */
 
-import { CITY_PREFIXES } from "@server-radar/filter-spec/constants";
+import { CITY_PREFIXES } from "@server-radar/core/constants";
 import { getData } from "$lib/api/frontend/dbapi";
 import { generateFilterQuery } from "$lib/api/frontend/filter";
 import type { ServerFilter } from "$lib/filter";

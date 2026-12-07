@@ -6,7 +6,7 @@
  * so filtering in memory is cheaper and simpler than SQL, and costs zero D1 rows
  * read.
  *
- * The payload shape lives in `@server-radar/filter-spec/snapshot` and is shared
+ * The payload shape lives in `@server-radar/core/snapshot` and is shared
  * with the reader. It used to be hand-mirrored on both sides, from a time when
  * this repo could not share code across the worker/app workspace boundary.
  */
@@ -18,7 +18,7 @@ import {
 	type AuctionSnapshot,
 	type SnapshotAuction,
 	type SnapshotPricing,
-} from '@server-radar/filter-spec/snapshot';
+} from '@server-radar/core/snapshot-v1';
 
 export { SNAPSHOT_KEY, SNAPSHOT_VERSION };
 export type { AuctionSnapshot, SnapshotAuction, SnapshotPricing };

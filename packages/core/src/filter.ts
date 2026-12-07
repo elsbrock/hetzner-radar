@@ -1,9 +1,10 @@
 /**
  * The stored filter format.
  *
- * Lives here rather than in `src/lib/` because the Cloudflare worker matches
- * alerts against this exact shape and cannot import from the SvelteKit app.
- * `$lib/filter` re-exports both symbols, so existing imports keep working.
+ * This shape is a contract: it is stored as JSON in `price_alert.filter`, and
+ * lz-string-compressed in shared `?filter=` URLs. Add fields with defaults;
+ * never rename or re-unit one. Units are encoded: RAM as log2 of GB, disk sizes
+ * in `DISK_UNIT_GB` steps.
  */
 
 export type SizeMode = "per-disk" | "total";
@@ -12,6 +13,7 @@ export type DiskMode = "and" | "or";
 export type ServerFilter = {
   version: number;
 
+  /** Ignored. Kept because stored filters and shared URLs carry it. */
   recentlySeen: boolean;
 
   locationGermany: boolean;
@@ -100,3 +102,29 @@ export const defaultFilter: ServerFilter = {
   extrasGPU: null,
   extrasRPS: null,
 };
+
+/** A fresh, mutable copy of the defaults. */
+export function createDefaultFilter(): ServerFilter {
+  return JSON.parse(JSON.stringify(defaultFilter)) as ServerFilter;
+}
+
+/**
+ * Reads a filter from untrusted input: a stored JSON string, a parsed object,
+ * or anything else. Missing fields take their defaults, so filters stored
+ * before a field existed keep their old meaning. Returns null for input that
+ * is not an object.
+ */
+export function parseFilter(value: unknown): ServerFilter | null {
+  let parsed = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+  return Object.assign(createDefaultFilter(), parsed as Partial<ServerFilter>);
+}

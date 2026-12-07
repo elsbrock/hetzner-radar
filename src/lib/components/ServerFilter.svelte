@@ -21,7 +21,7 @@ type SliderSizeType = string | number | FilesizeArray | FilesizeObject;
 		SATA_MAX_DEVICES,
 		SATA_PER_DISK_MAX,
 		diskSizeCeiling
-	} from '@server-radar/filter-spec/constants';
+	} from '@server-radar/core/constants';
 	import { filter as filterStore } from '$lib/stores/filter';
 	import { addToast } from '$lib/stores/toast';
 	import { debounce } from '$lib/util';

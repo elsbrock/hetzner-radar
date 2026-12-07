@@ -15,7 +15,7 @@ import type { ServerFilter } from "../../filter";
 import {
   CITY_PREFIXES,
   DISK_UNIT_GB,
-} from "@server-radar/filter-spec/constants";
+} from "@server-radar/core/constants";
 import SQL, { SQLStatement } from "sql-template-strings";
 
 export function generateFilterQuery(

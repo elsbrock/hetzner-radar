@@ -6,7 +6,7 @@
  */
 
 import type { HetznerAuctionServer } from './hetzner-auction-client';
-import cpuSpecs from './cpu-specs.json';
+import cpuSpecs from '@server-radar/core/data/cpu-specs.json';
 
 export interface CpuSpecEntry {
 	cores: number;

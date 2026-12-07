@@ -4,13 +4,13 @@
  * `src/lib/api/shared/filter-conformance.test.ts` runs this exact SQL against
  * in-memory SQLite alongside the DuckDB frontend matcher).
  *
- * Dependencies are limited to `@server-radar/filter-spec`, which resolves from
+ * Dependencies are limited to `@server-radar/core`, which resolves from
  * both the worker and the app toolchain — that is the point of the package. Do
  * not add anything else: both sides of the workspace import this module, and the
  * harness loads it in a plain Node context.
  */
 
-import { CITY_PREFIXES, DISK_UNIT_GB } from '@server-radar/filter-spec/constants';
+import { CITY_PREFIXES, DISK_UNIT_GB } from '@server-radar/core/constants';
 
 /** €1.19 in cents — the mandatory Hetzner IPv4 surcharge. */
 export const HETZNER_IPV4_COST_CENTS = 119;

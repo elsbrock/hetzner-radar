@@ -17,7 +17,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { AlertService } from '../alert-service';
-import { defaultFilter } from '@server-radar/filter-spec/types';
+import { defaultFilter } from '@server-radar/core/filter';
 
 // Pull the exact production query off an instance (private field; cast to read it).
 const MATCH_ALERTS_SQL = (

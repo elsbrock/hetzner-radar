@@ -63,3 +63,15 @@ export const UNBOUNDED = {
   /** log2 of GB — 2^20 GB ≈ 1 PB. */
   ramLog2: 20,
 } as const;
+
+/** The CPU core and thread ranges that mean "no constraint" in a filter. */
+export const CPU_CORES_CEILING = 128;
+export const CPU_THREADS_CEILING = 256;
+
+/**
+ * Monthly cost of the mandatory IPv4 address, net of VAT, in EUR.
+ *
+ * The auction feed carries the live value per server (`ip_price.Monthly`); this
+ * is only the fallback when it is missing.
+ */
+export const IPV4_MONTHLY_FALLBACK_EUR = 1.7;

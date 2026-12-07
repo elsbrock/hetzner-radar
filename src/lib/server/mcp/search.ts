@@ -16,7 +16,7 @@
  */
 
 import type { SnapshotAuction } from "./snapshot";
-import { CITY_PREFIXES } from "@server-radar/filter-spec/constants";
+import { CITY_PREFIXES } from "@server-radar/core/constants";
 
 export type SizeMode = "per-disk" | "total";
 export type DiskMode = "and" | "or";

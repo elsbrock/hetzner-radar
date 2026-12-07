@@ -23,7 +23,7 @@ import {
   CITY_PREFIXES,
   DISK_UNIT_GB,
   UNBOUNDED,
-} from "@server-radar/filter-spec/constants";
+} from "@server-radar/core/constants";
 import type { AuctionQuery } from "./search";
 
 /**

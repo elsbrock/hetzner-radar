@@ -3,8 +3,8 @@ import LZString from "lz-string";
 import {
   defaultFilter,
   type ServerFilter,
-} from "@server-radar/filter-spec/types";
-import { DISK_UNIT_GB } from "@server-radar/filter-spec/constants";
+} from "@server-radar/core/filter";
+import { DISK_UNIT_GB } from "@server-radar/core/constants";
 import { computeFilterRange, getInverseMemoryExp } from "./disksize";
 
 // The stored filter shape and its defaults live in the shared package so the
@@ -14,8 +14,8 @@ export type {
   ServerFilter,
   SizeMode,
   DiskMode,
-} from "@server-radar/filter-spec/types";
-export { defaultFilter } from "@server-radar/filter-spec/types";
+} from "@server-radar/core/filter";
+export { defaultFilter } from "@server-radar/core/filter";
 
 function cloneFilter(filter: ServerFilter): ServerFilter {
   return JSON.parse(JSON.stringify(filter)) as ServerFilter;

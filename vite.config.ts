@@ -29,7 +29,10 @@ export default defineConfig(({ mode }) => ({
     },
   },
   test: {
-    include: ["src/**/*.{test,spec}.{js,ts}"],
+    include: [
+      "src/**/*.{test,spec}.{js,ts}",
+      "packages/*/src/**/*.test.ts",
+    ],
   },
   define: {
     __BUILD_STAMP__: JSON.stringify(`${formattedDate}`),

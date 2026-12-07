@@ -5,7 +5,7 @@ on:
     branches: [main, develop]
     paths:
       - "worker/**"
-      # The worker imports @server-radar/filter-spec, so a change there can break
+      # The worker imports @server-radar/core, so a change there can break
       # these tests without touching worker/ at all.
       - "packages/**"
       - "package-lock.json"
@@ -14,7 +14,7 @@ on:
     branches: [main, develop]
     paths:
       - "worker/**"
-      # The worker imports @server-radar/filter-spec, so a change there can break
+      # The worker imports @server-radar/core, so a change there can break
       # these tests without touching worker/ at all.
       - "packages/**"
       - "package-lock.json"

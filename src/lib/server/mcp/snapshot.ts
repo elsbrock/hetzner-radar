@@ -2,7 +2,7 @@
  * Reader for the auction snapshot published by the worker.
  *
  * The producer is `worker/src/auction-snapshot.ts`. The payload shape itself
- * lives in `@server-radar/filter-spec/snapshot` and is imported by both sides —
+ * lives in `@server-radar/core/snapshot` and is imported by both sides —
  * it used to be hand-mirrored here, from a time when the repo could not share
  * code across the worker/app workspace boundary. Re-exported below so existing
  * `$lib/server/mcp/snapshot` importers keep working unchanged.
@@ -14,7 +14,7 @@ import {
   type AuctionSnapshot,
   type SnapshotAuction,
   type SnapshotPricing,
-} from "@server-radar/filter-spec/snapshot";
+} from "@server-radar/core/snapshot-v1";
 
 export { SNAPSHOT_KEY, SNAPSHOT_VERSION };
 export type { AuctionSnapshot, SnapshotAuction, SnapshotPricing };

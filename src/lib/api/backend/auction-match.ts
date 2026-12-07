@@ -7,7 +7,7 @@
  * `worker/src/alert-matching-sql.ts` were extracted from their callers.
  */
 
-import { CITY_PREFIXES } from "@server-radar/filter-spec/constants";
+import { CITY_PREFIXES } from "@server-radar/core/constants";
 
 export interface MatchRequest {
   cpu: string;

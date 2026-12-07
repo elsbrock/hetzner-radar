@@ -22,7 +22,9 @@
 import { DatabaseSync } from "node:sqlite";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { writeFileSync } from "node:fs";
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
+import { matchesFilter, type Listing } from "@server-radar/core";
 import { defaultFilter, type ServerFilter } from "$lib/filter";
 import { generateFilterQuery } from "$lib/api/shared/filter-query";
 import { MATCH_ALERTS_SQL } from "../../../../worker/src/alert-matching-sql";
@@ -609,5 +611,97 @@ describe("filter conformance: MCP search vs MCP alert encoding", () => {
     }
 
     expect(mismatches).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------ core matcher conformance */
+
+/**
+ * v2 replaces every matcher above with `matchesFilter` from
+ * `@server-radar/core`. Before the SQL matchers are deleted, prove the
+ * TypeScript port agrees with the DuckDB reference on every fixture filter and
+ * on every MCP query encoded as an alert, then record the expected matches as a
+ * golden file that outlives this harness (`packages/core/src/match.golden.json`,
+ * written when RECORD_GOLDEN=1).
+ */
+function toListing(s: ServerSpec, id: number): Listing {
+  return {
+    id,
+    server_type: "auction",
+    information: [],
+    datacenter: s.datacenter,
+    location: s.location,
+    cpu: s.cpu,
+    cpu_vendor: s.cpu_vendor,
+    cpu_count: s.cpu_count,
+    cpu_cores: s.cpu_cores,
+    cpu_threads: s.cpu_threads,
+    cpu_generation: null,
+    cpu_score: null,
+    cpu_multicore_score: null,
+    ram_size: s.ram_size,
+    is_ecc: s.is_ecc,
+    nvme_drives: s.nvme,
+    sata_drives: s.sata,
+    hdd_drives: s.hdd,
+    is_highio: false,
+    with_inic: s.with_inic,
+    with_hwr: s.with_hwr,
+    with_gpu: s.with_gpu,
+    with_rps: s.with_rps,
+    traffic: "Unlimited",
+    bandwidth: 1000,
+    price: 50,
+    ipv4_price: 1.7,
+    setup_price: 0,
+    fixed_price: false,
+    next_reduce_at: null,
+    seen: "2026-07-26T00:00:00Z",
+  };
+}
+
+describe("filter conformance: core matchesFilter vs DuckDB", () => {
+  const listings = SERVERS.map((s, i) => ({
+    name: s.name,
+    listing: toListing(s, i + 1),
+  }));
+  const allFilters: [string, ServerFilter][] = [
+    ...FILTERS,
+    ...MCP_QUERIES.map(
+      ([q, query]) =>
+        [`mcp:${q}`, buildServerFilter(query)] as [string, ServerFilter],
+    ),
+  ];
+
+  it("agrees on every server × filter combination", () => {
+    const mismatches: string[] = [];
+    for (const [fname, f] of allFilters) {
+      const d = duckMatches(f);
+      for (const { name, listing } of listings) {
+        const core = matchesFilter(f, listing);
+        if (core !== d.has(name)) {
+          mismatches.push(
+            `${fname} × ${name}: core=${core} duckdb=${d.has(name)}`,
+          );
+        }
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
+
+  it.runIf(process.env.RECORD_GOLDEN === "1")("records the golden file", () => {
+    const golden = {
+      note: "Recorded from the v1 DuckDB matcher (the reference) by the v1 filter conformance harness. Do not edit by hand.",
+      listings: listings.map(({ name, listing }) => ({ name, listing })),
+      cases: allFilters.map(([name, filter]) => ({
+        name,
+        filter,
+        matches: [...duckMatches(filter)].sort(),
+      })),
+    };
+    writeFileSync(
+      path.resolve("packages/core/src/match.golden.json"),
+      JSON.stringify(golden) + "\n",
+    );
   });
 });
