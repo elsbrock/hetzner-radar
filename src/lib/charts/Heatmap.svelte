@@ -68,7 +68,9 @@
 					{#each row.values as v, c (c)}
 						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 						<div
-							class="h-5 rounded-[2px] outline-offset-1 {v === null ? 'border border-dashed border-line' : ''}"
+							class="h-5 rounded-[2px] outline-offset-1 {v === null
+								? 'border border-dashed border-line'
+								: ''}"
 							style:background={shade(v)}
 							tabindex={c === row.values.length - 1 ? 0 : -1}
 							role="img"

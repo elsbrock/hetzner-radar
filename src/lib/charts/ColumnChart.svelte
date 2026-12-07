@@ -37,7 +37,9 @@
 	const y = $derived(linear([0, ticks.at(-1)!], [margin.top + plotH, margin.top]));
 	const band = $derived(bars.length ? plotW / bars.length : 0);
 	const barW = $derived(Math.max(1, Math.min(24, band - 2)));
-	const labelEvery = $derived(Math.max(1, Math.ceil(bars.length / Math.max(1, Math.floor(plotW / 64)))));
+	const labelEvery = $derived(
+		Math.max(1, Math.ceil(bars.length / Math.max(1, Math.floor(plotW / 64))))
+	);
 
 	/** Rounded top corners, square at the baseline. */
 	function column(cx: number, value: number): string {
@@ -56,7 +58,10 @@
 		if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
 			event.preventDefault();
 			const step = event.key === 'ArrowRight' ? 1 : -1;
-			active = Math.min(bars.length - 1, Math.max(0, (active ?? (step > 0 ? -1 : bars.length)) + step));
+			active = Math.min(
+				bars.length - 1,
+				Math.max(0, (active ?? (step > 0 ? -1 : bars.length)) + step)
+			);
 		} else if (event.key === 'Escape') {
 			active = null;
 		}
@@ -90,7 +95,13 @@
 			onblur={() => (active = null)}
 		>
 			{#if width > 0}
-				<svg {width} {height} class="block" aria-hidden="true" onpointerleave={() => (active = null)}>
+				<svg
+					{width}
+					{height}
+					class="block"
+					aria-hidden="true"
+					onpointerleave={() => (active = null)}
+				>
 					{#each ticks as t (t)}
 						<line
 							x1={margin.left}
@@ -126,11 +137,8 @@
 							onpointerenter={() => (active = i)}
 						/>
 						{#if i % labelEvery === 0}
-							<text
-								x={cx}
-								y={height - 6}
-								text-anchor="middle"
-								class="figure fill-ink-3 text-[11px]">{bar.label}</text
+							<text x={cx} y={height - 6} text-anchor="middle" class="figure fill-ink-3 text-[11px]"
+								>{bar.label}</text
 							>
 						{/if}
 					{/each}

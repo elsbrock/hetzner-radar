@@ -11,7 +11,8 @@ function niceStep(span: number, count: number): number {
 	const raw = span / Math.max(1, count);
 	const power = 10 ** Math.floor(Math.log10(raw));
 	const fraction = raw / power;
-	const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
+	const nice =
+		fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
 	return nice * power;
 }
 
@@ -47,7 +48,8 @@ const TIME_STEPS = [HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY, 
 export function timeTicks(min: number, max: number, maxCount = 6): number[] {
 	if (!(max > min)) return [min];
 	const step =
-		TIME_STEPS.find((s) => (max - min) / s <= maxCount) ?? Math.ceil((max - min) / maxCount / DAY) * DAY;
+		TIME_STEPS.find((s) => (max - min) / s <= maxCount) ??
+		Math.ceil((max - min) / maxCount / DAY) * DAY;
 	const first = Math.ceil(min / step) * step;
 	const ticks: number[] = [];
 	for (let t = first; t <= max; t += step) ticks.push(t);
@@ -71,5 +73,7 @@ export function nearestIndex(sorted: number[], target: number): number {
 export function compactNumber(v: number): string {
 	const abs = Math.abs(v);
 	if (abs < 10_000) return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
-	return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+	return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(
+		v
+	);
 }

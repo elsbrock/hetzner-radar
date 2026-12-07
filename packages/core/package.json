@@ -1,12 +1,12 @@
 {
-  "name": "@server-radar/core",
-  "version": "2.0.0",
-  "private": true,
-  "type": "module",
-  "description": "Server Radar domain model: filter format, listings, matching, pricing, history. Shared by the app and the engine.",
-  "exports": {
-    ".": "./src/index.ts",
-    "./data/*": "./data/*",
-    "./*": "./src/*.ts"
-  }
+	"name": "@server-radar/core",
+	"version": "2.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Server Radar domain model: filter format, listings, matching, pricing, history. Shared by the app and the engine.",
+	"exports": {
+		".": "./src/index.ts",
+		"./data/*": "./data/*",
+		"./*": "./src/*.ts"
+	}
 }

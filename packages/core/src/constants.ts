@@ -15,7 +15,7 @@ export const DISK_UNIT_GB = 500;
  * Datacenter selections that name a city rather than a specific facility.
  * Matched as `datacenter LIKE 'FSN%'`; anything else matches exactly.
  */
-export const CITY_PREFIXES: readonly string[] = ["FSN", "NBG", "HEL"];
+export const CITY_PREFIXES: readonly string[] = ['FSN', 'NBG', 'HEL'];
 
 /** Highest per-disk size, in 500 GB units, each slider can express. */
 export const NVME_PER_DISK_MAX = 18;
@@ -34,11 +34,11 @@ export const HDD_MAX_DEVICES = 15;
  * is correspondingly higher.
  */
 export function diskSizeCeiling(
-  mode: "per-disk" | "total",
-  perDiskMax: number,
-  maxDevices: number,
+	mode: 'per-disk' | 'total',
+	perDiskMax: number,
+	maxDevices: number
 ): number {
-  return mode === "total" ? perDiskMax * maxDevices : perDiskMax;
+	return mode === 'total' ? perDiskMax * maxDevices : perDiskMax;
 }
 
 /**
@@ -56,12 +56,12 @@ export function diskSizeCeiling(
  * upper handle at the maximum, which reads correctly as "no upper limit".
  */
 export const UNBOUNDED = {
-  /** 500 GB units — ~2 PB. */
-  diskSize: 4096,
-  cores: 4096,
-  threads: 8192,
-  /** log2 of GB — 2^20 GB ≈ 1 PB. */
-  ramLog2: 20,
+	/** 500 GB units — ~2 PB. */
+	diskSize: 4096,
+	cores: 4096,
+	threads: 8192,
+	/** log2 of GB — 2^20 GB ≈ 1 PB. */
+	ramLog2: 20
 } as const;
 
 /** The CPU core and thread ranges that mean "no constraint" in a filter. */

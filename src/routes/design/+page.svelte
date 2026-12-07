@@ -89,7 +89,9 @@
 	const heatRows = ['CX22', 'CPX31', 'CAX21', 'CCX33'].map((t, r) => ({
 		key: t,
 		label: t,
-		values: hours.map((_, h) => (h === 3 && r === 2 ? null : Math.max(0, Math.min(1, ((h * 7 + r * 13) % 10) / 9))))
+		values: hours.map((_, h) =>
+			h === 3 && r === 2 ? null : Math.max(0, Math.min(1, ((h * 7 + r * 13) % 10) / 9))
+		)
 	}));
 
 	const swatches = [
@@ -137,10 +139,7 @@
 			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
 				{#each swatches as [token, name] (token)}
 					<div>
-						<div
-							class="h-12 rounded-md border border-line"
-							style:background="var(--{token})"
-						></div>
+						<div class="h-12 rounded-md border border-line" style:background="var(--{token})"></div>
 						<p class="mt-1 text-label text-ink">{name}</p>
 						<p class="figure text-[11px] text-ink-3">--{token}</p>
 					</div>
@@ -208,12 +207,24 @@
 				<div class="grid gap-4">
 					<Field label="Target price" hint="Monthly, in the price view of the alert.">
 						{#snippet children({ id, describedby })}
-							<Input {id} aria-describedby={describedby} bind:value={price} suffix="€" inputmode="decimal" />
+							<Input
+								{id}
+								aria-describedby={describedby}
+								bind:value={price}
+								suffix="€"
+								inputmode="decimal"
+							/>
 						{/snippet}
 					</Field>
 					<Field label="Email" error="Enter a valid email address.">
 						{#snippet children({ id, describedby, invalid })}
-							<Input {id} aria-describedby={describedby} {invalid} type="email" value="not-an-email" />
+							<Input
+								{id}
+								aria-describedby={describedby}
+								{invalid}
+								type="email"
+								value="not-an-email"
+							/>
 						{/snippet}
 					</Field>
 					<Field label="VAT">
@@ -238,7 +249,13 @@
 						<p class="mb-1 text-label font-medium">
 							RAM <Hint text="Memory in GB. Hetzner sells RAM in powers of two." />
 						</p>
-						<RangeSlider label="RAM" bind:value={ram} min={4} max={10} format={(v) => `${2 ** v} GB`} />
+						<RangeSlider
+							label="RAM"
+							bind:value={ram}
+							min={4}
+							max={10}
+							format={(v) => `${2 ** v} GB`}
+						/>
 					</div>
 					<div class="flex flex-wrap items-center justify-between gap-3">
 						<span class="text-sm">ECC memory</span>
@@ -254,7 +271,11 @@
 						/>
 					</div>
 					<Checkbox bind:checked={showStandard} label="Include standard servers" aside={12} />
-					<Switch bind:checked={alerts} label="Email alerts" description="Send an email when an alert fires." />
+					<Switch
+						bind:checked={alerts}
+						label="Email alerts"
+						description="Send an email when an alert fires."
+					/>
 					<OptionList
 						label="CPU models"
 						bind:selected={cpus}
@@ -371,12 +392,20 @@
 		</div>
 
 		<Panel title="Cloud availability">
-			<Heatmap label="Share of locations with stock, per server type and hour" rows={heatRows} columns={hours} />
+			<Heatmap
+				label="Share of locations with stock, per server type and hour"
+				rows={heatRows}
+				columns={hours}
+			/>
 		</Panel>
 	</div>
 </div>
 
-<Dialog bind:open={dialogOpen} title="Create price alert" description="We'll email you once a matching server is at or below your target.">
+<Dialog
+	bind:open={dialogOpen}
+	title="Create price alert"
+	description="We'll email you once a matching server is at or below your target."
+>
 	<Field label="Target price">
 		{#snippet children({ id })}<Input {id} bind:value={price} suffix="€" />{/snippet}
 	</Field>
@@ -386,8 +415,15 @@
 	{/snippet}
 </Dialog>
 
-<Dialog bind:open={sheetOpen} variant="sheet" title="AMD Ryzen 9 5950X" description="Auction #2741904 · FSN1">
-	<p class="text-sm text-ink-2">A sheet holds listing details on wide screens and slides up on phones.</p>
+<Dialog
+	bind:open={sheetOpen}
+	variant="sheet"
+	title="AMD Ryzen 9 5950X"
+	description="Auction #2741904 · FSN1"
+>
+	<p class="text-sm text-ink-2">
+		A sheet holds listing details on wide screens and slides up on phones.
+	</p>
 </Dialog>
 
 <Toaster />

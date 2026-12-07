@@ -14,7 +14,11 @@
 		xKind = 'time',
 		formatX = (x: number) =>
 			xKind === 'time'
-				? new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+				? new Date(x).toLocaleDateString('en-GB', {
+						day: 'numeric',
+						month: 'short',
+						timeZone: 'UTC'
+					})
 				: compactNumber(x),
 		formatY = compactNumber,
 		includeZero = false,
@@ -44,7 +48,9 @@
 	const byX = $derived(series.map((s) => new Map(s.points.map((p) => [p.x, p.y]))));
 
 	const yTicks = $derived.by(() => {
-		const ys = series.flatMap((s) => s.points.map((p) => p.y)).filter((y): y is number => y !== null);
+		const ys = series
+			.flatMap((s) => s.points.map((p) => p.y))
+			.filter((y): y is number => y !== null);
 		if (ys.length === 0) return [0, 1];
 		const lo = includeZero ? Math.min(0, ...ys) : Math.min(...ys);
 		return niceTicks(lo, Math.max(...ys), 4);
@@ -59,9 +65,7 @@
 	const plotW = $derived(Math.max(0, width - margin.left - margin.right));
 	const plotH = $derived(height - margin.top - margin.bottom);
 
-	const x = $derived(
-		linear([xs[0] ?? 0, xs.at(-1) ?? 1], [margin.left, margin.left + plotW])
-	);
+	const x = $derived(linear([xs[0] ?? 0, xs.at(-1) ?? 1], [margin.left, margin.left + plotW]));
 	const y = $derived(linear([yTicks[0], yTicks.at(-1)!], [margin.top + plotH, margin.top]));
 
 	const xTicks = $derived.by(() => {
@@ -181,11 +185,8 @@
 						>
 					{/each}
 					{#each xTicks as t (t)}
-						<text
-							x={x(t)}
-							y={height - 6}
-							text-anchor="middle"
-							class="figure fill-ink-3 text-[11px]">{formatX(t)}</text
+						<text x={x(t)} y={height - 6} text-anchor="middle" class="figure fill-ink-3 text-[11px]"
+							>{formatX(t)}</text
 						>
 					{/each}
 
@@ -254,9 +255,7 @@
 						{#each series as s, i (s.id)}
 							{@const v = byX[i].get(activeX)}
 							<p class="flex items-center gap-2 whitespace-nowrap">
-								<span
-									class="h-0.5 w-3 shrink-0 rounded-full"
-									style:background={seriesColor(s.slot)}
+								<span class="h-0.5 w-3 shrink-0 rounded-full" style:background={seriesColor(s.slot)}
 								></span>
 								<span class="figure font-medium text-ink"
 									>{v === undefined || v === null ? '–' : formatY(v)}</span

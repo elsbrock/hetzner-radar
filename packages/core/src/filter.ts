@@ -7,105 +7,105 @@
  * in `DISK_UNIT_GB` steps.
  */
 
-export type SizeMode = "per-disk" | "total";
-export type DiskMode = "and" | "or";
+export type SizeMode = 'per-disk' | 'total';
+export type DiskMode = 'and' | 'or';
 
 export type ServerFilter = {
-  version: number;
+	version: number;
 
-  /** Ignored. Kept because stored filters and shared URLs carry it. */
-  recentlySeen: boolean;
+	/** Ignored. Kept because stored filters and shared URLs carry it. */
+	recentlySeen: boolean;
 
-  locationGermany: boolean;
-  locationFinland: boolean;
+	locationGermany: boolean;
+	locationFinland: boolean;
 
-  showAuction: boolean;
-  showStandard: boolean;
+	showAuction: boolean;
+	showStandard: boolean;
 
-  cpuCount: number;
-  cpuIntel: boolean;
-  cpuAMD: boolean;
+	cpuCount: number;
+	cpuIntel: boolean;
+	cpuAMD: boolean;
 
-  cpuCores: [number, number];
-  cpuThreads: [number, number];
+	cpuCores: [number, number];
+	cpuThreads: [number, number];
 
-  ramInternalSize: [number, number];
+	ramInternalSize: [number, number];
 
-  ssdNvmeCount: [number, number];
-  ssdNvmeInternalSize: [number, number];
+	ssdNvmeCount: [number, number];
+	ssdNvmeInternalSize: [number, number];
 
-  ssdSataCount: [number, number];
-  ssdSataInternalSize: [number, number];
+	ssdSataCount: [number, number];
+	ssdSataInternalSize: [number, number];
 
-  hddCount: [number, number];
-  hddInternalSize: [number, number];
+	hddCount: [number, number];
+	hddInternalSize: [number, number];
 
-  // Size filter mode: 'per-disk' filters individual disk sizes, 'total' filters sum of all disks
-  ssdNvmeSizeMode: SizeMode;
-  ssdSataSizeMode: SizeMode;
-  hddSizeMode: SizeMode;
+	// Size filter mode: 'per-disk' filters individual disk sizes, 'total' filters sum of all disks
+	ssdNvmeSizeMode: SizeMode;
+	ssdSataSizeMode: SizeMode;
+	hddSizeMode: SizeMode;
 
-  // Disk type combination mode: 'and' requires all disk type constraints, 'or' matches any
-  diskMode: DiskMode;
+	// Disk type combination mode: 'and' requires all disk type constraints, 'or' matches any
+	diskMode: DiskMode;
 
-  selectedDatacenters: string[];
-  selectedCpuModels: string[];
+	selectedDatacenters: string[];
+	selectedCpuModels: string[];
 
-  extrasECC: boolean | null;
-  extrasINIC: boolean | null;
-  extrasHWR: boolean | null;
-  extrasGPU: boolean | null;
-  extrasRPS: boolean | null;
+	extrasECC: boolean | null;
+	extrasINIC: boolean | null;
+	extrasHWR: boolean | null;
+	extrasGPU: boolean | null;
+	extrasRPS: boolean | null;
 };
 
 export const defaultFilter: ServerFilter = {
-  version: 1,
+	version: 1,
 
-  recentlySeen: true,
+	recentlySeen: true,
 
-  locationGermany: true,
-  locationFinland: true,
+	locationGermany: true,
+	locationFinland: true,
 
-  showAuction: true,
-  showStandard: false, // Default false for backwards compat with existing alerts
+	showAuction: true,
+	showStandard: false, // Default false for backwards compat with existing alerts
 
-  cpuCount: 1,
-  cpuIntel: true,
-  cpuAMD: true,
+	cpuCount: 1,
+	cpuIntel: true,
+	cpuAMD: true,
 
-  cpuCores: [0, 128],
-  cpuThreads: [0, 256],
+	cpuCores: [0, 128],
+	cpuThreads: [0, 256],
 
-  ramInternalSize: [4, 10],
+	ramInternalSize: [4, 10],
 
-  ssdNvmeCount: [0, 8],
-  ssdNvmeInternalSize: [0, 18],
+	ssdNvmeCount: [0, 8],
+	ssdNvmeInternalSize: [0, 18],
 
-  ssdSataCount: [0, 4],
-  ssdSataInternalSize: [0, 14],
+	ssdSataCount: [0, 4],
+	ssdSataInternalSize: [0, 14],
 
-  hddCount: [0, 15],
-  hddInternalSize: [4, 44],
+	hddCount: [0, 15],
+	hddInternalSize: [4, 44],
 
-  ssdNvmeSizeMode: "per-disk",
-  ssdSataSizeMode: "per-disk",
-  hddSizeMode: "per-disk",
+	ssdNvmeSizeMode: 'per-disk',
+	ssdSataSizeMode: 'per-disk',
+	hddSizeMode: 'per-disk',
 
-  diskMode: "and",
+	diskMode: 'and',
 
-  selectedDatacenters: [],
-  selectedCpuModels: [],
+	selectedDatacenters: [],
+	selectedCpuModels: [],
 
-  extrasECC: null,
-  extrasINIC: null,
-  extrasHWR: null,
-  extrasGPU: null,
-  extrasRPS: null,
+	extrasECC: null,
+	extrasINIC: null,
+	extrasHWR: null,
+	extrasGPU: null,
+	extrasRPS: null
 };
 
 /** A fresh, mutable copy of the defaults. */
 export function createDefaultFilter(): ServerFilter {
-  return JSON.parse(JSON.stringify(defaultFilter)) as ServerFilter;
+	return JSON.parse(JSON.stringify(defaultFilter)) as ServerFilter;
 }
 
 /**
@@ -115,16 +115,16 @@ export function createDefaultFilter(): ServerFilter {
  * is not an object.
  */
 export function parseFilter(value: unknown): ServerFilter | null {
-  let parsed = value;
-  if (typeof value === "string") {
-    try {
-      parsed = JSON.parse(value);
-    } catch {
-      return null;
-    }
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return null;
-  }
-  return Object.assign(createDefaultFilter(), parsed as Partial<ServerFilter>);
+	let parsed = value;
+	if (typeof value === 'string') {
+		try {
+			parsed = JSON.parse(value);
+		} catch {
+			return null;
+		}
+	}
+	if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+		return null;
+	}
+	return Object.assign(createDefaultFilter(), parsed as Partial<ServerFilter>);
 }
