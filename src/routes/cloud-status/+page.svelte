@@ -345,9 +345,8 @@
 	{jsonLd}
 />
 
-<div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		eyebrow="Hetzner Cloud"
 		title="Cloud availability"
 		lede="Hetzner's reported stock for every Cloud server type in every location, checked once a minute. Pick a type, a location or a cell for its history."
 	>

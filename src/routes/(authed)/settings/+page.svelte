@@ -8,7 +8,6 @@
 	import Mail from '@lucide/svelte/icons/mail';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
 	import Webhook from '@lucide/svelte/icons/webhook';
-	import Plug from '@lucide/svelte/icons/plug';
 	import Download from '@lucide/svelte/icons/download';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import PageHeader from '$lib/ui/PageHeader.svelte';
@@ -57,16 +56,16 @@
 	<title>Settings — Server Radar</title>
 </svelte:head>
 
-<div class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		eyebrow="Account"
 		title="Account settings"
-		lede="Manage your account information and notification preferences"
+		lede="Your account, where your alerts reach you, the apps connected to it, and your data."
+		rule={false}
 	/>
 
 	{#if page.data.session}
-		<div class="grid gap-6">
-			<Panel title="Account information">
+		<div class="grid max-w-5xl gap-10">
+			<Panel split title="Account information">
 				<Field
 					label="Email address"
 					hint="Your email address is used for authentication and notifications."
@@ -86,7 +85,7 @@
 				</form>
 			</Panel>
 
-			<Panel title="Notifications">
+			<Panel split title="Notifications">
 				<p class="text-sm text-ink-2">
 					Choose how alert notifications reach you. Email is always on and acts as fallback when
 					other channels fail or are disabled.
@@ -95,7 +94,7 @@
 				<div class="mt-5 flex flex-wrap items-center gap-2">
 					<Mail class="size-4 text-ink-2" aria-hidden="true" />
 					<span class="font-medium text-ink">Email</span>
-					<Badge tone="accent">Always enabled</Badge>
+					<Badge>Always on</Badge>
 				</div>
 				<p class="mt-1 text-label text-ink-3">Sent to {data.user.email}</p>
 
@@ -227,7 +226,7 @@
 				</form>
 			</Panel>
 
-			<Panel title="Your data">
+			<Panel split title="Your data">
 				<p class="text-sm text-ink-2">
 					Download all your account information — profile, notification settings, sessions, price
 					and availability alerts with their history, and any connected applications — as a JSON
@@ -246,14 +245,14 @@
 				</div>
 			</Panel>
 
-			<Panel title="Connected applications">
+			<Panel split title="Connected applications">
 				<p class="text-sm text-ink-2">
 					Apps you have allowed to read your data and manage your alerts through Server Radar's MCP
 					server. Revoking takes effect immediately and the app must ask again.
 				</p>
 
 				{#if data.connectedApps.length === 0}
-					<EmptyState title="No applications are connected." icon={Plug} class="mt-4" />
+					<p class="mt-4 text-sm text-ink-3">No applications are connected.</p>
 				{:else}
 					<ul class="mt-4 divide-y divide-line">
 						{#each data.connectedApps as app (app.clientId)}
@@ -288,7 +287,7 @@
 				{/if}
 			</Panel>
 
-			<Panel title="Danger zone" class="border-danger/50">
+			<Panel split title="Danger zone" class="border-danger/50">
 				<p class="text-sm text-ink-2">
 					Deleting your account will permanently remove all associated information, including any
 					alerts you've set up. This action cannot be undone, but you're welcome to sign up again

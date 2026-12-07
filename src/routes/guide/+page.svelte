@@ -76,7 +76,7 @@
 	jsonLd={[breadcrumbJsonLd, articleJsonLd]}
 />
 
-<div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
 		title="The Hetzner server auction, explained"
 		lede="How the auction works, what happened to prices, and how to use Server Radar to find the right server at the right price."

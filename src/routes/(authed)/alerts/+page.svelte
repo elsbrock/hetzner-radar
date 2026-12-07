@@ -134,9 +134,8 @@
 	path="/alerts"
 />
 
-<div class="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		eyebrow="Alerts"
 		title="Your alerts"
 		lede="Price alerts fire once, when a matching server reaches your price. Cloud alerts tell you when Hetzner Cloud capacity changes, and can be re-armed."
 	/>

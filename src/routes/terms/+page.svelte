@@ -9,12 +9,12 @@
 	path="/terms"
 />
 
-<div class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader title="Terms of Service">
 		<p class="text-sm text-ink-3">Last updated: June 7, 2025</p>
 	</PageHeader>
 
-	<div class="pt-8">
+	<div class="max-w-3xl pt-8">
 		<div class="prose-ui">
 			<section>
 				<h2>1. Acceptance of Terms</h2>

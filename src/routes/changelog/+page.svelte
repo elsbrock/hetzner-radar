@@ -87,13 +87,13 @@
 	jsonLd={[breadcrumbJsonLd, blogJsonLd]}
 />
 
-<div class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
 		title="Changelog"
 		lede="Noteworthy features and improvements to Server Radar, in reverse chronological order."
 	/>
 
-	<div class="pt-8">
+	<div class="max-w-3xl pt-8">
 		<!-- 2026 -->
 		<section class="mb-12">
 			<h2

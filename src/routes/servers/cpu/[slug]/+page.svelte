@@ -137,9 +137,8 @@
 	jsonLd={[breadcrumbJsonLd, productJsonLd]}
 />
 
-<div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		eyebrow="Browse by CPU"
 		title={cpu.displayName}
 		lede={`${listedLabel}${cheapest ? `, from ${prefs.price(cost(cheapest))}/mo` : ''}. Price history, common configurations and the best deal live right now.`}
 	>

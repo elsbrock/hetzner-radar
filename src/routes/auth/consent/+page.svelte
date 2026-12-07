@@ -26,7 +26,7 @@
 </svelte:head>
 
 <div class="mx-auto max-w-md px-4 pb-16 sm:px-6">
-	<PageHeader eyebrow="Connected application" title="Authorize access" />
+	<PageHeader title="Authorize access" />
 
 	<div class="mt-2 grid gap-4">
 		{#if !data.clientKnown}

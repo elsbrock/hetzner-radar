@@ -3,13 +3,19 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { cn } from './cn';
 
+	/**
+	 * A section of a page: a rule across, the title and actions on it, then the
+	 * content. Not a box: the page's columns and whitespace do the grouping.
+	 */
 	type Props = {
-		/** Heading shown in the panel's top bar. */
+		/** Heading under the rule. */
 		title?: string;
-		/** Right side of the top bar: controls, a link, a figure. */
+		/** Right side of the heading row: controls, a link, a figure. */
 		actions?: Snippet;
-		/** Drop the inner padding (tables, charts that bleed to the edge). */
+		/** No space between heading and content (tables that start with their own rule). */
 		flush?: boolean;
+		/** On wide screens, the heading in a column of its own left of the content. */
+		split?: boolean;
 		as?: 'section' | 'div' | 'article' | 'aside';
 		class?: string;
 		children: Snippet;
@@ -19,6 +25,7 @@
 		title,
 		actions,
 		flush = false,
+		split = false,
 		as = 'section',
 		class: className = '',
 		children,
@@ -28,18 +35,25 @@
 
 <svelte:element
 	this={as}
-	class={cn('min-w-0 rounded-lg border border-line bg-bg', className)}
+	class={cn(
+		'min-w-0 border-t border-line-strong',
+		split && 'lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-12',
+		className
+	)}
 	{...rest}
 >
 	{#if title || actions}
 		<header
-			class="panel-head flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2"
+			class={cn(
+				'flex min-h-11 items-center justify-between gap-3 py-2',
+				split && 'lg:flex-col lg:items-start lg:justify-start lg:pt-4'
+			)}
 		>
 			{#if title}<h2 class="panel-title">{title}</h2>{/if}
 			{#if actions}<div class="flex items-center gap-2">{@render actions()}</div>{/if}
 		</header>
 	{/if}
-	<div class={flush ? '' : 'p-4'}>
+	<div class={cn('min-w-0', flush ? '' : title || actions ? 'pt-1' : 'pt-4', split && 'lg:pt-4')}>
 		{@render children()}
 	</div>
 </svelte:element>

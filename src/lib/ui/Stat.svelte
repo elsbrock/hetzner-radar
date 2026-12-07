@@ -14,16 +14,17 @@
 		label: string;
 		value?: string | number;
 		note?: string;
-		tone?: 'ink' | 'accent' | 'warn';
+		/** Colour by meaning: accent for the figure that matters, good for a gain to the buyer. */
+		tone?: 'ink' | 'accent' | 'good' | 'warn';
 		class?: string;
 		children?: Snippet;
 	} = $props();
 
-	const tones = { ink: 'text-ink', accent: 'text-accent', warn: 'text-warn' };
+	const tones = { ink: 'text-ink', accent: 'text-accent', good: 'text-good', warn: 'text-warn' };
 </script>
 
 <div class={cn('min-w-0', className)}>
-	<p class="font-mono text-[0.6875rem] tracking-[0.12em] text-ink-3 uppercase">{label}</p>
+	<p class="eyebrow">{label}</p>
 	<p class={cn('figure mt-0.5 text-2xl leading-tight font-medium', tones[tone])}>
 		{#if children}{@render children()}{:else}{value}{/if}
 	</p>

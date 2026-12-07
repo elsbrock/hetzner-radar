@@ -20,7 +20,7 @@
 
 <div
 	class={cn(
-		'flex flex-col items-center justify-center rounded-lg border border-dashed border-line-strong px-6 py-10 text-center',
+		'flex flex-col items-center justify-center rounded-lg bg-surface px-6 py-10 text-center',
 		className
 	)}
 >

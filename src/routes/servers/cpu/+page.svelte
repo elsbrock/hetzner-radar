@@ -61,9 +61,8 @@
 	jsonLd={[breadcrumbJsonLd, itemListJsonLd]}
 />
 
-<div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		eyebrow="Browse by CPU"
 		title="Hetzner servers by CPU"
 		lede="One page per CPU model with the current cheapest price, common configurations and 90 days of price history."
 	>

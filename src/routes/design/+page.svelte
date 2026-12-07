@@ -2,6 +2,7 @@
 	import Bell from '@lucide/svelte/icons/bell';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
+	import { formatDay } from '$lib/format';
 	import Monitor from '@lucide/svelte/icons/monitor';
 	import Search from '@lucide/svelte/icons/search';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
@@ -31,12 +32,12 @@
 	import ColumnChart from '$lib/charts/ColumnChart.svelte';
 	import Heatmap from '$lib/charts/Heatmap.svelte';
 	import LineChart from '$lib/charts/LineChart.svelte';
+	import { applyTheme } from '$lib/prefs.svelte';
 
 	type Theme = 'system' | 'light' | 'dark';
 	let theme: Theme = $state('system');
 	$effect(() => {
-		if (theme === 'system') document.documentElement.removeAttribute('data-theme');
-		else document.documentElement.dataset.theme = theme;
+		applyTheme(theme);
 	});
 
 	let ram: [number, number] = $state([5, 8]);
@@ -72,11 +73,7 @@
 	];
 	const counts = line.slice(-30).map((i) => ({
 		key: i,
-		label: new Date(start + i * DAY).toLocaleDateString('en-GB', {
-			day: 'numeric',
-			month: 'short',
-			timeZone: 'UTC'
-		}),
+		label: formatDay(start + i * DAY),
 		value: 180 + Math.round(Math.sin(i / 3) * 40 + (i % 7) * 4)
 	}));
 	const locations = [
@@ -121,7 +118,7 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<div class="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
 	<PageHeader
 		title="Design system"
 		lede="Tokens, primitives and charts used across Server Radar. Development only."

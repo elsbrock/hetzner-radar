@@ -25,8 +25,8 @@
 	];
 </script>
 
-<footer class="mt-24 border-t border-line bg-surface">
-	<div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+<footer class="mt-16 border-t border-line bg-surface">
+	<div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_3fr] md:gap-10">
 		<div class="max-w-xs">
 			<a href="/" class="flex items-center gap-2 font-semibold"><Logo /> Server Radar</a>
 			<p class="mt-3 text-sm text-ink-2">
@@ -34,22 +34,24 @@
 				server reaches your price.
 			</p>
 		</div>
-		{#each columns as column (column.title)}
-			<div>
-				<h2 class="text-label font-medium text-ink-3">{column.title}</h2>
-				<ul class="mt-3 grid gap-2 text-sm">
-					{#each column.links as link (link.href)}
-						<li>
-							<a
-								href={link.href}
-								class="text-ink-2 hover:text-ink"
-								rel={link.href.startsWith('http') ? 'noopener' : undefined}>{link.label}</a
-							>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/each}
+		<div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
+			{#each columns as column (column.title)}
+				<div>
+					<h2 class="eyebrow">{column.title}</h2>
+					<ul class="mt-3 grid gap-2 text-sm">
+						{#each column.links as link (link.href)}
+							<li>
+								<a
+									href={link.href}
+									class="text-ink-2 hover:text-ink"
+									rel={link.href.startsWith('http') ? 'noopener' : undefined}>{link.label}</a
+								>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/each}
+		</div>
 	</div>
 	<div class="border-t border-line">
 		<p class="mx-auto max-w-7xl px-4 py-4 text-label text-ink-3 sm:px-6">

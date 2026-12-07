@@ -14,7 +14,7 @@
 
 <div class="mx-auto max-w-md px-4 pb-16 sm:px-6">
 	{#if data.signedIn}
-		<PageHeader eyebrow="Account" title="Sign out?" />
+		<PageHeader title="Sign out?" />
 
 		<Panel class="mt-2">
 			<form method="POST" class="flex flex-wrap justify-end gap-2">
@@ -23,7 +23,7 @@
 			</form>
 		</Panel>
 	{:else}
-		<PageHeader eyebrow="Signed out" title="Goodbye." />
+		<PageHeader title="Goodbye." />
 
 		<Panel class="mt-2">
 			<EmptyState title="You’re signed out." icon={Hand} class="border-0 py-6">

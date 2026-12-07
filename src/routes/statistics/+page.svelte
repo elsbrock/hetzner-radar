@@ -91,21 +91,22 @@
 	{jsonLd}
 />
 
-<div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		eyebrow="Statistics"
 		title={`The auction ${over}`}
 		lede="Daily figures from every auction server we’ve seen: how prices move, what a GB of memory or a TB of storage costs, and what’s on offer where. Net prices, before VAT and the IPv4 address."
 	>
-		{#if data.ranges.length > 1}
-			<Segmented
-				label="Period"
-				size="sm"
-				value={data.range}
-				options={data.ranges.map((r) => ({ value: r, label: HISTORY_RANGE_LABELS[r] }))}
-				onchange={showRange}
-			/>
-		{/if}
+		{#snippet actions()}
+			{#if data.ranges.length > 1}
+				<Segmented
+					label="Period"
+					size="sm"
+					value={data.range}
+					options={data.ranges.map((r) => ({ value: r, label: HISTORY_RANGE_LABELS[r] }))}
+					onchange={showRange}
+				/>
+			{/if}
+		{/snippet}
 		{#if data.generatedAt}
 			<p class="text-label text-ink-3">
 				{stats?.days.length ?? 0} days · updated {relativeTime(data.generatedAt)}
@@ -128,7 +129,10 @@
 			</EmptyState>
 		</div>
 	{:else}
-		<section aria-label="Today" class="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-5">
+		<section
+			aria-label="Today"
+			class="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 *:first:col-span-2 md:grid-cols-5 md:gap-x-0 md:divide-x md:divide-line md:*:px-5 md:*:first:col-span-1 md:*:first:pl-0"
+		>
 			<Stat
 				label="Price index"
 				value={index === null ? '—' : index.toFixed(2)}
@@ -137,7 +141,7 @@
 			<Stat
 				label="30-day change"
 				value={trend === null ? '—' : `${trend > 0 ? '+' : ''}${trend.toFixed(1)}%`}
-				tone={trend !== null && trend < 0 ? 'accent' : 'ink'}
+				tone={trend !== null && trend < 0 ? 'good' : 'ink'}
 				note={trend === null ? 'not enough history' : trend < 0 ? 'cheaper' : 'pricier'}
 			/>
 			<Stat

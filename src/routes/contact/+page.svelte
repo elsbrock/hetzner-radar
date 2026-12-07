@@ -18,14 +18,13 @@
 	path="/contact"
 />
 
-<div class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		eyebrow="Contact"
 		title="Get in touch"
 		lede="For bug reports and feature requests, please use GitHub Issues. For general questions or feedback, you can reach me via email or Discord."
 	/>
 
-	<div class="pt-8">
+	<div class="max-w-3xl pt-8">
 		<section class="grid gap-4 md:grid-cols-3">
 			<a href="{GITHUB_URL}/issues" class={cardClass}>
 				<span class={indexClass}>01 <GitHubMark class="size-4" /></span>

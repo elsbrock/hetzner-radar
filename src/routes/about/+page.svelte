@@ -63,13 +63,13 @@
 	jsonLd={[breadcrumbJsonLd, articleJsonLd]}
 />
 
-<div class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
 		title="Why I run Server Radar"
 		lede="A spare-time project that watches Hetzner's server market so you don't have to."
 	/>
 
-	<div class="pt-8">
+	<div class="max-w-3xl pt-8">
 		<div class="prose-ui">
 			<!-- The story -->
 			<section>
