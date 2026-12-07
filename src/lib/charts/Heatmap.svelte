@@ -202,9 +202,9 @@
 						</th>
 						{#each periods as p (p.from)}
 							{@const v = mean(row.values, p.from, p.to)}
-							<td class="figure text-right text-label"
-								>{v === null ? '–' : `${Math.round(v * 100)}%`}</td
-							>
+							<td class="figure text-right text-label">
+								{v === null ? '–' : `${Math.round(v * 100)}%`}
+							</td>
 						{/each}
 					</tr>
 				{/each}

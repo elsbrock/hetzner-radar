@@ -167,9 +167,9 @@
 				<EmptyState title="No price alerts yet" icon={Bell}>
 					Narrow down a search to the servers you want, then press “Alert me” and name your price.
 					{#snippet actions()}
-						<Button variant="primary" href="/analyze"
-							><Search class="size-4" /> Start a search</Button
-						>
+						<Button variant="primary" href="/analyze">
+							<Search class="size-4" /> Start a search
+						</Button>
 					{/snippet}
 				</EmptyState>
 			{:else}

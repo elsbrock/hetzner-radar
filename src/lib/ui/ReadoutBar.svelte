@@ -25,7 +25,7 @@
 <section
 	aria-label={label}
 	class={cn(
-		'grid grid-cols-2 gap-x-4 gap-y-5 max-sm:[&:has(>:nth-child(3):last-child)]:grid-cols-3 max-sm:[&>:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2 sm:flex sm:flex-wrap sm:gap-x-14',
+		'grid grid-cols-2 gap-x-4 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-14 max-sm:[&:has(>:nth-child(3):last-child)]:grid-cols-3 max-sm:[&>:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2',
 		className
 	)}
 >

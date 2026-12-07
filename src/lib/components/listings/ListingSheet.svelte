@@ -150,9 +150,9 @@
 				{/if}
 				{#if verdict}
 					<p class="mt-2 text-label text-ink-2">
-						<span class="font-medium {verdict.tone === 'good' ? 'text-good' : 'text-ink'}"
-							>{verdict.text[0].toUpperCase() + verdict.text.slice(1)}.</span
-						>
+						<span class="font-medium {verdict.tone === 'good' ? 'text-good' : 'text-ink'}">
+							{verdict.text[0].toUpperCase() + verdict.text.slice(1)}.
+						</span>
 						This machine usually goes for {prefs.price(verdict.usual)}: its cheapest price on a
 						typical day over the last 90 days. The lowest was {prefs.price(verdict.low)}.
 					</p>

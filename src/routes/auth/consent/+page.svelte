@@ -91,8 +91,9 @@
 					}}
 				>
 					<input type="hidden" name="consent_code" value={data.consentCode} />
-					<Button type="submit" variant="primary" class="w-full" disabled={submitting}>Allow</Button
-					>
+					<Button type="submit" variant="primary" class="w-full" disabled={submitting}>
+						Allow
+					</Button>
 				</form>
 			</div>
 		</div>

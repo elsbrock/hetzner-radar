@@ -189,9 +189,9 @@
 									<td class="figure text-right text-ink">
 										{cpu.multicoreScore?.toLocaleString('en-US') ?? '—'}
 									</td>
-									<td class="figure hidden text-right text-ink-2 sm:table-cell"
-										>{cpu.listings.length}</td
-									>
+									<td class="figure hidden text-right text-ink-2 sm:table-cell">
+										{cpu.listings.length}
+									</td>
 									<td class="figure text-right text-ink">
 										{cheapest ? prefs.price(cost(cheapest)) : '—'}
 									</td>

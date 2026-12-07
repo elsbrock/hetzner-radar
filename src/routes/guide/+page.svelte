@@ -112,8 +112,9 @@
 									section.id
 										? 'border-accent font-medium text-accent'
 										: 'border-transparent text-ink-3 hover:border-line-strong hover:text-ink'}"
-									>{section.label}</a
 								>
+									{section.label}
+								</a>
 							</li>
 						{/each}
 					</ul>
@@ -129,9 +130,9 @@
 						(also known as Server-Bidding or Serverbörse) sells dedicated servers that previous customers
 						have cancelled — typically machines from earlier product lines. Before a server is listed,
 						Hetzner
-						<a href="https://docs.hetzner.com/robot/general/server-auction-faqs/" rel="noopener"
-							>tests the hardware and wipes the disks</a
-						>. Defective hardware is replaced free of charge during the contract.
+						<a href="https://docs.hetzner.com/robot/general/server-auction-faqs/" rel="noopener">
+							tests the hardware and wipes the disks
+						</a>. Defective hardware is replaced free of charge during the contract.
 					</p>
 					<p>
 						Despite the name, there is no bidding. Each listing starts at a fixed price for its
@@ -165,9 +166,9 @@
 					<p>
 						For years the auction was a reliable source of cheap compute, but 2026 changed the
 						baseline. In February 2026 Hetzner
-						<a href="https://www.hetzner.com/pressroom/statement-price-adjustment/" rel="noopener"
-							>announced price increases</a
-						>
+						<a href="https://www.hetzner.com/pressroom/statement-price-adjustment/" rel="noopener">
+							announced price increases
+						</a>
 						across its portfolio, effective April 1, 2026 — including roughly 3% on auction listings,
 						applied to new orders and existing contracts alike. Setup fees for regular dedicated servers
 						rose in April (the auction has none), and in June 2026 Hetzner restructured its dedicated
@@ -182,8 +183,9 @@
 					</p>
 					<p>
 						The practical takeaway: individual listings still get cheaper the longer they sit, but
-						the overall price level has shifted upward. Our <a href="/statistics">statistics page</a
-						>
+						the overall price level has shifted upward. Our <a href="/statistics">
+							statistics page
+						</a>
 						shows how auction prices, volume, and hardware mix have developed, and the
 						<a href="/servers/cpu">per-CPU pages</a> show price ranges for specific models.
 					</p>
@@ -296,9 +298,9 @@
 					<h2>Using AI assistants (MCP)</h2>
 					<p>
 						Server Radar exposes a
-						<a href="https://modelcontextprotocol.io" rel="noopener noreferrer"
-							>Model Context Protocol</a
-						>
+						<a href="https://modelcontextprotocol.io" rel="noopener noreferrer">
+							Model Context Protocol
+						</a>
 						server, so an AI assistant can query the auction on your behalf instead of you translating
 						a question into filter sliders. Add <code>https://radar.iodev.org/mcp</code>
 						as a custom connector in Claude (Settings → Connectors → Add custom connector), or point any

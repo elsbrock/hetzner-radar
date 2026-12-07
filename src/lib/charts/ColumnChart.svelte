@@ -110,8 +110,10 @@
 							y={y(t)}
 							dy="0.32em"
 							text-anchor="end"
-							class="figure fill-ink-3 text-[11px]">{formatY(t)}</text
+							class="figure fill-ink-3 text-[11px]"
 						>
+							{formatY(t)}
+						</text>
 					{/each}
 					{#each bars as bar, i (bar.key)}
 						{@const cx = margin.left + band * (i + 0.5)}
@@ -131,9 +133,14 @@
 							onpointerenter={() => (active = i)}
 						/>
 						{#if i % labelEvery === 0}
-							<text x={cx} y={height - 6} text-anchor="middle" class="figure fill-ink-3 text-[11px]"
-								>{bar.label}</text
+							<text
+								x={cx}
+								y={height - 6}
+								text-anchor="middle"
+								class="figure fill-ink-3 text-[11px]"
 							>
+								{bar.label}
+							</text>
 						{/if}
 					{/each}
 				</svg>

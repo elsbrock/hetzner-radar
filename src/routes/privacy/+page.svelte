@@ -75,9 +75,9 @@
 
 				<h4 class="mt-6 mb-2 font-semibold text-ink">Hosted on Cloudflare Pages</h4>
 				<p>
-					Server Radar is now hosted on <a href="https://www.cloudflare.com/" class="link"
-						>Cloudflare Pages</a
-					>. Cloudflare may automatically collect certain information when you visit our site,
+					Server Radar is now hosted on <a href="https://www.cloudflare.com/" class="link">
+						Cloudflare Pages
+					</a>. Cloudflare may automatically collect certain information when you visit our site,
 					including:
 				</p>
 				<ul>
@@ -91,17 +91,17 @@
 				</ul>
 				<p>
 					For more details, please refer to
-					<a href="https://www.cloudflare.com/privacypolicy" class="link"
-						>Cloudflare's Privacy Policy</a
-					>.
+					<a href="https://www.cloudflare.com/privacypolicy" class="link">
+						Cloudflare's Privacy Policy
+					</a>.
 				</p>
 
 				<h4 class="mt-6 mb-2 font-semibold text-ink">Cloudflare Web Analytics</h4>
 				<p>
 					We utilize
-					<a href="https://www.cloudflare.com/products/web-analytics/" class="link"
-						>Cloudflare Web Analytics</a
-					>
+					<a href="https://www.cloudflare.com/products/web-analytics/" class="link">
+						Cloudflare Web Analytics
+					</a>
 					to gain further insights into how visitors interact with Server Radar.
 				</p>
 				<ul>

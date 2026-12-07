@@ -276,8 +276,9 @@
 		</div>
 		<p class="mt-8 text-label text-ink-3">
 			Built from the daily lowest price of every auction server. Standard servers have fixed prices
-			and are left out. Want a figure for your own search? <a class="link" href="/analyze">Search</a
-			>
+			and are left out. Want a figure for your own search? <a class="link" href="/analyze">
+				Search
+			</a>
 			shows the price history for any filter. The daily prices behind this page are an open dataset:
 			<a class="link" href="/data/history.json">history.json</a>.
 		</p>

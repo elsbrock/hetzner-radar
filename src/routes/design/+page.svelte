@@ -178,9 +178,9 @@
 			<p class="mt-2 text-label text-ink-3">Label size, 13px — the smallest text on the site.</p>
 			<p class="mt-2 max-w-[62ch] text-ink-2">
 				On a console, counts, prices and countdowns at display size are
-				<span class="console inline-block rounded-sm px-1.5 py-0.5 align-middle"
-					><span class="readout text-2xl text-signal">04:12</span></span
-				>
+				<span class="console inline-block rounded-sm px-1.5 py-0.5 align-middle">
+					<span class="readout text-2xl text-signal">04:12</span>
+				</span>
 				readouts: the Doto dot matrix, in <span class="figure text-ink">.readout</span> or the Readout
 				component. Never on paper, never below display size.
 			</p>

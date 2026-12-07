@@ -248,8 +248,10 @@
 						y={y(t)}
 						dy="0.32em"
 						text-anchor="end"
-						class="figure fill-ink-3 text-[11px]">{compactNumber(t)}</text
+						class="figure fill-ink-3 text-[11px]"
 					>
+						{compactNumber(t)}
+					</text>
 				{/each}
 				{#each xTicks as t (t)}
 					<line
@@ -264,8 +266,10 @@
 						x={x(t)}
 						y={height - 6}
 						text-anchor={x(t) > width - 24 ? 'end' : 'middle'}
-						class="figure fill-ink-3 text-[11px]">{formatPrice(t, true)}</text
+						class="figure fill-ink-3 text-[11px]"
 					>
+						{formatPrice(t, true)}
+					</text>
 				{/each}
 
 				<path
@@ -310,9 +314,10 @@
 						x={l.x}
 						y={l.y}
 						text-anchor={l.anchor}
-						class="pointer-events-none fill-ink text-[12px] font-medium [paint-order:stroke] [stroke-width:4px] [stroke:var(--bg)]"
-						>{l.text}</text
+						class="pointer-events-none fill-ink [stroke:var(--bg)] [stroke-width:4px] text-[12px] font-medium [paint-order:stroke]"
 					>
+						{l.text}
+					</text>
 				{/each}
 			</svg>
 

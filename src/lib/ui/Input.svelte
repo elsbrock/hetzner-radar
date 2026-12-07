@@ -41,7 +41,7 @@
 		)}
 		{...rest}
 	/>
-	{#if suffix}<span class={cn('text-ink-3', size === 'sm' ? 'pr-2.5 text-label' : 'pr-3 text-sm')}
-			>{suffix}</span
-		>{/if}
+	{#if suffix}<span class={cn('text-ink-3', size === 'sm' ? 'pr-2.5 text-label' : 'pr-3 text-sm')}>
+			{suffix}
+		</span>{/if}
 </div>

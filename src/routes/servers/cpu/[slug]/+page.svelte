@@ -268,20 +268,21 @@
 							<a
 								href="/servers/cpu/{r.slug}"
 								class="font-semibold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)"
-								>{r.displayName}</a
 							>
+								{r.displayName}
+							</a>
 							<p class="text-label text-ink-3">
-								{#if r.multicoreScore}Geekbench <span class="figure"
-										>{r.multicoreScore.toLocaleString('en-US')}</span
-									> ·{/if}
+								{#if r.multicoreScore}Geekbench <span class="figure">
+										{r.multicoreScore.toLocaleString('en-US')}
+									</span> ·{/if}
 								{r.listings.length} listed
 							</p>
 						</div>
 						{#if from}
 							<p class="shrink-0 text-right text-label whitespace-nowrap text-ink-3">
-								from <span class="figure text-sm font-medium text-ink"
-									>{prefs.price(cost(from))}</span
-								>
+								from <span class="figure text-sm font-medium text-ink">
+									{prefs.price(cost(from))}
+								</span>
 							</p>
 						{/if}
 					</li>

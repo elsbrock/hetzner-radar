@@ -201,16 +201,20 @@
 								y={y(t)}
 								dy="0.32em"
 								text-anchor="end"
-								class="figure fill-ink-3 text-[11px]">{formatY(t)}</text
+								class="figure fill-ink-3 text-[11px]"
 							>
+								{formatY(t)}
+							</text>
 						{/each}
 						{#each xTicks as t (t)}
 							<text
 								x={x(t)}
 								y={height - 6}
 								text-anchor="middle"
-								class="figure fill-ink-3 text-[11px]">{formatTick(t)}</text
+								class="figure fill-ink-3 text-[11px]"
 							>
+								{formatTick(t)}
+							</text>
 						{/each}
 
 						{#if area && series.length === 1}
@@ -287,9 +291,9 @@
 										class="h-0.5 w-3 shrink-0 rounded-full"
 										style:background={seriesColor(s.slot)}
 									></span>
-									<span class="figure font-medium text-ink"
-										>{v === undefined || v === null ? '–' : formatY(v)}</span
-									>
+									<span class="figure font-medium text-ink">
+										{v === undefined || v === null ? '–' : formatY(v)}
+									</span>
 									{#if series.length > 1}<span class="text-ink-3">{s.label}</span>{/if}
 								</p>
 							{/each}
@@ -314,8 +318,9 @@
 							<td class="figure">{formatX(xv)}</td>
 							{#each series as s, j (s.id)}
 								{@const v = byX[j].get(xv)}
-								<td class="figure text-right">{v === undefined || v === null ? '–' : formatY(v)}</td
-								>
+								<td class="figure text-right">
+									{v === undefined || v === null ? '–' : formatY(v)}
+								</td>
 							{/each}
 						</tr>
 					{:else}

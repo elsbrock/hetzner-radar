@@ -324,10 +324,9 @@
 						<SlidersHorizontal class="size-4" /> Filter
 						{#if chips.length}<span
 								class="figure rounded-full bg-signal px-1.5 text-[0.6875rem] leading-4 text-signal-ink"
-								><span class="sr-only">(</span>{chips.length}<span class="sr-only">
-									active)</span
-								></span
-							>{/if}
+							>
+								<span class="sr-only">(</span>{chips.length}<span class="sr-only"> active)</span>
+							</span>{/if}
 					</Button>
 					<Select
 						size="sm"
@@ -400,9 +399,9 @@
 									{way.gain === 1 ? 'server' : 'servers'}
 								</Button>
 							{/each}
-							<Button variant="ghost" onclick={reset}
-								><RotateCcw class="size-4" /> Reset filter</Button
-							>
+							<Button variant="ghost" onclick={reset}>
+								<RotateCcw class="size-4" /> Reset filter
+							</Button>
 						{/snippet}
 					</EmptyState>
 				{:else}
@@ -436,9 +435,9 @@
 			<Link class="size-4" /> Copy link
 		</Button>
 		{#if !isDefault}
-			<Button variant="ghost" size="sm" class="ml-auto" onclick={reset}
-				><RotateCcw class="size-3.5" /> Reset</Button
-			>
+			<Button variant="ghost" size="sm" class="ml-auto" onclick={reset}>
+				<RotateCcw class="size-3.5" /> Reset
+			</Button>
 		{/if}
 	</div>
 	<FilterPanel bind:filter listings={data.listings} />

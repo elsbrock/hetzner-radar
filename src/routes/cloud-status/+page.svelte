@@ -472,9 +472,9 @@
 										title="{location.city} · history"
 										onclick={() => openHistory({ kind: 'location', locationId: location.id })}
 									>
-										<span class="hidden font-sans text-xs tracking-normal normal-case lg:inline"
-											>{location.city}</span
-										>
+										<span class="hidden font-sans text-xs tracking-normal normal-case lg:inline">
+											{location.city}
+										</span>
 										<span class="lg:ml-1">{location.name}</span>
 									</button>
 								</th>
@@ -566,9 +566,9 @@
 											{/if}
 										</td>
 									{/each}
-									<td class="figure hidden text-right text-ink-2 sm:table-cell"
-										>{count}/{offered}</td
-									>
+									<td class="figure hidden text-right text-ink-2 sm:table-cell">
+										{count}/{offered}
+									</td>
 								</tr>
 							{/each}
 						{/each}
@@ -576,15 +576,15 @@
 				</table>
 			</div>
 			<p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-ink-3">
-				<span class="flex items-center gap-1.5"
-					><span class="dot" data-state="available"></span> In stock</span
-				>
+				<span class="flex items-center gap-1.5">
+					<span class="dot" data-state="available"></span> In stock
+				</span>
 				<span class="flex items-center gap-1.5">
 					<span class="dot" data-state="supported"></span> Out of stock, with time since last in stock
 				</span>
-				<span class="flex items-center gap-1.5"
-					><span aria-hidden="true">–</span> Not offered there</span
-				>
+				<span class="flex items-center gap-1.5">
+					<span aria-hidden="true">–</span> Not offered there
+				</span>
 			</p>
 		{/if}
 

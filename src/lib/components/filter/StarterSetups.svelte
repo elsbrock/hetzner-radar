@@ -32,7 +32,7 @@
 		<h2 id="setups-{uid}" class="eyebrow mb-2">Start from</h2>
 		<ul
 			use:scrollFade
-			class="scroll-fade -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:auto-cols-fr lg:grid-flow-col lg:overflow-visible lg:px-0"
+			class="scroll-fade -mx-4 flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:auto-cols-fr lg:grid-flow-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
 		>
 			{#each setups as setup (setup.id)}
 				<li class="shrink-0 snap-start lg:min-w-0">
@@ -48,11 +48,11 @@
 						<span class="block text-sm font-medium text-ink">{setup.label}</span>
 						<span class="block text-label text-balance text-ink-3">
 							{setup.detail}<span class="lg:hidden">&nbsp;·</span>
-							<span class="lg:block"
-								><span class="figure text-ink-2">{setup.count}</span>
+							<span class="lg:block">
+								<span class="figure text-ink-2">{setup.count}</span>
 								{setup.count === 1 ? 'server' : 'servers'} from
-								<span class="figure text-ink-2">{prefs.price(setup.from, true)}</span></span
-							>
+								<span class="figure text-ink-2">{prefs.price(setup.from, true)}</span>
+							</span>
 						</span>
 					</button>
 				</li>

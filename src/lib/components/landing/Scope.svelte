@@ -129,8 +129,10 @@
 				<text
 					x={at.x}
 					y={at.y + (mid === 180 ? 12 : 4)}
-					text-anchor={mid === 180 ? 'middle' : mid < 180 ? 'start' : 'end'}>{s.label}</text
+					text-anchor={mid === 180 ? 'middle' : mid < 180 ? 'start' : 'end'}
 				>
+					{s.label}
+				</text>
 			{/each}
 		</g>
 

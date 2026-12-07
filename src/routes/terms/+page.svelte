@@ -224,9 +224,9 @@
 			<section>
 				<h2>10. Governing Law</h2>
 				<p>
-					These Terms are governed by and construed in accordance with the laws of <strong
-						>Germany</strong
-					>, without regard to its conflict of law principles.
+					These Terms are governed by and construed in accordance with the laws of <strong>
+						Germany
+					</strong>, without regard to its conflict of law principles.
 				</p>
 			</section>
 
@@ -234,10 +234,10 @@
 				<h2>11. Disclaimer of Affiliation</h2>
 				<p>
 					<strong>Server Radar</strong> is an independent project and is
-					<strong
-						>not affiliated with, endorsed by, or in any way officially connected to Hetzner</strong
-					>. The Service is not an official Hetzner website, and Hetzner does not sponsor or endorse
-					Server Radar.
+					<strong>
+						not affiliated with, endorsed by, or in any way officially connected to Hetzner
+					</strong>. The Service is not an official Hetzner website, and Hetzner does not sponsor or
+					endorse Server Radar.
 				</p>
 			</section>
 

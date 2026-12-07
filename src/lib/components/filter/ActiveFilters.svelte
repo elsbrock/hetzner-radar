@@ -54,9 +54,9 @@
 		>
 			<span class="truncate">{chip.label}</span>
 			{#if chip.gain > 0}
-				<span class="whitespace-nowrap text-ink-3"
-					><span class="figure">+{chip.gain}</span> more</span
-				>
+				<span class="whitespace-nowrap text-ink-3">
+					<span class="figure">+{chip.gain}</span> more
+				</span>
 			{/if}
 			<X class="size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
 		</button>

@@ -44,8 +44,10 @@
 								<a
 									href={link.href}
 									class="text-ink-2 hover:text-ink"
-									rel={link.href.startsWith('http') ? 'noopener' : undefined}>{link.label}</a
+									rel={link.href.startsWith('http') ? 'noopener' : undefined}
 								>
+									{link.label}
+								</a>
 							</li>
 						{/each}
 					</ul>

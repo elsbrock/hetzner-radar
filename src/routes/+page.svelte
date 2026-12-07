@@ -170,9 +170,9 @@
 					data.datacenters
 				)} datacenters
 			</span>
-			<time class="readout min-w-[8ch] text-right text-sm tracking-[0.08em] text-ink-2"
-				>{clock}</time
-			>
+			<time class="readout min-w-[8ch] text-right text-sm tracking-[0.08em] text-ink-2">
+				{clock}
+			</time>
 		</div>
 
 		<div class="grid items-center gap-10 py-10 lg:grid-cols-[1.1fr_1fr] lg:py-12">
@@ -248,10 +248,10 @@
 									{l.cpu}
 								</button>
 								<p class="flex flex-col text-label text-ink-3 sm:flex-row sm:gap-1.5">
-									<span class="truncate"
-										>{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') ||
-											'no drives'}</span
-									>
+									<span class="truncate">
+										{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') ||
+											'no drives'}
+									</span>
 									<span class="max-sm:hidden" aria-hidden="true">·</span>
 									<span class="shrink-0 truncate">{datacenterName(l.datacenter)}</span>
 								</p>
@@ -298,13 +298,14 @@
 								<span class="md:hidden">{l.ram_size} GB · </span>{storageLines(l).join(' · ') ||
 									'no drives'}
 							</span>
-							<span class="truncate text-sm text-ink-3 max-md:hidden"
-								>{datacenterName(l.datacenter)}</span
-							>
+							<span class="truncate text-sm text-ink-3 max-md:hidden">
+								{datacenterName(l.datacenter)}
+							</span>
 							<span
 								class="figure text-right font-medium text-ink max-md:col-start-2 max-md:row-start-1"
-								>{prefs.price(monthlyPrice(l, prefs.view))}</span
 							>
+								{prefs.price(monthlyPrice(l, prefs.view))}
+							</span>
 						</a>
 					</li>
 				{/each}
