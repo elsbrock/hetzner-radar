@@ -364,7 +364,9 @@
 			The status service did not answer. This page retries every minute.
 		</EmptyState>
 	{:else}
-		<div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+		<div
+			class="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-0 md:divide-x md:divide-line md:*:px-5 md:*:first:pl-0"
+		>
 			<Stat
 				label="In stock now"
 				value="{summary.inStock} of {summary.pairs}"
@@ -385,9 +387,12 @@
 		</div>
 
 		{#if data.insights.length}
-			<ul class="mt-6 grid gap-2 text-sm text-ink-2 sm:grid-cols-2">
+			<ul
+				class="mt-8 grid gap-x-10 gap-y-3 border-t border-line pt-4 text-sm text-ink-2 md:grid-cols-3"
+				aria-label="Right now"
+			>
 				{#each data.insights as insight (insight)}
-					<li class="signal-edge rounded-md bg-surface px-3 py-2">{insight}</li>
+					<li>{insight}</li>
 				{/each}
 			</ul>
 		{/if}
@@ -439,10 +444,7 @@
 				</Button>
 			</EmptyState>
 		{:else}
-			<div
-				use:scrollFade
-				class="scroll-fade relative mt-4 overflow-x-auto rounded-lg border border-line"
-			>
+			<div use:scrollFade class="scroll-fade relative mt-4 overflow-x-auto">
 				<table class="table-ui matrix">
 					<caption class="sr-only">
 						Availability of {shownTypes} server types in {status.locations.length} locations
@@ -457,7 +459,7 @@
 								>
 									<button
 										type="button"
-										class="w-full rounded-sm px-1 py-0.5 hover:text-ink"
+										class="w-full rounded-sm px-1 py-0.5 hover:text-ink max-sm:px-0"
 										title="{location.city} · history"
 										onclick={() => openHistory({ kind: 'location', locationId: location.id })}
 									>
@@ -577,7 +579,7 @@
 			</p>
 		{/if}
 
-		<section class="page-band mt-12 rounded-lg border border-line px-5 py-6 sm:px-8">
+		<section class="mt-12 border-t border-line-strong pt-6">
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 				<div>
 					<h2 class="text-title">Waiting for a type to come back?</h2>
@@ -701,6 +703,8 @@
 	.matrix :global(th[scope='row']) {
 		padding: 0.5rem 0.75rem;
 		white-space: nowrap;
+		/* A row's rule, the same weight across the row. */
+		border-bottom-color: var(--line);
 	}
 	.matrix :global(.group-row th) {
 		padding: 0.375rem 0.75rem;
@@ -727,5 +731,23 @@
 	.dot[data-state='available'] {
 		border-color: var(--good);
 		background: var(--good);
+	}
+	/* Phones: tighter cells, so all six locations fit without scrolling. */
+	@media (width < 40rem) {
+		.matrix :global(th),
+		.matrix :global(td) {
+			padding-inline: 0.25rem;
+		}
+		.matrix :global(th[scope='row']),
+		.matrix :global(.group-row th),
+		.matrix :global(thead th:first-child) {
+			padding-inline: 0 0.5rem;
+		}
+		.matrix :global(thead th) {
+			letter-spacing: 0;
+		}
+		.cell {
+			min-width: 1.75rem;
+		}
 	}
 </style>
