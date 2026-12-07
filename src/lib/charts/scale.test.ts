@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compactNumber, linear, nearestIndex, niceTicks, timeTicks } from './scale';
+import { areMonthTicks, compactNumber, linear, nearestIndex, niceTicks, timeTicks } from './scale';
 
 describe('chart scales', () => {
 	it('maps a domain linearly onto a range, including inverted ranges', () => {
@@ -23,6 +23,22 @@ describe('chart scales', () => {
 		const ticks = timeTicks(start, start + 30 * day, 6);
 		expect(ticks.length).toBeLessThanOrEqual(6);
 		for (const t of ticks) expect(t % day).toBe(0);
+	});
+
+	it('puts ticks on the first of the month over long spans', () => {
+		const start = Date.UTC(2025, 4, 2);
+		const ticks = timeTicks(start, Date.UTC(2026, 11, 6), 6);
+		expect(ticks.length).toBeLessThanOrEqual(6);
+		expect(ticks.map((t) => new Date(t).toISOString().slice(0, 10))).toEqual([
+			'2025-07-01',
+			'2025-10-01',
+			'2026-01-01',
+			'2026-04-01',
+			'2026-07-01',
+			'2026-10-01'
+		]);
+		expect(areMonthTicks(ticks)).toBe(true);
+		expect(areMonthTicks(timeTicks(start, start + 30 * 86_400_000, 6))).toBe(false);
 	});
 
 	it('finds the nearest value in a sorted array', () => {

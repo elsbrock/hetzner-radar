@@ -40,13 +40,17 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const TIME_STEPS = [HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 28 * DAY];
+const MONTH_STEPS = [1, 2, 3, 6, 12];
+const AVERAGE_MONTH = 30.44 * DAY;
 
 /**
  * Tick timestamps (epoch ms) inside [min, max], at most `maxCount`, aligned to
- * whole UTC hours or days so labels read as round times.
+ * whole UTC hours or days so labels read as round times. Spans too long for
+ * four-week steps get ticks on the first of every 1, 2, 3, 6 or 12 months.
  */
 export function timeTicks(min: number, max: number, maxCount = 6): number[] {
 	if (!(max > min)) return [min];
+	if ((max - min) / (28 * DAY) > maxCount) return monthTicks(min, max, maxCount);
 	const step =
 		TIME_STEPS.find((s) => (max - min) / s <= maxCount) ??
 		Math.ceil((max - min) / maxCount / DAY) * DAY;
@@ -54,6 +58,32 @@ export function timeTicks(min: number, max: number, maxCount = 6): number[] {
 	const ticks: number[] = [];
 	for (let t = first; t <= max; t += step) ticks.push(t);
 	return ticks;
+}
+
+function monthTicks(min: number, max: number, maxCount: number): number[] {
+	const from = new Date(min);
+	const year = from.getUTCFullYear();
+	const first = from.getUTCMonth() + (Date.UTC(year, from.getUTCMonth(), 1) < min ? 1 : 0);
+	const ticksEvery = (months: number) => {
+		const ticks: number[] = [];
+		// Aligned to the calendar: January, April, July and October for quarters.
+		for (let m = Math.ceil(first / months) * months; Date.UTC(year, m, 1) <= max; m += months) {
+			ticks.push(Date.UTC(year, m, 1));
+		}
+		return ticks;
+	};
+	for (const months of MONTH_STEPS) {
+		const ticks = ticksEvery(months);
+		if (ticks.length <= maxCount) return ticks;
+	}
+	return ticksEvery(12 * Math.ceil((max - min) / (12 * AVERAGE_MONTH) / maxCount));
+}
+
+/** True when ticks fall on the first of months rather than on days or hours. */
+export function areMonthTicks(ticks: number[]): boolean {
+	return (
+		ticks.length > 1 && ticks[1] - ticks[0] >= 28 * DAY && new Date(ticks[0]).getUTCDate() === 1
+	);
 }
 
 /** Index of the value in a sorted array closest to `target`. */

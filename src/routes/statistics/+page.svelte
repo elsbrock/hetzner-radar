@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { slugifyCpu } from '@server-radar/core';
+	import { slugifyCpu, type HistoryRange } from '@server-radar/core';
+	import { goto } from '$app/navigation';
 	import Seo from '$lib/components/shell/Seo.svelte';
 	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import Segmented from '$lib/ui/Segmented.svelte';
 	import Stat from '$lib/ui/Stat.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import EmptyState from '$lib/ui/EmptyState.svelte';
@@ -10,11 +12,28 @@
 	import type { LineSeries, SeriesSlot } from '$lib/charts/types';
 	import { latest } from '$lib/statistics';
 	import { prefs } from '$lib/prefs.svelte';
-	import { datacenterName, relativeTime } from '$lib/format';
+	import { datacenterName, formatDay, relativeTime } from '$lib/format';
+	import { HISTORY_RANGE_LABELS } from '$lib/constants';
 
 	let { data } = $props();
 
 	const stats = $derived(data.stats);
+	/** "over the last ninety days", "over the last year", "since May 2025". */
+	const over = $derived(
+		data.range === '1y'
+			? 'over the last year'
+			: data.range === 'all' && stats?.days[0]
+				? `since ${new Date(stats.days[0]).toLocaleDateString('en-GB', {
+						month: 'long',
+						year: 'numeric',
+						timeZone: 'UTC'
+					})}`
+				: 'over the last ninety days'
+	);
+
+	function showRange(range: HistoryRange) {
+		goto(range === '90d' ? '?' : `?range=${range}`, { noScroll: true, keepFocus: true });
+	}
 	const xs = $derived(stats?.days.map((d) => Date.parse(d)) ?? []);
 
 	function line(
@@ -75,15 +94,32 @@
 <div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
 	<PageHeader
 		eyebrow="Statistics"
-		title="The auction over ninety days"
+		title={data.range === '90d' ? 'The auction over ninety days' : `The auction ${over}`}
 		lede="Daily figures from every auction server we’ve seen: how prices move, what a GB of memory or a TB of storage costs, and what’s on offer where. Net prices, before VAT and the IPv4 address."
 	>
+		{#if data.ranges.length > 1}
+			<Segmented
+				label="Period"
+				size="sm"
+				value={data.range}
+				options={data.ranges.map((r) => ({ value: r, label: HISTORY_RANGE_LABELS[r] }))}
+				onchange={showRange}
+			/>
+		{/if}
 		{#if data.generatedAt}
 			<p class="text-label text-ink-3">
 				{stats?.days.length ?? 0} days · updated {relativeTime(data.generatedAt)}
 			</p>
 		{/if}
 	</PageHeader>
+
+	{#if data.reconstructedThrough}
+		<p class="mt-6 max-w-3xl text-label text-ink-3">
+			Up to {formatDay(data.reconstructedThrough)}, figures are rebuilt from recorded price changes
+			rather than seen each day. Servers that kept one price may be missing, so server counts and
+			departures are left out for those days.
+		</p>
+	{/if}
 
 	{#if !stats || stats.days.length === 0}
 		<div class="mt-8">
@@ -127,7 +163,7 @@
 		<div class="mt-4 grid gap-4 lg:grid-cols-2">
 			<Panel title="Price index">
 				<p class="mb-3 text-label text-ink-2">
-					Each day’s prices against each configuration’s own 90-day median. Below 1 means cheaper
+					Each day’s prices against each configuration’s own median {over}. Below 1 means cheaper
 					than usual.
 				</p>
 				<LineChart
@@ -201,9 +237,9 @@
 				/>
 			</Panel>
 			<Panel title="Most listed CPU models">
-				<p class="mb-3 text-label text-ink-2">Distinct servers over the last ninety days.</p>
+				<p class="mb-3 text-label text-ink-2">Distinct servers {over}.</p>
 				<BarList
-					label="Most listed CPU models over ninety days"
+					label="Most listed CPU models {over}"
 					rows={stats.cpuModels.map((c) => ({
 						key: c.cpu,
 						label: c.cpu,
@@ -215,9 +251,9 @@
 				<a class="link mt-3 inline-block text-sm" href="/servers/cpu">All CPUs</a>
 			</Panel>
 			<Panel title="Busiest datacenters">
-				<p class="mb-3 text-label text-ink-2">Distinct servers over the last ninety days.</p>
+				<p class="mb-3 text-label text-ink-2">Distinct servers {over}.</p>
 				<BarList
-					label="Auction servers by datacenter over ninety days"
+					label="Auction servers by datacenter {over}"
 					rows={stats.datacenters.map((d) => ({
 						key: d.datacenter,
 						label: datacenterName(d.datacenter),
@@ -230,7 +266,7 @@
 			Built from the daily lowest price of every auction server. Standard servers have fixed prices
 			and are left out. Want a figure for your own search? <a class="link" href="/analyze">Search</a
 			>
-			shows ninety days of prices for any filter. The daily prices behind this page are an open dataset:
+			shows the price history for any filter. The daily prices behind this page are an open dataset:
 			<a class="link" href="/data/history.json">history.json</a>.
 		</p>
 	{/if}

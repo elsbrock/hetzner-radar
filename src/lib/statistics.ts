@@ -4,6 +4,8 @@ import { hdd, nvme, sata, type History } from '@server-radar/core';
  * Daily aggregates of the auction over the history window, from net prices
  * (no VAT, no IPv4). Standard servers have fixed prices and are left out.
  * Every series has one entry per day; null where the day had nothing to say.
+ * Reconstructed days miss servers that kept one price, so their counts and
+ * departures are null too.
  */
 export interface Statistics {
 	days: string[];
@@ -16,7 +18,12 @@ export interface Statistics {
 	perTbHdd: (number | null)[];
 	/** Average last price of servers seen for the last time that day (sold or withdrawn). */
 	leaving: (number | null)[];
-	volume: { germany: number[]; finland: number[]; intel: number[]; amd: number[] };
+	volume: {
+		germany: (number | null)[];
+		finland: (number | null)[];
+		intel: (number | null)[];
+		amd: (number | null)[];
+	};
 	/** Most listed CPU models over the window, by distinct servers. */
 	cpuModels: { cpu: string; vendor: string; servers: number }[];
 	/** The datacenters with the most distinct servers over the window. */
@@ -72,11 +79,12 @@ export function computeStatistics(history: History): Statistics {
 		perTbSata: empty(),
 		perTbHdd: empty(),
 		leaving: empty(),
-		volume: { germany: zeros(), finland: zeros(), intel: zeros(), amd: zeros() },
+		volume: { germany: [], finland: [], intel: [], amd: [] },
 		cpuModels: [],
 		datacenters: []
 	};
 
+	const volume = { germany: zeros(), finland: zeros(), intel: zeros(), amd: zeros() };
 	const ratioSum = zeros();
 	const ratioCount = zeros();
 	const leavingSum = zeros();
@@ -108,11 +116,11 @@ export function computeStatistics(history: History): Statistics {
 		}
 
 		const dc = l.datacenter.toUpperCase();
-		if (dc.startsWith('HEL')) stats.volume.finland[d] += 1;
-		else stats.volume.germany[d] += 1;
+		if (dc.startsWith('HEL')) volume.finland[d] += 1;
+		else volume.germany[d] += 1;
 		const vendor = l.cpu_vendor.toLowerCase();
-		if (vendor === 'intel') stats.volume.intel[d] += 1;
-		else if (vendor === 'amd') stats.volume.amd[d] += 1;
+		if (vendor === 'intel') volume.intel[d] += 1;
+		else if (vendor === 'amd') volume.amd[d] += 1;
 
 		(serversByCpu.get(l.cpu) ?? serversByCpu.set(l.cpu, new Set()).get(l.cpu)!).add(l.id);
 		(serversByDc.get(dc) ?? serversByDc.set(dc, new Set()).get(dc)!).add(l.id);
@@ -122,6 +130,17 @@ export function computeStatistics(history: History): Statistics {
 		if (ratioCount[d]) stats.index[d] = ratioSum[d] / ratioCount[d];
 		if (leavingCount[d]) stats.leaving[d] = leavingSum[d] / leavingCount[d];
 	}
+
+	const marked = history.reconstructed_through;
+	const observed = (d: number) => !marked || history.days[d] > marked;
+	for (let d = 0; d < n; d++) if (!observed(d)) stats.leaving[d] = null;
+	const keep = (counts: number[]) => counts.map((c, d) => (observed(d) ? c : null));
+	stats.volume = {
+		germany: keep(volume.germany),
+		finland: keep(volume.finland),
+		intel: keep(volume.intel),
+		amd: keep(volume.amd)
+	};
 
 	const vendorOf = new Map(listings.map((l) => [l.cpu, l.cpu_vendor]));
 	stats.cpuModels = [...serversByCpu]

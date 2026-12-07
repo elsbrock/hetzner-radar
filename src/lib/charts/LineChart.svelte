@@ -1,6 +1,14 @@
 <script lang="ts">
 	import Legend from './Legend.svelte';
-	import { linear, nearestIndex, niceTicks, timeTicks, compactNumber } from './scale';
+	import {
+		areMonthTicks,
+		linear,
+		nearestIndex,
+		niceTicks,
+		timeTicks,
+		compactNumber
+	} from './scale';
+	import { formatDay } from '$lib/format';
 	import { seriesColor, type LineSeries } from './types';
 
 	/**
@@ -12,14 +20,7 @@
 		label,
 		height = 240,
 		xKind = 'time',
-		formatX = (x: number) =>
-			xKind === 'time'
-				? new Date(x).toLocaleDateString('en-GB', {
-						day: 'numeric',
-						month: 'short',
-						timeZone: 'UTC'
-					})
-				: compactNumber(x),
+		formatX = (x: number) => (xKind === 'time' ? formatDay(x) : compactNumber(x)),
 		formatY = compactNumber,
 		includeZero = false,
 		area = false,
@@ -79,6 +80,18 @@
 			? timeTicks(xs[0], xs.at(-1)!, max)
 			: niceTicks(xs[0], xs.at(-1)!, max).filter((t) => t >= xs[0] && t <= xs.at(-1)!);
 	});
+
+	/** Month ticks read as "Mar 2026"; day ticks use `formatX`. */
+	const formatTick = $derived(
+		xKind === 'time' && areMonthTicks(xTicks)
+			? (t: number) =>
+					new Date(t).toLocaleDateString('en-GB', {
+						month: 'short',
+						year: 'numeric',
+						timeZone: 'UTC'
+					})
+			: formatX
+	);
 
 	function pathFor(points: LineSeries['points']): string {
 		let d = '';
@@ -201,7 +214,7 @@
 								x={x(t)}
 								y={height - 6}
 								text-anchor="middle"
-								class="figure fill-ink-3 text-[11px]">{formatX(t)}</text
+								class="figure fill-ink-3 text-[11px]">{formatTick(t)}</text
 							>
 						{/each}
 

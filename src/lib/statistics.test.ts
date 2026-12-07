@@ -94,6 +94,25 @@ describe('computeStatistics', () => {
 	});
 });
 
+describe('computeStatistics on reconstructed days', () => {
+	it('leaves out counts and departures, keeps prices', () => {
+		const h = {
+			...history([listing(1), listing(2)], 3, [
+				[0, 0, 50],
+				[1, 0, 45],
+				[0, 1, 40],
+				[0, 2, 30],
+				[1, 2, 35]
+			]),
+			reconstructed_through: '2026-12-02'
+		};
+		const s = computeStatistics(h);
+		expect(s.lowest).toEqual([45, 40, 30]);
+		expect(s.volume.germany).toEqual([null, null, 2]);
+		expect(s.leaving).toEqual([null, null, null]);
+	});
+});
+
 describe('latest', () => {
 	it('finds the last value and one some days before it', () => {
 		expect(latest([1, 2, null])).toBe(2);

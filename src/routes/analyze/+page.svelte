@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
-	import { matchesFilter, monthlyPrice, type Listing } from '@server-radar/core';
+	import { matchesFilter, monthlyPrice, type HistoryRange, type Listing } from '@server-radar/core';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Link from '@lucide/svelte/icons/link';
@@ -23,12 +23,14 @@
 	import EmptyState from '$lib/ui/EmptyState.svelte';
 	import Input from '$lib/ui/Input.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
+	import Segmented from '$lib/ui/Segmented.svelte';
 	import Select from '$lib/ui/Select.svelte';
 	import Stat from '$lib/ui/Stat.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { prefs } from '$lib/prefs.svelte';
 	import { USD_PER_EUR } from '$lib/format';
+	import { HISTORY_RANGE_LABELS } from '$lib/constants';
 	import {
 		createDefaultFilter,
 		defaultFilter,
@@ -61,6 +63,8 @@
 	let ready = $state(false);
 
 	let filtersOpen = $state(false);
+	let historyRange = $state<HistoryRange>('90d');
+	let historyRanges = $state<HistoryRange[]>(['90d']);
 	let selected: Listing[] = $state([]);
 	let sheetOpen = $state(false);
 	let alertOpen = $state(false);
@@ -219,8 +223,21 @@
 					<Stat label="Median" value={median === null ? '—' : prefs.price(median, true)} />
 				</div>
 
-				<Panel title="Price history, last 90 days" class="mt-4">
-					<PriceHistory {filter} />
+				<Panel
+					title={historyRanges.length > 1 ? 'Price history' : 'Price history, last 90 days'}
+					class="mt-4"
+				>
+					{#snippet actions()}
+						{#if historyRanges.length > 1}
+							<Segmented
+								label="Price history range"
+								size="sm"
+								bind:value={historyRange}
+								options={historyRanges.map((r) => ({ value: r, label: HISTORY_RANGE_LABELS[r] }))}
+							/>
+						{/if}
+					{/snippet}
+					<PriceHistory {filter} range={historyRange} onranges={(r) => (historyRanges = r)} />
 				</Panel>
 
 				<div
