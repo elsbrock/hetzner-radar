@@ -140,7 +140,7 @@
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
 		title={cpu.displayName}
-		lede={`${listedLabel}${cheapest ? `, from ${prefs.price(cost(cheapest))}/mo` : ''}. Price history, common configurations and the best deal live right now.`}
+		lede={`What it costs in Hetzner’s server auction${cheapest ? `, from ${prefs.price(cost(cheapest))} per month` : ''}, how that moved over 90 days, and the configurations it comes in.`}
 	>
 		<LiveStatus at={data.generatedAt} state={data.state} count={cpu.listings.length} />
 		{#snippet actions()}
@@ -148,15 +148,16 @@
 		{/snippet}
 	</PageHeader>
 
-	<section aria-label="Key figures" class="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-5">
+	<section
+		aria-label="Key figures"
+		class="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-0 md:divide-x md:divide-line md:*:px-5 md:*:first:pl-0"
+	>
 		<Stat label="Cores / threads" value={`${cpu.cores ?? '—'} / ${cpu.threads ?? '—'}`} />
-		<Stat label="Geekbench multicore" value={cpu.multicoreScore?.toLocaleString('en-US') ?? '—'} />
-		<Stat label="Servers listed" value={cpu.listings.length} note="right now" />
 		<Stat
-			label="Cheapest now"
-			value={cheapest ? prefs.price(cost(cheapest)) : '—'}
-			note="per month"
+			label="Geekbench 5 multicore"
+			value={cpu.multicoreScore?.toLocaleString('en-US') ?? '—'}
 		/>
+		<Stat label="Servers listed" value={cpu.listings.length} note="right now" />
 		<Stat
 			label="Price range"
 			value={!range
@@ -213,33 +214,31 @@
 	{#if variants.length > 0}
 		<Panel title="Common configurations" class="mt-8">
 			<p class="mb-3 text-label text-ink-2">
-				The most listed configurations. Each opens the auction filtered to that exact shape.
+				The configurations it is listed in most, with the cheapest monthly price of each. A row
+				opens the search for this CPU with that much memory.
 			</p>
-			<ul class="grid gap-3 sm:grid-cols-2">
+			<ul class="border-t border-line">
 				{#each variants as v (`${v.ramSize}-${v.isEcc}-${v.nvme.count}-${v.nvme.size}-${v.sata.size}-${v.hdd.size}`)}
-					<li>
+					<li
+						class="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-line py-3 transition-colors hover:bg-surface md:grid-cols-[8rem_minmax(0,1fr)_6rem_10rem_7rem] md:items-baseline"
+					>
 						<a
 							href={variantHref(v)}
-							class="flex items-center justify-between gap-4 rounded-lg border border-line bg-bg p-4 transition-colors hover:bg-surface"
+							class="font-semibold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)"
 						>
-							<span class="min-w-0">
-								<span class="block font-medium text-ink">
-									{v.ramSize} GB{v.isEcc ? ' ECC' : ''}
-								</span>
-								<span class="block truncate text-label text-ink-2">
-									{storageLines(v.cheapest).join(' · ') || 'no drives'}
-								</span>
-								<span class="block text-label text-ink-3">
-									{v.count} listed · {datacenterName(v.cheapest.datacenter)}
-								</span>
-							</span>
-							<span class="shrink-0 text-right">
-								<span class="figure block text-lg font-medium text-ink">
-									{prefs.price(cost(v.cheapest))}
-								</span>
-								<span class="block text-label text-ink-3">/ month</span>
-							</span>
+							{v.ramSize} GB{v.isEcc ? ' ECC' : ''}
 						</a>
+						<p class="figure text-right font-medium text-ink md:order-last">
+							{prefs.price(cost(v.cheapest))}
+						</p>
+						<p class="col-span-2 text-label text-ink-2 md:col-span-1 md:text-sm">
+							{storageLines(v.cheapest).join(' · ') || 'no drives'}
+						</p>
+						<p class="col-span-2 text-label text-ink-3 md:contents">
+							<span class="md:text-sm md:text-ink-2">{v.count} listed</span>
+							<span class="md:hidden">·</span>
+							<span>{datacenterName(v.cheapest.datacenter)}</span>
+						</p>
 					</li>
 				{/each}
 			</ul>
@@ -248,20 +247,35 @@
 
 	{#if related.length > 0}
 		<Panel title="Related CPUs" class="mt-8">
-			<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+			<p class="mb-3 text-label text-ink-2">
+				Other {cpu.vendor} CPUs listed right now, nearest in Geekbench 5 multicore score.
+			</p>
+			<ul class="grid border-t border-line md:grid-cols-2 md:gap-x-12">
 				{#each related as r (r.slug)}
-					<li>
-						<a
-							href="/servers/cpu/{r.slug}"
-							class="flex flex-col rounded-lg border border-line bg-bg p-3 transition-colors hover:bg-surface"
-						>
-							<span class="font-medium text-ink">{r.displayName}</span>
-							<span class="text-label text-ink-2">
-								{#if r.multicoreScore}Geekbench 5 {r.multicoreScore.toLocaleString('en-US')} ·
-								{/if}
+					{@const from = cheapestListing(r.listings, cost)}
+					<li
+						class="relative flex items-baseline justify-between gap-4 border-b border-line py-3 transition-colors hover:bg-surface"
+					>
+						<div class="min-w-0">
+							<a
+								href="/servers/cpu/{r.slug}"
+								class="font-semibold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)"
+								>{r.displayName}</a
+							>
+							<p class="text-label text-ink-3">
+								{#if r.multicoreScore}Geekbench <span class="figure"
+										>{r.multicoreScore.toLocaleString('en-US')}</span
+									> ·{/if}
 								{r.listings.length} listed
-							</span>
-						</a>
+							</p>
+						</div>
+						{#if from}
+							<p class="shrink-0 text-right text-label whitespace-nowrap text-ink-3">
+								from <span class="figure text-sm font-medium text-ink"
+									>{prefs.price(cost(from))}</span
+								>
+							</p>
+						{/if}
 					</li>
 				{/each}
 			</ul>
