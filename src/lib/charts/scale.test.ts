@@ -41,6 +41,19 @@ describe('chart scales', () => {
 		expect(areMonthTicks(timeTicks(start, start + 30 * 86_400_000, 6))).toBe(false);
 	});
 
+	it('does not call 28-day steps that start on the 1st month ticks', () => {
+		// 2027-07-01, 07-29, 08-26: labelled by month they would read Jul, Jul, Aug.
+		const day = 86_400_000;
+		const first = Date.UTC(2027, 6, 1);
+		expect(areMonthTicks([first, first + 28 * day, first + 56 * day])).toBe(false);
+		for (let s = Date.UTC(2026, 0, 1); s < Date.UTC(2028, 0, 1); s += day) {
+			const ticks = timeTicks(s, s + 89 * day, 6);
+			if (areMonthTicks(ticks)) {
+				expect(ticks.every((t) => new Date(t).getUTCDate() === 1)).toBe(true);
+			}
+		}
+	});
+
 	it('finds the nearest value in a sorted array', () => {
 		expect(nearestIndex([0, 10, 20, 30], 14)).toBe(1);
 		expect(nearestIndex([0, 10, 20, 30], 16)).toBe(2);

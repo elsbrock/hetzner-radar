@@ -79,10 +79,15 @@ function monthTicks(min: number, max: number, maxCount: number): number[] {
 	return ticksEvery(12 * Math.ceil((max - min) / (12 * AVERAGE_MONTH) / maxCount));
 }
 
-/** True when ticks fall on the first of months rather than on days or hours. */
+/**
+ * True when every tick falls on the first of a month, so a month label names
+ * each one: day steps of 28 can start on the 1st but drift off it.
+ */
 export function areMonthTicks(ticks: number[]): boolean {
 	return (
-		ticks.length > 1 && ticks[1] - ticks[0] >= 28 * DAY && new Date(ticks[0]).getUTCDate() === 1
+		ticks.length > 1 &&
+		ticks.every((t) => t % DAY === 0 && new Date(t).getUTCDate() === 1) &&
+		ticks[1] - ticks[0] >= 28 * DAY
 	);
 }
 
