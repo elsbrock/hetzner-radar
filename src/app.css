@@ -67,7 +67,7 @@
 	--scope-line: light-dark(#cfc6bb, #4f4740);
 	--scope-label: light-dark(rgb(31 27 24 / 0.5), rgb(255 255 255 / 0.42));
 
-	/* The instrument grid behind the landing page's scope. */
+	/* The instrument grid behind a console. */
 	--grid-line: light-dark(rgb(87 83 78 / 0.07), rgb(194 186 177 / 0.05));
 
 	--focus: var(--signal-strong);
@@ -327,18 +327,9 @@
 	 * the live mark).
 	 */
 
-	/* Faint square grid behind the landing page's scope. */
-	.radar-grid {
-		background-image:
-			linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-			linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-		background-size: 24px 24px;
-		background-position: -1px -1px;
-	}
-
 	/*
 	 * The one small label: monospace caps for what a figure, column or group
-	 * is. Stat labels, table headers and section labels all use it.
+	 * is. Table headers and section labels use it.
 	 */
 	.eyebrow {
 		font-family: var(--font-mono);

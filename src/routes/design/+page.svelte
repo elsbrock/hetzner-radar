@@ -17,14 +17,14 @@
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import Input from '$lib/ui/Input.svelte';
 	import OptionList from '$lib/ui/OptionList.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
+	import Readout from '$lib/ui/Readout.svelte';
 	import Panel from '$lib/ui/Panel.svelte';
 	import RangeSlider from '$lib/ui/RangeSlider.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
 	import Select from '$lib/ui/Select.svelte';
 	import Skeleton from '$lib/ui/Skeleton.svelte';
 	import Spinner from '$lib/ui/Spinner.svelte';
-	import Stat from '$lib/ui/Stat.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
 	import Tabs from '$lib/ui/Tabs.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
@@ -118,24 +118,40 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<div class="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
-	<PageHeader
-		title="Design system"
-		lede="Tokens, primitives and charts used across Server Radar. Development only."
-	>
-		{#snippet actions()}
-			<Segmented
-				label="Theme"
-				bind:value={theme}
-				options={[
-					{ value: 'system', label: 'System' },
-					{ value: 'light', label: 'Light' },
-					{ value: 'dark', label: 'Dark' }
-				]}
-			/>
-		{/snippet}
-	</PageHeader>
+{#snippet status()}
+	<span>Development only</span>
+	<span class="max-sm:hidden">docs/design-system.md</span>
+{/snippet}
 
+{#snippet actions()}
+	<Segmented
+		label="Theme"
+		bind:value={theme}
+		options={[
+			{ value: 'system', label: 'System' },
+			{ value: 'light', label: 'Light' },
+			{ value: 'dark', label: 'Dark' }
+		]}
+	/>
+{/snippet}
+
+{#snippet readouts()}
+	<Readout label="Listed" value="227" note="updated 3 min ago" />
+	<Readout label="Lowest" value="€31.93" note="per month" tone="signal" />
+	<Readout label="30-day change" value="−4.2%" note="cheaper" tone="good" />
+	<Readout label="Sold out" value="3" note="server types" tone="warn" />
+{/snippet}
+
+<!-- This page opens the way every page of live data does: on a ConsoleHeader. -->
+<ConsoleHeader
+	title="Design system"
+	lede="Tokens, primitives and charts used across Server Radar. A data page opens on a console like this one; everything below it is paper."
+	{status}
+	{actions}
+	{readouts}
+/>
+
+<div class="mx-auto max-w-7xl px-4 pt-8 pb-24 sm:px-6">
 	<div class="grid gap-6">
 		<Panel title="Colour tokens">
 			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
@@ -158,6 +174,14 @@
 				Mono with tabular numbers, e.g. <span class="figure text-ink">1,284.00</span>.
 			</p>
 			<p class="mt-2 text-label text-ink-3">Label size, 13px — the smallest text on the site.</p>
+			<p class="mt-2 max-w-[62ch] text-ink-2">
+				On a console, counts, prices and countdowns at display size are
+				<span class="console inline-block rounded-sm px-1.5 py-0.5 align-middle"
+					><span class="readout text-2xl text-signal">04:12</span></span
+				>
+				readouts: the Doto dot matrix, in <span class="figure text-ink">.readout</span> or the Readout
+				component. Never on paper, never below display size.
+			</p>
 			<p class="mt-2 text-sm">
 				An inline <a class="link" href="/design">text link</a> in a sentence.
 			</p>
@@ -319,20 +343,10 @@
 			</div>
 		</Panel>
 
-		<div class="grid gap-6 lg:grid-cols-3">
-			<Panel title="Stats" class="lg:col-span-2">
-				<div class="grid grid-cols-2 gap-6 sm:grid-cols-4">
-					<Stat label="Listings" value="227" note="updated 3 min ago" />
-					<Stat label="Lowest price" value="€31.93" tone="accent" />
-					<Stat label="Median" value="€48.70" />
-					<Stat label="Price drops today" value="64" tone="warn" />
-				</div>
-			</Panel>
-			<EmptyState title="No servers match" icon={Search}>
-				Widen the RAM range or include more locations.
-				{#snippet actions()}<Button size="sm">Reset filter</Button>{/snippet}
-			</EmptyState>
-		</div>
+		<EmptyState title="No servers match" icon={Search}>
+			Widen the RAM range or include more locations.
+			{#snippet actions()}<Button size="sm">Reset filter</Button>{/snippet}
+		</EmptyState>
 
 		<Panel title="Tabs & table" flush>
 			<div class="px-4 pt-2">

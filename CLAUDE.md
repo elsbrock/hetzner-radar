@@ -53,9 +53,9 @@ node scripts/update-cpu-specs.ts   # Regenerate packages/core/data/cpu-specs.jso
 1. **TypeScript**: Strict mode enabled, use type annotations
 2. **Svelte 5**: Uses runes syntax (`$state`, `$props`, `$derived`)
 3. **Imports**: Use `$lib/` alias for internal imports; shared logic from `@server-radar/core`
-4. **UI**: Build from `src/lib/ui` and the design tokens and classes in `src/app.css` (the
-   instrument look: `.page-band`, `.eyebrow`, `.figure`, `.panel-title`, signal orange). No
-   component libraries.
+4. **UI**: Build from `src/lib/ui` and the tokens and classes in `src/app.css`, by the rules in
+   `docs/design-system.md`: pages of live data open on a console (`ConsoleHeader`, `Readout`),
+   everything else is ruled paper, and orange marks only meaning. No component libraries.
 5. **API Routes**: Use `+server.ts` files with proper HTTP method exports
 6. **Error Handling**: Use SvelteKit's error handling patterns
 7. **Listing data**: The app reads the snapshot and history from KV (`$lib/server/data`) and never
