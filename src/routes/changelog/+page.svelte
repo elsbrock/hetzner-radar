@@ -10,6 +10,7 @@
 
 	type Entry = { headline: string; datePublished: string };
 	const entries: Entry[] = [
+		{ headline: 'Price history beyond 90 days', datePublished: '2026-12-07' },
 		{ headline: 'Server Radar, rebuilt', datePublished: '2026-12-07' },
 		{ headline: 'Ask your AI assistant about Hetzner servers', datePublished: '2026-07-26' },
 		{ headline: 'Availability history, straight from the grid', datePublished: '2026-07-25' },
@@ -97,6 +98,19 @@
 		<section class="mb-12">
 			<h2 class="eyebrow mb-6 border-b border-line pb-2">2026</h2>
 			<div class="space-y-8">
+				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
+					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 7</time>
+					<div>
+						<h3 class="mb-2 text-lg font-semibold text-ink">Price history beyond 90 days</h3>
+						<p class="text-base text-ink-2">
+							The price chart under every <a href="/analyze" class="link">search</a> and the
+							<a href="/statistics" class="link">Statistics</a> page now reach back further than 90 days:
+							pick 1 year or All, back to May 2025. Days before September 2026 are rebuilt from the price
+							changes the old site recorded, which can miss a server on the days it kept its price; a
+							note under the chart says where that applies.
+						</p>
+					</div>
+				</article>
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 7</time>
 					<div>
