@@ -7,7 +7,7 @@ Durable Objects. See `docs/specs/v2-architecture.md` for the decisions behind it
 
 ```
 src/
-├── index.ts              WorkerEntrypoint: RPC (getStatus, getHistoricalAvailability) and /dev/* routes
+├── index.ts              WorkerEntrypoint: RPC (`EngineRpc` in core) and /dev/* routes
 ├── env.ts                Env, the single source for bindings and variables
 ├── ops.ts                Reports three consecutive failed imports to OPS_NTFY_URL
 ├── auctions/
@@ -26,6 +26,7 @@ src/
 │   ├── types.ts            Notification union and recipient/channel types
 │   ├── render.ts           Notification to per-channel messages (contracts live here)
 │   ├── dispatch.ts         Instant channels, then email fallback
+│   ├── test.ts             Settings' test sends, reporting the endpoint's answer
 │   └── email.ts discord.ts webhook.ts   Delivery only
 ├── dev/
 │   ├── fixtures.ts         Development feeds with deterministic drift

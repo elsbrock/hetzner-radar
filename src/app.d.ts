@@ -25,11 +25,6 @@ declare global {
     getStatus(): Promise<unknown>;
   }
 
-  interface RadarWorkerService {
-    getStatus(): Promise<unknown>;
-    getHistoricalAvailability(options: unknown): Promise<unknown>;
-  }
-
   interface ExecutionContext {
     waitUntil(promise: Promise<unknown>): void;
     passThroughOnException(): void;
@@ -73,7 +68,8 @@ declare global {
   interface PlatformEnv {
     DB: DB;
     RATE_LIMIT: RateLimitNamespace;
-    RADAR_WORKER?: RadarWorkerService;
+    /** The engine, over a service binding. */
+    RADAR_WORKER?: import("@server-radar/core").EngineRpc;
     /** Snapshot and history published by the engine (KV). */
     DATA?: import("$lib/server/data").DataNamespace;
     /** Cloudflare Email Sending (`send_email` binding). */

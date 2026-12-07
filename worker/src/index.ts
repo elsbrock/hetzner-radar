@@ -4,11 +4,12 @@
  */
 
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { decodeHistory, HISTORY_KEY, HISTORY_WINDOW_DAYS, type Snapshot } from '@server-radar/core';
+import { decodeHistory, HISTORY_KEY, HISTORY_WINDOW_DAYS, type EngineRpc, type Snapshot, type TestChannel } from '@server-radar/core';
 import type { HistoryQuery } from './cloud/history';
 import { readSnapshot } from './auctions/publish';
 import { seedHistory } from './dev/seed';
 import { isDevelopment, type Env } from './env';
+import { sendTest } from './notify/test';
 
 export { AuctionImportDO } from './auctions/import-do';
 export { CloudAvailabilityDO } from './cloud/availability-do';
@@ -23,7 +24,7 @@ function json(body: unknown, status = 200): Response {
 	});
 }
 
-export default class Engine extends WorkerEntrypoint<Env> {
+export default class Engine extends WorkerEntrypoint<Env> implements EngineRpc {
 	private cloud() {
 		return this.env.CLOUD_STATUS_DO.get(this.env.CLOUD_STATUS_DO.idFromName(CLOUD_OBJECT));
 	}
@@ -47,6 +48,11 @@ export default class Engine extends WorkerEntrypoint<Env> {
 
 	async getHistoricalAvailability(options: HistoryQuery) {
 		return this.cloud().getHistoricalAvailability(options);
+	}
+
+	/** Settings' Test buttons: the channel's test message to a URL the app validated. */
+	async sendTestNotification(channel: TestChannel, url: string) {
+		return sendTest(channel, url, this.env.MAIN_APP_URL);
 	}
 
 	async fetch(request: Request): Promise<Response> {

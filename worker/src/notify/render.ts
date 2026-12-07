@@ -256,3 +256,30 @@ export function renderWebhook(notification: Notification, webhookUrl: string, ap
 		triggeredAt: new Date().toISOString(),
 	});
 }
+
+/* ---------------------------------------------------------------- tests */
+
+const TEST_MESSAGE = 'This is a test notification from Server Radar. Your webhook is working.';
+
+/** The Discord message behind Settings' Test button. */
+export function renderTestDiscord(): DiscordPayload {
+	return {
+		embeds: [
+			{
+				title: '✅ Discord webhook test',
+				description: 'This is a test notification from Server Radar. Your Discord webhook is working.',
+				color: 0x5865f2,
+				footer: { text: 'Server Radar • Test notification' },
+				timestamp: new Date().toISOString(),
+			},
+		],
+	};
+}
+
+/** The webhook request behind Settings' Test button, in the same wire format as a real alert. */
+export function renderTestWebhook(webhookUrl: string, appUrl: string): WebhookRequest {
+	if (isNtfyUrl(webhookUrl)) {
+		return ntfyRequest('Server Radar test', TEST_MESSAGE, `${appUrl}/alerts`, ['white_check_mark']);
+	}
+	return jsonRequest({ event: 'test', version: 1, message: TEST_MESSAGE, triggeredAt: new Date().toISOString() });
+}
