@@ -10,12 +10,18 @@ import {
 	foldIntoDay,
 	historyMeta,
 	listingPrices,
+	monthDays,
+	monthsBetween,
+	monthsMeta,
+	nextMonth,
 	parseHistoryMeta,
 	parseHistoryRange,
 	rangeStart,
 	sliceHistory,
 	utcDay,
-	type DayFile
+	type DayFile,
+	type HistoryMonths,
+	type MonthEntry
 } from './history';
 import type { Listing } from './listing';
 import { meetsTarget, monthlyPrice } from './pricing';
@@ -122,7 +128,7 @@ describe('history', () => {
 	});
 });
 
-describe('all-time history', () => {
+describe('long history', () => {
 	const day = (d: string, listings: Listing[], reconstructed = false): DayFile => ({
 		...foldIntoDay(null, d, listings, 't'),
 		...(reconstructed && { reconstructed: true as const })
@@ -222,5 +228,77 @@ describe('pricing', () => {
 		expect(meetsTarget({ price: 49.62, vat_rate: 19, includes_ipv4_cost: 1 }, l)).toBe(true);
 		expect(meetsTarget({ price: 49.61, vat_rate: 19, includes_ipv4_cost: 1 }, l)).toBe(false);
 		expect(meetsTarget({ price: 40, vat_rate: 0, includes_ipv4_cost: 0 }, l)).toBe(true);
+	});
+});
+
+describe('monthly history', () => {
+	const entry = (first: string, last: string, builtAt: string, over: Partial<MonthEntry> = {}) =>
+		({
+			version: 1,
+			generated_at: builtAt,
+			built_at: builtAt,
+			first_day: first,
+			last_day: last,
+			days: Number(last.slice(8)) - Number(first.slice(8)) + 1,
+			...over
+		}) as MonthEntry;
+	const record = (firstDay: string, months: Record<string, MonthEntry>): HistoryMonths => ({
+		version: 1,
+		first_day: firstDay,
+		months
+	});
+
+	it('knows month bounds, also across a year and in February', () => {
+		expect(monthDays('2026-02')).toEqual({ first: '2026-02-01', last: '2026-02-28' });
+		expect(monthDays('2028-02').last).toBe('2028-02-29');
+		expect(monthsBetween('2025-11-20', '2026-02-03')).toEqual([
+			'2025-11',
+			'2025-12',
+			'2026-01',
+			'2026-02'
+		]);
+	});
+
+	it('builds the oldest unfinished month first, then the current one on refresh', () => {
+		expect(nextMonth(null, '2026-10-15', '2026-12-07', false).month).toBe('2026-10');
+		const r = record('2026-10-15', {
+			'2026-10': entry('2026-10-15', '2026-10-31', '2026-11-01T00:05:00Z'),
+			// Built on its own last day: not final yet.
+			'2026-11': entry('2026-11-01', '2026-11-30', '2026-11-30T23:00:00Z'),
+			'2026-12': entry('2026-12-01', '2026-12-07', '2026-12-07T10:00:00Z')
+		});
+		expect(nextMonth(r, '2026-10-15', '2026-12-07', false).month).toBe('2026-11');
+		r.months['2026-11'].built_at = '2026-12-01T00:01:00Z';
+		expect(nextMonth(r, '2026-10-15', '2026-12-07', false).month).toBeNull();
+		expect(nextMonth(r, '2026-10-15', '2026-12-07', true).month).toBe('2026-12');
+		// An earlier day file starts over.
+		const over = nextMonth(r, '2026-09-30', '2026-12-07', false);
+		expect(over.month).toBe('2026-09');
+		expect(over.record.months).toEqual({});
+	});
+
+	it('offers the months only when they reach the present without a gap', () => {
+		const today = '2026-12-07';
+		const months = {
+			'2026-10': entry('2026-10-15', '2026-10-31', '2026-11-01T00:05:00Z', {
+				reconstructed_through: '2026-10-20'
+			}),
+			'2026-11': entry('2026-11-01', '2026-11-30', '2026-12-01T00:01:00Z'),
+			'2026-12': entry('2026-12-01', '2026-12-07', '2026-12-07T10:00:00Z')
+		};
+		expect(monthsMeta(record('2026-10-15', months), today)).toEqual({
+			version: 1,
+			generated_at: '2026-12-07T10:00:00Z',
+			first_day: '2026-10-15',
+			last_day: '2026-12-07',
+			days: 17 + 30 + 7,
+			reconstructed_through: '2026-10-20'
+		});
+		const gap = { '2026-10': months['2026-10'], '2026-12': months['2026-12'] };
+		expect(monthsMeta(record('2026-10-15', gap), today)).toBeNull();
+		const behind = { '2026-10': months['2026-10'], '2026-11': months['2026-11'] };
+		expect(monthsMeta(record('2026-10-15', behind), today)).toBeNull();
+		expect(monthsMeta(record('2026-10-15', {}), today)).toBeNull();
+		expect(monthsMeta(null, today)).toBeNull();
 	});
 });

@@ -1,28 +1,32 @@
 import { parseHistoryRange, type HistoryRange } from '@server-radar/core';
 import { getHistoryRange } from '$lib/server/data';
-import { computeStatistics, type Statistics } from '$lib/statistics';
+import { computeStatisticsOver, type Statistics } from '$lib/statistics';
 import type { PageServerLoad } from './$types';
 
-// The history changes once per engine run; compute once per range and version per isolate.
-const cache = new Map<HistoryRange, { at: string; stats: Statistics }>();
+// The history changes at most hourly; compute once per range and version per isolate, and
+// only once at a time: a long range is read a month at a time, which takes a moment.
+const cache = new Map<HistoryRange, { at: string; stats: Promise<Statistics> }>();
 
 export const load: PageServerLoad = async ({ platform, url }) => {
 	const requested = parseHistoryRange(url.searchParams.get('range'));
-	const { history, state, range, ranges } = await getHistoryRange(platform?.env?.DATA, requested);
-	if (!history) {
+	const read = await getHistoryRange(platform?.env?.DATA, requested);
+	const { state, range, ranges, generated_at } = read;
+	if (!generated_at) {
 		return { stats: null, state, generatedAt: null, range, ranges, reconstructedThrough: null };
 	}
 	let entry = cache.get(range);
-	if (entry?.at !== history.generated_at) {
-		entry = { at: history.generated_at, stats: computeStatistics(history) };
+	if (entry?.at !== generated_at) {
+		const stats = computeStatisticsOver(read.parts());
+		entry = { at: generated_at, stats };
 		cache.set(range, entry);
+		stats.catch(() => cache.get(range)?.stats === stats && cache.delete(range));
 	}
 	return {
-		stats: entry.stats,
+		stats: await entry.stats,
 		state,
-		generatedAt: history.generated_at,
+		generatedAt: generated_at,
 		range,
 		ranges,
-		reconstructedThrough: history.reconstructed_through ?? null
+		reconstructedThrough: read.reconstructed_through
 	};
 };

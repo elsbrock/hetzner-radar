@@ -36,11 +36,11 @@ export interface ImportOutcome {
 	summary: ImportSummary;
 	/** The history build time after this import; unchanged when no rebuild ran. */
 	historyBuiltAt: string | null;
-	/** The last day in the all-time history after this import; unchanged when it did not run. */
+	/** Today once the long history's months are built, an earlier day while some are due; unchanged when it did not run. */
 	allHistoryThrough: string | null;
 }
 
-/** The all-time history grows with each rebuild, and on every import until it has caught up. */
+/** The long history's months are built with each rebuild, and on every import until caught up. */
 export function allHistoryDue(rebuildDue: boolean, through: string | null, now: Date): boolean {
 	return rebuildDue || through === null || through < utcDay(now);
 }
@@ -103,10 +103,9 @@ export async function runImport(
 	let allHistoryThrough = lastAllHistoryThrough;
 	if (allHistoryDue(rebuildDue, lastAllHistoryThrough, now)) {
 		try {
-			// history:all is no longer extended: past a few months it outgrows a Worker's memory.
 			allHistoryThrough = await extendMonthlyHistory(env.DATA, env.ARCHIVE, now, rebuildDue);
 		} catch (error) {
-			console.error('[import] all-time history failed; will retry on the next import', error);
+			console.error('[import] long history month failed; will retry on the next import', error);
 		}
 	}
 

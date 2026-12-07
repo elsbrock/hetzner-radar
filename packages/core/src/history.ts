@@ -9,9 +9,9 @@
  * seen. The history is stored in KV and published as a dataset, so it is
  * encoded column by column to stay small and quick to parse.
  *
- * The **all-time history** has the same format and covers every day file. It
- * grows by `extendHistory`, so the engine never reads the whole archive again,
- * and a small **meta** record says how far it reaches without loading it.
+ * The **long history** covers every day file, one history of the same format
+ * per calendar month (see "monthly history" below), so that nothing has to
+ * hold all of it; a small record says which months are built.
  */
 
 import type { Listing } from './listing';
@@ -21,11 +21,7 @@ export const DAY_FILE_VERSION = 1;
 export const HISTORY_VERSION = 1;
 export const HISTORY_KEY = 'history:90d';
 export const HISTORY_WINDOW_DAYS = 90;
-export const HISTORY_ALL_KEY = 'history:all';
-export const HISTORY_ALL_META_KEY = 'history:all:meta';
 export const HISTORY_META_VERSION = 1;
-/** The most day files the engine folds into the all-time history in one run. */
-export const HISTORY_EXTEND_MAX_DAYS = 30;
 
 export function dayFileKey(day: string): string {
 	return `history/days/${day}.json`;
@@ -183,7 +179,7 @@ function keepDays(history: History, keep: (day: string) => boolean): History {
 }
 
 /**
- * Folds day files into the all-time history without reading older ones again.
+ * Folds day files into a history without reading older ones again.
  * Days from the earliest file on are replaced (today's file grows all day);
  * `through` records the last calendar day looked at, so days without a file
  * are not looked at again.
@@ -235,7 +231,7 @@ export function parseHistoryRange(value: string | null | undefined): HistoryRang
 	return HISTORY_RANGES.find((r) => r === value) ?? '90d';
 }
 
-/** How far the all-time history reaches, small enough to read on every request. */
+/** How far a history reaches, small enough to read on every request. */
 export interface HistoryMeta {
 	version: typeof HISTORY_META_VERSION;
 	generated_at: string;
@@ -265,7 +261,7 @@ export function parseHistoryMeta(value: unknown): HistoryMeta | null {
 }
 
 /**
- * The ranges worth offering: only 90 days until the all-time history reaches
+ * The ranges worth offering: only 90 days until the long history reaches
  * past them, and "1 year" only once there is more than a year.
  */
 export function availableRanges(meta: HistoryMeta | null): HistoryRange[] {
@@ -360,9 +356,15 @@ export function decodeHistory(value: unknown): History | null {
 	const columns = Object.entries(e.listings).map(
 		([field, column]) => [field, decodeColumn(column)] as const
 	);
+	// Each listing is a copy of one template with every field. Built from {} by
+	// assigning thirty-odd computed keys, V8 turns an object into a dictionary:
+	// about 1.6 KB a listing against 300 bytes, which a month of them notices.
+	const template: Record<string, unknown> = JSON.parse(
+		JSON.stringify(Object.fromEntries(columns.map(([field]) => [field, null])))
+	);
 	const listings: Listing[] = [];
 	for (let i = 0; i < e.listing_count; i++) {
-		const l: Record<string, unknown> = {};
+		const l = { ...template };
 		for (const [field, values] of columns) l[field] = values[i];
 		listings.push(l as unknown as Listing);
 	}
@@ -535,4 +537,39 @@ export function nextMonth(
 			return { month, record: current };
 	}
 	return { month: null, record: current };
+}
+
+/**
+ * How far the long history reaches, as one meta, or null while it is not
+ * ready: its months must run without a gap from the first to one that reaches
+ * within two days of today, so months still being built (or rebuilt after a
+ * backfill) are not offered. `generated_at` is the newest build.
+ */
+export function monthsMeta(record: HistoryMonths | null, today: string): HistoryMeta | null {
+	const built = Object.keys(record?.months ?? {}).sort();
+	if (!record || built.length === 0) return null;
+	const expected = monthsBetween(record.first_day, `${built.at(-1)}-01`);
+	if (expected.length !== built.length || expected.some((m, i) => m !== built[i])) return null;
+	const entries = built.map((m) => record.months[m]);
+	const lastDay = entries.at(-1)!.last_day;
+	if (!lastDay || lastDay < daysBefore(today, 2)) return null;
+
+	let generatedAt = '';
+	let reconstructed: string | undefined;
+	let days = 0;
+	for (const e of entries) {
+		if (e.built_at > generatedAt) generatedAt = e.built_at;
+		if (e.reconstructed_through && (!reconstructed || e.reconstructed_through > reconstructed)) {
+			reconstructed = e.reconstructed_through;
+		}
+		days += e.days;
+	}
+	return {
+		version: HISTORY_META_VERSION,
+		generated_at: generatedAt,
+		first_day: entries.find((e) => e.first_day)?.first_day ?? null,
+		last_day: lastDay,
+		days,
+		...(reconstructed && { reconstructed_through: reconstructed })
+	};
 }

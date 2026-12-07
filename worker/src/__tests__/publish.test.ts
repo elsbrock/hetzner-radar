@@ -4,18 +4,15 @@ import {
 	type DayFile,
 	decodeHistory,
 	dayFileKey,
-	HISTORY_ALL_KEY,
-	HISTORY_ALL_META_KEY,
 	HISTORY_KEY,
 	HISTORY_MONTHS_KEY,
 	historyMonthKey,
-	parseHistoryMeta,
 	parseHistoryMonths,
 	parseSnapshot,
 	SNAPSHOT_KEY,
 	type Listing,
 } from '@server-radar/core';
-import { extendAllHistory, extendMonthlyHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from '../auctions/publish';
+import { extendMonthlyHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from '../auctions/publish';
 import { allHistoryDue, historyRebuildDue } from '../auctions/run-import';
 import { buildSeedDays, SETTLE_DAYS } from '../dev/seed';
 import { AUCTION_FIXTURES, AUCTION_TICK_MS, auctionFeedAt, driftedPrice, withPrice } from '../dev/fixtures';
@@ -142,87 +139,6 @@ describe('rebuildHistory', () => {
 		expect(history!.days).toEqual(['2026-12-05', '2026-12-07']);
 		expect(history!.listings.map((l) => l.id)).toEqual([1]);
 		expect(history!.points.price).toEqual([58, 60]);
-	});
-});
-
-describe('extendAllHistory', () => {
-	const at = (day: string) => new Date(`${day}T12:00:00.000Z`);
-	async function archiveDays(r2: R2Bucket, last: string, count: number) {
-		for (let i = count - 1; i >= 0; i--) {
-			const day = daysBefore(last, i);
-			await foldDayFile(r2, [listing(1, 100 - i, at(day).toISOString())], at(day));
-		}
-	}
-
-	it('does nothing while the archive is empty', async () => {
-		expect(await extendAllHistory(fakeKv(), fakeR2(), at('2026-12-07'))).toBeNull();
-	});
-
-	it('catches up thirty days per call and publishes its meta', async () => {
-		const kv = fakeKv();
-		const r2 = fakeR2();
-		await archiveDays(r2, '2026-12-07', 70);
-		const now = at('2026-12-07');
-
-		expect(await extendAllHistory(kv, r2, now)).toBe(daysBefore('2026-12-07', 40));
-		expect(await extendAllHistory(kv, r2, now)).toBe(daysBefore('2026-12-07', 11));
-		expect(await extendAllHistory(kv, r2, now)).toBe('2026-12-07');
-
-		const history = decodeHistory(await kv.get(HISTORY_ALL_KEY, 'json'));
-		expect(history!.days).toHaveLength(70);
-		expect(history!.points.price.at(-1)).toBe(100);
-		expect(parseHistoryMeta(await kv.get(HISTORY_ALL_META_KEY, 'json'))).toMatchObject({
-			days: 70,
-			first_day: daysBefore('2026-12-07', 69),
-			last_day: '2026-12-07',
-		});
-	});
-
-	it('folds today again as it grows, and the finished day once more after midnight', async () => {
-		const kv = fakeKv();
-		const r2 = fakeR2();
-		const morning = new Date('2026-12-07T08:00:00.000Z');
-		await foldDayFile(r2, [listing(1, 60, morning.toISOString())], morning);
-		await extendAllHistory(kv, r2, morning);
-
-		const evening = new Date('2026-12-07T20:00:00.000Z');
-		await foldDayFile(r2, [listing(1, 55, evening.toISOString())], evening);
-		const midnight = new Date('2026-12-08T00:01:00.000Z');
-		expect(await extendAllHistory(kv, r2, midnight)).toBe('2026-12-08');
-
-		const history = decodeHistory(await kv.get(HISTORY_ALL_KEY, 'json'));
-		expect(history!.days).toEqual(['2026-12-07']);
-		expect(history!.points.price).toEqual([55]);
-	});
-
-	it('starts over when an older day file appears, as after a backfill', async () => {
-		const kv = fakeKv();
-		const r2 = fakeR2();
-		await archiveDays(r2, '2026-12-07', 3);
-		await extendAllHistory(kv, r2, at('2026-12-07'));
-
-		await foldDayFile(r2, [listing(2, 80, at('2026-11-01').toISOString())], at('2026-11-01'));
-		await extendAllHistory(kv, r2, at('2026-12-07'));
-		await extendAllHistory(kv, r2, at('2026-12-07'));
-
-		const history = decodeHistory(await kv.get(HISTORY_ALL_KEY, 'json'));
-		expect(history!.days[0]).toBe('2026-11-01');
-		expect(history!.days).toHaveLength(4);
-	});
-
-	it('stops at a day file it cannot read instead of passing over it', async () => {
-		const kv = fakeKv();
-		const r2 = fakeR2();
-		await archiveDays(r2, '2026-12-07', 3);
-		r2.objects.set(dayFileKey('2026-12-06'), JSON.stringify({ version: 99 }));
-
-		await expect(extendAllHistory(kv, r2, at('2026-12-07'))).rejects.toThrow('2026-12-06');
-		expect(await kv.get(HISTORY_ALL_KEY)).toBeNull();
-
-		await foldDayFile(r2, [listing(1, 90, at('2026-12-06').toISOString())], at('2026-12-06'));
-		expect(await extendAllHistory(kv, r2, at('2026-12-07'))).toBe('2026-12-07');
-		const history = decodeHistory(await kv.get(HISTORY_ALL_KEY, 'json'));
-		expect(history!.days).toEqual(['2026-12-05', '2026-12-06', '2026-12-07']);
 	});
 });
 

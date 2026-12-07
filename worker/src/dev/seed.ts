@@ -3,11 +3,11 @@
  * Deterministic: the same arguments always write the same files.
  */
 
-import { DAY_FILE_VERSION, daysBefore, dayFileKey, HISTORY_EXTEND_MAX_DAYS, utcDay, type DayFile, type Listing } from '@server-radar/core';
+import { DAY_FILE_VERSION, daysBefore, dayFileKey, monthsBetween, utcDay, type DayFile, type Listing } from '@server-radar/core';
 import type { Env } from '../env';
 import type { HetznerAuctionFeedServer } from '../auctions/feed';
 import { normalizeAuction, normalizeStandard } from '../auctions/normalize';
-import { extendAllHistory, rebuildHistory } from '../auctions/publish';
+import { extendMonthlyHistory, rebuildHistory } from '../auctions/publish';
 import { AUCTION_FIXTURES, AUCTION_TICK_MS, driftedPrice, hash, roundCents, STANDARD_FIXTURES, withPrice } from './fixtures';
 
 const DAY_MS = 86_400_000;
@@ -163,9 +163,10 @@ export async function seedHistory(env: Pick<Env, 'DATA' | 'ARCHIVE'>, days: numb
 		});
 	}
 	await rebuildHistory(env.DATA, env.ARCHIVE, now);
-	// Starts over from the earliest seeded day, then catches up in steps.
-	for (let i = 0; i < Math.ceil(days / HISTORY_EXTEND_MAX_DAYS) + 1; i++) {
-		if ((await extendAllHistory(env.DATA, env.ARCHIVE, now)) === utcDay(now)) break;
+	// Starts over from the earliest seeded day, then builds a month per call.
+	const months = monthsBetween(files[0]?.day ?? utcDay(now), utcDay(now)).length;
+	for (let i = 0; i <= months; i++) {
+		if ((await extendMonthlyHistory(env.DATA, env.ARCHIVE, now, i === 0)) === utcDay(now)) break;
 	}
 	return { days: files.length };
 }

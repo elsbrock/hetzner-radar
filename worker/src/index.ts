@@ -6,9 +6,11 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import {
 	decodeHistory,
-	HISTORY_ALL_META_KEY,
 	HISTORY_KEY,
-	parseHistoryMeta,
+	HISTORY_MONTHS_KEY,
+	monthsMeta,
+	parseHistoryMonths,
+	utcDay,
 	type EngineRpc,
 	type Snapshot,
 	type TestChannel,
@@ -105,7 +107,9 @@ export default class Engine extends WorkerEntrypoint<Env> implements EngineRpc {
 	private async devState() {
 		const snapshot: Snapshot | null = await readSnapshot(this.env.DATA);
 		const history = decodeHistory(await this.env.DATA.get(HISTORY_KEY, 'json'));
-		const allHistory = parseHistoryMeta(await this.env.DATA.get(HISTORY_ALL_META_KEY, 'json'));
+		// How far the long history reaches, as the app sees it: null until built up to today.
+		const months = parseHistoryMonths(await this.env.DATA.get(HISTORY_MONTHS_KEY, 'json'));
+		const allHistory = monthsMeta(months, utcDay(new Date()));
 		const importStatus = await this.auction().status();
 		return {
 			snapshot: snapshot ? { generated_at: snapshot.generated_at, listings: snapshot.listings.length } : null,

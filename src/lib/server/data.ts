@@ -1,17 +1,21 @@
 import {
-	HISTORY_ALL_KEY,
-	HISTORY_ALL_META_KEY,
 	HISTORY_KEY,
+	HISTORY_MONTHS_KEY,
 	SNAPSHOT_KEY,
 	availableRanges,
 	decodeHistory,
-	parseHistoryMeta,
+	historyMonthKey,
+	monthDays,
+	monthsMeta,
+	parseHistoryMonths,
 	parseSnapshot,
 	rangeStart,
 	sliceHistory,
 	snapshotState,
+	utcDay,
 	type History,
 	type HistoryMeta,
+	type HistoryMonths,
 	type HistoryRange,
 	type HistoryState,
 	type Snapshot,
@@ -42,10 +46,7 @@ interface Entry<T> {
 
 let snapshotEntry: Entry<Snapshot | null> | null = null;
 let historyEntry: Entry<History | null> | null = null;
-let metaEntry: Entry<HistoryMeta | null> | null = null;
-let allHistoryEntry: Entry<History | null> | null = null;
-/** Range cuts of the all-time history, for the version they were cut from. */
-let slices: { at: string; byRange: Map<HistoryRange, History> } | null = null;
+let monthsEntry: Entry<HistoryMonths | null> | null = null;
 
 async function cached<T>(
 	entry: Entry<T> | null,
@@ -123,84 +124,114 @@ export async function getHistory(
 	return { history, state: history && history.days.length > 0 ? 'available' : 'unavailable' };
 }
 
-/** How far the all-time history reaches. Small; read with every history request. */
+/** Which months of the long history are built. Small; read with every history request. */
+async function getHistoryMonths(kv: DataNamespace, now: number): Promise<HistoryMonths | null> {
+	try {
+		return await cached(
+			monthsEntry,
+			HISTORY_TTL_MS,
+			now,
+			async () =>
+				parseHistoryMonths(
+					await kv.get(HISTORY_MONTHS_KEY, { type: 'json', cacheTtl: KV_CACHE_TTL_S })
+				),
+			(e) => (monthsEntry = e)
+		);
+	} catch (error) {
+		console.error('history months read failed', error);
+		return monthsEntry?.value ?? null;
+	}
+}
+
+/** How far the long history reaches, or null while it is not built up to today. */
 export async function getHistoryMeta(
 	kv: DataNamespace | undefined,
 	now: number = Date.now()
 ): Promise<HistoryMeta | null> {
 	if (!kv) return null;
-	try {
-		return await cached(
-			metaEntry,
-			HISTORY_TTL_MS,
-			now,
-			async () =>
-				parseHistoryMeta(
-					await kv.get(HISTORY_ALL_META_KEY, { type: 'json', cacheTtl: KV_CACHE_TTL_S })
-				),
-			(e) => (metaEntry = e)
-		);
-	} catch (error) {
-		console.error('history meta read failed', error);
-		return metaEntry?.value ?? null;
-	}
+	return monthsMeta(await getHistoryMonths(kv, now), utcDay(now));
 }
 
-/** The all-time history: several MB, so read only for a range longer than 90 days. */
-async function getAllHistory(kv: DataNamespace, now: number): Promise<History | null> {
-	try {
-		return await cached(
-			allHistoryEntry,
-			HISTORY_TTL_MS,
-			now,
-			async () =>
-				decodeHistory(await kv.get(HISTORY_ALL_KEY, { type: 'json', cacheTtl: KV_CACHE_TTL_S })),
-			(e) => (allHistoryEntry = e)
-		);
-	} catch (error) {
-		console.error('all-time history read failed', error);
-		return allHistoryEntry?.value ?? null;
-	}
-}
-
-export interface HistoryRangeResult extends HistoryResult {
+export interface HistoryRangeResult {
+	state: HistoryState;
 	/** The range served: the one asked for, or 90 days when that is not available. */
 	range: HistoryRange;
 	/** The ranges worth offering right now. */
 	ranges: HistoryRange[];
+	/** When the data served was built; changes whenever it does. Null without data. */
+	generated_at: string | null;
+	reconstructed_through: string | null;
+	/**
+	 * The history in the range, oldest first: the 90-day history whole, a
+	 * longer range one month at a time, each read when asked for and not kept,
+	 * so a long range is never held in memory whole.
+	 */
+	parts(): AsyncGenerator<History>;
 }
 
 /**
- * The history for a range: the 90-day history, or a cut of the all-time one.
- * A longer range that is not available falls back to 90 days, so a shared
- * link shows a chart rather than nothing.
+ * The history for a range: the 90-day history, or the months of the long one
+ * that the range covers. A longer range that is not available falls back to
+ * 90 days, so a shared link shows a chart rather than nothing.
  */
 export async function getHistoryRange(
 	kv: DataNamespace | undefined,
 	requested: HistoryRange,
 	now: number = Date.now()
 ): Promise<HistoryRangeResult> {
-	const ranges = availableRanges(await getHistoryMeta(kv, now));
-	const all =
-		kv && requested !== '90d' && ranges.includes(requested) ? await getAllHistory(kv, now) : null;
-	const lastDay = all?.days.at(-1);
-	if (!all || !lastDay) return { ...(await getHistory(kv, now)), range: '90d', ranges };
+	const record = kv ? await getHistoryMonths(kv, now) : null;
+	const meta = monthsMeta(record, utcDay(now));
+	const ranges = availableRanges(meta);
 
-	if (slices?.at !== all.generated_at) slices = { at: all.generated_at, byRange: new Map() };
-	let history = slices.byRange.get(requested);
-	if (!history) {
-		const start = rangeStart(requested, lastDay);
-		history = start ? sliceHistory(all, start) : all;
-		slices.byRange.set(requested, history);
+	if (kv && record && meta?.last_day && requested !== '90d' && ranges.includes(requested)) {
+		const start = rangeStart(requested, meta.last_day);
+		const months = Object.keys(record.months)
+			.sort()
+			.filter((month) => !start || monthDays(month).last >= start);
+		const marked = meta.reconstructed_through;
+		return {
+			state: 'available',
+			range: requested,
+			ranges,
+			generated_at: meta.generated_at,
+			reconstructed_through: marked && (!start || marked >= start) ? marked : null,
+			parts: () => readMonths(kv, months, start)
+		};
 	}
-	return { history, state: 'available', range: requested, ranges };
+
+	const { history, state } = await getHistory(kv, now);
+	return {
+		state,
+		range: '90d',
+		ranges,
+		generated_at: history?.generated_at ?? null,
+		reconstructed_through: history?.reconstructed_through ?? null,
+		async *parts() {
+			if (history) yield history;
+		}
+	};
+}
+
+/** Months of the long history, oldest first, the first cut to start on `start`. */
+async function* readMonths(
+	kv: DataNamespace,
+	months: string[],
+	start: string | null
+): AsyncGenerator<History> {
+	for (const month of months) {
+		const value = await kv.get(historyMonthKey(month), { type: 'json', cacheTtl: KV_CACHE_TTL_S });
+		const history = decodeHistory(value);
+		if (!history) {
+			console.error(`history month ${month} is missing or unreadable`);
+			continue;
+		}
+		yield start && history.days[0] < start ? sliceHistory(history, start) : history;
+	}
 }
 
 /** For tests: forget the per-isolate copies. */
 export function resetDataCache() {
 	snapshotEntry = null;
 	historyEntry = null;
-	metaEntry = null;
-	allHistoryEntry = null;
-	slices = null;
+	monthsEntry = null;
 }

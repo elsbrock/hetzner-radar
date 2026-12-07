@@ -3,7 +3,9 @@ import {
 	createDefaultFilter,
 	dailyPrices,
 	matchesFilter,
-	parseHistoryRange
+	parseHistoryRange,
+	type DailyPrice,
+	type Listing
 } from '@server-radar/core';
 import { decodeFilterString } from '$lib/filter';
 import { getHistoryRange } from '$lib/server/data';
@@ -21,19 +23,26 @@ export const GET: RequestHandler = async ({ url, platform, setHeaders }) => {
 	const filter = encoded ? decodeFilterString(encoded) : createDefaultFilter();
 	if (!filter) return json({ error: 'invalid filter' }, { status: 400 });
 
-	const { history, state, range, ranges } = await getHistoryRange(
+	const read = await getHistoryRange(
 		platform?.env?.DATA,
 		parseHistoryRange(url.searchParams.get('range'))
 	);
-	if (!history) return json({ state, range, ranges, days: [] });
+	const { state, range, ranges, generated_at } = read;
+	if (!generated_at) return json({ state, range, ranges, days: [] });
+
+	// A day belongs to one part, so each part's days are complete on their own.
+	const include = (l: Listing) => matchesFilter(filter, l);
+	const view = viewFromQuery(url.searchParams);
+	const days: DailyPrice[] = [];
+	for await (const part of read.parts()) days.push(...dailyPrices(part, include, view));
 
 	setHeaders({ 'cache-control': 'public, max-age=300' });
 	return json({
 		state,
 		range,
 		ranges,
-		generated_at: history.generated_at,
-		reconstructed_through: history.reconstructed_through ?? null,
-		days: dailyPrices(history, (l) => matchesFilter(filter, l), viewFromQuery(url.searchParams))
+		generated_at,
+		reconstructed_through: read.reconstructed_through,
+		days
 	});
 };

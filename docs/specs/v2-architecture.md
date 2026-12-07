@@ -117,10 +117,12 @@ visible, except a CPU's own page: once its last server sold, a refresh would
 turn it into a 404 under the visitor.
 
 History views default to 90 days. The search page's price chart and the
-statistics page also offer 1 year and All once the all-time history reaches
-past 90 days (read from the meta record, so the several-MB all-time history
-is loaded only when a longer range is asked for). A range that is not
-available falls back to 90 days rather than an empty chart.
+statistics page also offer 1 year and All once the long history reaches past
+90 days and its months are built up to today (read from `history:months`).
+A longer range is read a month at a time and folded as it goes: the price
+chart's daily prices per month, the statistics through one pass that keeps
+only what they need of each point. No request holds the whole range. A range
+that is not available falls back to 90 days rather than an empty chart.
 
 The 90-day history is published as a dataset at `/data/history.json`: the
 history format with a description and its source, open to any origin, cached

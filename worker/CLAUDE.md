@@ -38,8 +38,8 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 
 - **KV `DATA`**: `snapshot:v2` (every listing now offered), `history:90d`, and the long history:
   one `history:month:YYYY-MM` per calendar month with the small `history:months` record (all
-  derived from the day files, rebuildable). `history:all` with `history:all:meta` is no longer
-  written; the app reads it until it reads the months.
+  derived from the day files, rebuildable). `history:all` and `history:all:meta` are left over
+  from before the months; nothing reads or writes them.
 - **R2 `ARCHIVE`** (bucket `server-radar`): `history/days/YYYY-MM-DD.json`, one per UTC day,
   lowest price per listing. The archive; never deleted by the engine.
 - **D1 `DB`**: user data only (users, alerts, alert history, cloud alerts). No listings.

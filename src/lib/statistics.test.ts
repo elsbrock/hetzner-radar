@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { History, Listing } from '@server-radar/core';
-import { computeStatistics, latest } from './statistics';
+import {
+	buildHistory,
+	daysBefore,
+	monthOf,
+	type DayFile,
+	type History,
+	type Listing
+} from '@server-radar/core';
+import { computeStatistics, computeStatisticsOver, latest } from './statistics';
 
 function listing(id: number, extra: Partial<Listing> = {}): Listing {
 	return {
@@ -110,6 +117,44 @@ describe('computeStatistics on reconstructed days', () => {
 		expect(s.lowest).toEqual([45, 40, 30]);
 		expect(s.volume.germany).toEqual([null, null, 2]);
 		expect(s.leaving).toEqual([null, null, null]);
+	});
+});
+
+describe('computeStatisticsOver', () => {
+	// 75 days across three months; servers come and go across month ends,
+	// and the first ten days are reconstructed.
+	const servers = [
+		listing(1),
+		listing(2, { cpu: 'Intel Core i7-6700', cpu_vendor: 'Intel', datacenter: 'HEL1-DC2' }),
+		listing(3, { ram_size: 128, hdd_drives: [4000, 4000], nvme_drives: [] }),
+		listing(4, { server_type: 'standard' }),
+		listing(5, { cpu: 'Intel Xeon E3-1275V6', cpu_vendor: 'Intel', is_ecc: true })
+	];
+	const files: DayFile[] = Array.from({ length: 75 }, (_, d) => {
+		const day = daysBefore('2027-01-14', 74 - d);
+		const listings = servers
+			.filter((s) => (s.id * 7 + d) % 5 !== 0 && !(s.id === 3 && d > 40))
+			.map((s) => ({ ...s, price: 30 + ((s.id * 13 + d * 7) % 40) }));
+		return { version: 1, day, updated_at: day, listings, ...(d < 10 && { reconstructed: true }) };
+	});
+
+	it('gives the same statistics a month at a time as all at once', async () => {
+		const whole = buildHistory(files, 'g', Infinity);
+		const months = [...new Set(files.map((f) => monthOf(f.day)))].map((m) =>
+			buildHistory(
+				files.filter((f) => monthOf(f.day) === m),
+				'g',
+				Infinity
+			)
+		);
+		expect(months).toHaveLength(3);
+		async function* parts() {
+			yield* months;
+		}
+		const stats = await computeStatisticsOver(parts());
+		expect(stats).toEqual(computeStatistics(whole));
+		expect(stats.days).toHaveLength(75);
+		expect(stats.leaving.some((v) => v !== null)).toBe(true);
 	});
 });
 
