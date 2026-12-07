@@ -19,7 +19,7 @@
  */
 
 import { defaultFilter, type ServerFilter } from '$lib/filter';
-import { CITY_PREFIXES, DISK_UNIT_GB, UNBOUNDED } from '@server-radar/core/constants';
+import { DISK_UNIT_GB, UNBOUNDED } from '@server-radar/core/constants';
 import type { AuctionQuery } from './search';
 
 /**
@@ -56,15 +56,11 @@ function range(
 	encode: (v: number) => number = (v) => v
 ): [number, number] {
 	const lo = min !== undefined ? encode(min) : open[0];
-	const hi = max !== undefined ? encode(max) : open[1];
-
-	// A caller's minimum can exceed the UI's default ceiling — 64 TB of HDD
-	// encodes to 128 units against a default max of 44. Left inverted, the
-	// matcher runs `hdd_size >= 64000 AND hdd_size <= 22000`, which matches
-	// nothing, so the alert silently never fires. Raising the ceiling to the
-	// floor keeps "at least this much, no upper limit stated" meaning what it
-	// says.
-	return [lo, Math.max(lo, hi)];
+	// A stated maximum is kept even when it is below the minimum: the range is then
+	// empty and matches nothing, as the caller asked. Only an unstated maximum is
+	// raised to the floor, so "at least this much" still has no ceiling.
+	const hi = max !== undefined ? encode(max) : Math.max(lo, open[1]);
+	return [lo, hi];
 }
 
 /**
@@ -90,10 +86,8 @@ export function buildServerFilter(query: AuctionQuery): ServerFilter {
 	const wantsIntel = !vendor || vendor === 'intel';
 	const wantsAmd = !vendor || vendor === 'amd';
 
-	const datacenters = (query.datacenters ?? []).map((d) => {
-		const upper = d.toUpperCase();
-		return CITY_PREFIXES.includes(upper) ? upper : d;
-	});
+	// Listings and city prefixes are upper case; matchesFilter compares exactly.
+	const datacenters = (query.datacenters ?? []).map((d) => d.toUpperCase());
 
 	return {
 		version: defaultFilter.version,

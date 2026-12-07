@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { matchesQuery, searchAuctions, withVat, MAX_LIMIT } from './search';
-import type { SnapshotAuction } from './snapshot';
+import { matchesFilter, type Listing } from '@server-radar/core';
+import { buildServerFilter } from './filter';
+import { matchesQuery, searchAuctions, withVat, MAX_LIMIT, type AuctionQuery } from './search';
+import { toAuction, type SnapshotAuction } from './snapshot';
 
 function auction(overrides: Partial<SnapshotAuction> = {}): SnapshotAuction {
 	return {
@@ -209,8 +211,10 @@ describe('matchesQuery', () => {
 	});
 
 	it('filters on socket count', () => {
+		// A minimum, as in the UI and alerts.
 		expect(matchesQuery(auction(), { cpu_count: 1 })).toBe(true);
 		expect(matchesQuery(auction(), { cpu_count: 2 })).toBe(false);
+		expect(matchesQuery(auction({ cpu_count: 2 }), { cpu_count: 1 })).toBe(true);
 	});
 
 	it('accepts multiple locations', () => {
@@ -316,5 +320,148 @@ describe('withVat', () => {
 		expect(
 			(original.pricing as { total_monthly_gross?: number }).total_monthly_gross
 		).toBeUndefined();
+	});
+});
+
+/** A listing as the engine publishes it, for checks against `matchesFilter`. */
+function listing(id: number, overrides: Partial<Listing> = {}): Listing {
+	return {
+		id,
+		server_type: 'auction',
+		information: [],
+		datacenter: 'FSN1-DC14',
+		location: 'Germany',
+		cpu: 'AMD Ryzen 9 3900',
+		cpu_vendor: 'AMD',
+		cpu_count: 1,
+		cpu_cores: 12,
+		cpu_threads: 24,
+		cpu_generation: 'Zen 2',
+		cpu_score: 1300,
+		cpu_multicore_score: 9000,
+		ram_size: 64,
+		is_ecc: true,
+		nvme_drives: [512, 512],
+		sata_drives: [],
+		hdd_drives: [],
+		is_highio: false,
+		with_inic: false,
+		with_hwr: false,
+		with_gpu: false,
+		with_rps: false,
+		traffic: 'unlimited',
+		bandwidth: 1000,
+		price: 38,
+		ipv4_price: 1.7,
+		setup_price: 0,
+		fixed_price: false,
+		next_reduce_at: '2026-07-26T00:00:00.000Z',
+		seen: '2026-07-25T12:00:00.000Z',
+		...overrides
+	};
+}
+
+describe('MCP search agrees with matchesFilter', () => {
+	const listings: Listing[] = [
+		listing(1),
+		listing(2, {
+			cpu: 'Intel Xeon E5-1650V3',
+			cpu_vendor: 'Intel',
+			cpu_count: 2,
+			cpu_cores: 6,
+			cpu_threads: 12,
+			cpu_multicore_score: 4000,
+			datacenter: 'HEL1-DC2',
+			location: 'Finland',
+			ram_size: 96,
+			nvme_drives: [],
+			hdd_drives: [4000, 4000, 4000, 4000],
+			price: 50,
+			with_gpu: true
+		}),
+		// Unknown CPU enrichment, 100 GB RAM: a power of two's neighbour, which the
+		// RAM encoding must not round out of range.
+		listing(3, {
+			cpu: 'Mystery CPU',
+			cpu_cores: null,
+			cpu_threads: null,
+			cpu_multicore_score: null,
+			ram_size: 100,
+			nvme_drives: [3840, 3840],
+			sata_drives: [1000, 1000, 1000, 1000],
+			datacenter: 'NBG1-DC1',
+			price: 20
+		}),
+		listing(4, { ram_size: 32, sata_drives: [1000, 1000, 1000, 1000], nvme_drives: [] })
+	];
+	const auctions = listings.map(toAuction);
+
+	/** The extras: what `matchesFilter` cannot see. */
+	function extrasHold(l: Listing, q: AuctionQuery): boolean {
+		const total = l.nvme_drives.length + l.sata_drives.length + l.hdd_drives.length;
+		if (q.cpu && !l.cpu.toLowerCase().includes(q.cpu.toLowerCase())) return false;
+		if (q.min_cpu_multicore_score !== undefined) {
+			if (l.cpu_multicore_score === null || l.cpu_multicore_score < q.min_cpu_multicore_score)
+				return false;
+		}
+		if (q.min_drive_count !== undefined && total < q.min_drive_count) return false;
+		if (q.max_drive_count !== undefined && total > q.max_drive_count) return false;
+		const net = l.price + l.ipv4_price;
+		if (q.min_price_eur !== undefined && net < q.min_price_eur) return false;
+		if (q.max_price_eur !== undefined && net > q.max_price_eur) return false;
+		return true;
+	}
+
+	function viaFilter(q: AuctionQuery): number[] {
+		const filter = buildServerFilter(q);
+		return listings.filter((l) => matchesFilter(filter, l) && extrasHold(l, q)).map((l) => l.id);
+	}
+
+	function viaSearch(q: AuctionQuery): number[] {
+		return searchAuctions(auctions, q, { limit: MAX_LIMIT })
+			.auctions.map((a) => a.id)
+			.sort((a, b) => a - b);
+	}
+
+	const queries: AuctionQuery[] = [
+		{},
+		{ cpu: 'ryzen' },
+		{ cpu_models: ['Intel Xeon E5-1650V3'] },
+		{ cpu_vendor: 'intel' },
+		{ cpu_count: 1 },
+		{ cpu_count: 2 },
+		{ min_cpu_cores: 8 },
+		{ min_cpu_cores: 4, max_cpu_cores: 12 },
+		{ min_cpu_threads: 16, max_cpu_threads: 32 },
+		{ min_cpu_multicore_score: 5000 },
+		{ min_ram_gb: 96 },
+		{ min_ram_gb: 100, max_ram_gb: 100 },
+		{ max_ram_gb: 64 },
+		{ min_ram_gb: 64, max_ram_gb: 15 },
+		{ ecc: false },
+		{ min_nvme_size_gb: 1000 },
+		{ min_nvme_size_gb: 1000, nvme_size_mode: 'per-disk' },
+		{ min_hdd_count: 4, max_hdd_size_gb: 4000 },
+		{ min_sata_count: 4, min_nvme_count: 2, disk_mode: 'or' },
+		{ min_sata_count: 4, min_nvme_count: 2, disk_mode: 'and' },
+		{ min_drive_count: 6 },
+		{ max_drive_count: 2 },
+		{ locations: ['finland'] },
+		{ location: 'Germany', datacenters: ['NBG'] },
+		{ datacenters: ['fsn1-dc14'] },
+		{ datacenters: ['HEL'] },
+		{ inic: false, gpu: true },
+		{ max_price_eur: 40 },
+		{ min_price_eur: 40, max_price_eur: 60 }
+	];
+
+	it.each(queries.map((q) => [JSON.stringify(q), q] as const))('%s', (_, q) => {
+		expect(viaSearch(q)).toEqual(viaFilter(q));
+	});
+
+	it('matches exactly the servers the stated ranges describe', () => {
+		expect(viaSearch({ min_ram_gb: 100, max_ram_gb: 100 })).toEqual([3]);
+		expect(viaSearch({ min_ram_gb: 64, max_ram_gb: 15 })).toEqual([]);
+		expect(viaSearch({ datacenters: ['fsn1-dc14'] })).toEqual([1, 4]);
 	});
 });

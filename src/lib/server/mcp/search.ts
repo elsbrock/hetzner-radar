@@ -7,9 +7,10 @@
  * The query schema mirrors the UI's `ServerFilter` feature-for-feature (ranges,
  * per-disk vs total sizing, AND/OR disk matching) so anything expressible in the
  * web filter is expressible here, and an alert created via MCP behaves
- * identically to one created in the UI. The matching semantics below were ported
- * from v1's browser filter; `matchesFilter` in `@server-radar/core` is the
- * reference implementation.
+ * identically to one created in the UI. Matching is `matchesFilter` in
+ * `@server-radar/core`, the one predicate the site, the alert engine and MCP share,
+ * applied to `buildServerFilter(query)`. Only the query fields a ServerFilter cannot
+ * express are checked here.
  *
  * Units are plain and stated in the field names (GB, EUR, counts). The encoded
  * forms `ServerFilter` uses internally — log2 for RAM, 500 GB units for disks —
@@ -17,6 +18,8 @@
  */
 
 import type { SnapshotAuction } from './snapshot';
+import { buildServerFilter } from './filter';
+import { matchesFilter, type Listing } from '@server-radar/core';
 import { CITY_PREFIXES } from '@server-radar/core/constants';
 
 export type SizeMode = 'per-disk' | 'total';
@@ -64,7 +67,10 @@ export interface AuctionQuery {
 	max_hdd_size_gb?: number;
 	hdd_size_mode?: SizeMode;
 
-	/** "and" (default) requires every disk constraint; "or" requires any. */
+	/**
+	 * "and" (default) requires every disk constraint; "or" requires any drive type
+	 * whose count is constrained (a size limit alone does not count).
+	 */
 	disk_mode?: DiskMode;
 
 	/** Total drives across all types. No ServerFilter equivalent — search only. */
@@ -111,84 +117,58 @@ function inRange(value: number, min?: number, max?: number): boolean {
 	return true;
 }
 
-function matchesDatacenter(auction: SnapshotAuction, wanted: string[]): boolean {
-	const dc = auction.datacenter.toUpperCase();
-	return wanted.some((w) => {
-		const want = w.toUpperCase();
-		// Mirrors the UI: prefixes use LIKE 'FSN%', everything else is exact.
-		return CITY_PREFIXES.includes(want) ? dc.startsWith(want) : dc === want;
-	});
-}
-
-/**
- * One disk type's clause, mirroring the SQL in
- * `src/lib/api/frontend/filter.ts`.
- *
- * In "per-disk" mode every individual drive must fall inside the size range —
- * an empty drive list passes trivially, exactly as `array_filter(...) =
- * array_length(...)` does for an empty array.
- */
-function matchesDisk(
-	count: number,
-	drives: number[],
-	total: number,
-	minCount?: number,
-	maxCount?: number,
-	minSize?: number,
-	maxSize?: number,
-	mode: SizeMode = 'total'
-): boolean {
-	if (!inRange(count, minCount, maxCount)) return false;
-
-	if (minSize === undefined && maxSize === undefined) return true;
-
-	if (mode === 'total') return inRange(total, minSize, maxSize);
-	return drives.every((d) => inRange(d, minSize, maxSize));
-}
-
-/** Whether the caller expressed any constraint on this disk type. */
-function diskConstrained(
-	minCount?: number,
-	maxCount?: number,
-	minSize?: number,
-	maxSize?: number
-): boolean {
-	return (
-		minCount !== undefined ||
-		maxCount !== undefined ||
-		minSize !== undefined ||
-		maxSize !== undefined
-	);
-}
-
 function totalDriveCount(auction: SnapshotAuction): number {
 	return auction.nvme_count + auction.sata_count + auction.hdd_count;
 }
 
-export function matchesQuery(auction: SnapshotAuction, query: AuctionQuery): boolean {
-	// ---- CPU ----
+/**
+ * The listing shape `matchesFilter` reads, rebuilt from a snapshot auction.
+ * Drive arrays are shared, not copied.
+ */
+function asListing(auction: SnapshotAuction): Listing {
+	return {
+		id: auction.id,
+		server_type: 'auction',
+		information: auction.information,
+		datacenter: auction.datacenter,
+		location: auction.location,
+		cpu: auction.cpu,
+		cpu_vendor: auction.cpu_vendor,
+		cpu_count: auction.cpu_count,
+		cpu_cores: auction.cpu_cores,
+		cpu_threads: auction.cpu_threads,
+		cpu_generation: auction.cpu_generation,
+		cpu_score: auction.cpu_score,
+		cpu_multicore_score: auction.cpu_multicore_score,
+		ram_size: auction.ram_size,
+		is_ecc: auction.is_ecc,
+		nvme_drives: auction.nvme_drives,
+		sata_drives: auction.sata_drives,
+		hdd_drives: auction.hdd_drives,
+		is_highio: auction.is_highio,
+		with_inic: auction.with_inic,
+		with_hwr: auction.with_hwr,
+		with_gpu: auction.with_gpu,
+		with_rps: auction.with_rps,
+		traffic: auction.traffic,
+		bandwidth: auction.bandwidth,
+		price: auction.pricing.monthly_net,
+		ipv4_price: auction.pricing.ipv4_monthly,
+		setup_price: auction.pricing.setup_net,
+		fixed_price: auction.pricing.fixed_price,
+		next_reduce_at: auction.pricing.next_reduce_at,
+		seen: auction.seen
+	};
+}
+
+/**
+ * The AuctionQuery fields a `ServerFilter` cannot express. `matchesQuery` checks
+ * these on top of `matchesFilter`.
+ */
+function matchesExtras(auction: SnapshotAuction, query: AuctionQuery): boolean {
 	if (query.cpu && !auction.cpu.toLowerCase().includes(query.cpu.toLowerCase())) return false;
 
-	if (query.cpu_models?.length) {
-		const wanted = query.cpu_models.map((m) => m.toLowerCase());
-		if (!wanted.includes(auction.cpu.toLowerCase())) return false;
-	}
-
-	if (query.cpu_vendor && auction.cpu_vendor.toLowerCase() !== query.cpu_vendor.toLowerCase())
-		return false;
-
-	if (query.cpu_count !== undefined && auction.cpu_count !== query.cpu_count) return false;
-
-	// CPU enrichment is absent for unrecognised models. Treat "unknown" as not
-	// meeting a stated minimum rather than silently passing it through.
-	if (query.min_cpu_cores !== undefined || query.max_cpu_cores !== undefined) {
-		if (auction.cpu_cores === null) return false;
-		if (!inRange(auction.cpu_cores, query.min_cpu_cores, query.max_cpu_cores)) return false;
-	}
-	if (query.min_cpu_threads !== undefined || query.max_cpu_threads !== undefined) {
-		if (auction.cpu_threads === null) return false;
-		if (!inRange(auction.cpu_threads, query.min_cpu_threads, query.max_cpu_threads)) return false;
-	}
+	// An unknown score does not meet a stated minimum.
 	if (query.min_cpu_multicore_score !== undefined) {
 		if (
 			auction.cpu_multicore_score === null ||
@@ -197,103 +177,24 @@ export function matchesQuery(auction: SnapshotAuction, query: AuctionQuery): boo
 			return false;
 	}
 
-	// ---- Memory ----
-	if (!inRange(auction.ram_size, query.min_ram_gb, query.max_ram_gb)) return false;
-	if (query.ecc !== undefined && auction.is_ecc !== query.ecc) return false;
-
-	// ---- Price ----
-	if (!inRange(auction.pricing.total_monthly_net, query.min_price_eur, query.max_price_eur))
-		return false;
-
-	// ---- Location ----
-	const locations = query.locations?.length
-		? query.locations
-		: query.location
-			? [query.location]
-			: null;
-	if (locations && !locations.some((l) => l.toLowerCase() === auction.location.toLowerCase()))
-		return false;
-
-	if (query.datacenters?.length && !matchesDatacenter(auction, query.datacenters)) return false;
-
-	// ---- Disks ----
-	const nvmeSet = diskConstrained(
-		query.min_nvme_count,
-		query.max_nvme_count,
-		query.min_nvme_size_gb,
-		query.max_nvme_size_gb
-	);
-	const sataSet = diskConstrained(
-		query.min_sata_count,
-		query.max_sata_count,
-		query.min_sata_size_gb,
-		query.max_sata_size_gb
-	);
-	const hddSet = diskConstrained(
-		query.min_hdd_count,
-		query.max_hdd_count,
-		query.min_hdd_size_gb,
-		query.max_hdd_size_gb
-	);
-
-	if (nvmeSet || sataSet || hddSet) {
-		const nvmeOk = matchesDisk(
-			auction.nvme_count,
-			auction.nvme_drives,
-			auction.nvme_size,
-			query.min_nvme_count,
-			query.max_nvme_count,
-			query.min_nvme_size_gb,
-			query.max_nvme_size_gb,
-			query.nvme_size_mode ?? 'total'
-		);
-		const sataOk = matchesDisk(
-			auction.sata_count,
-			auction.sata_drives,
-			auction.sata_size,
-			query.min_sata_count,
-			query.max_sata_count,
-			query.min_sata_size_gb,
-			query.max_sata_size_gb,
-			query.sata_size_mode ?? 'total'
-		);
-		const hddOk = matchesDisk(
-			auction.hdd_count,
-			auction.hdd_drives,
-			auction.hdd_size,
-			query.min_hdd_count,
-			query.max_hdd_count,
-			query.min_hdd_size_gb,
-			query.max_hdd_size_gb,
-			query.hdd_size_mode ?? 'total'
-		);
-
-		if (query.disk_mode === 'or') {
-			// Mirrors the UI: only constrained types take part in the OR, otherwise
-			// an unconstrained type would always satisfy it and the filter would be
-			// a no-op.
-			const clauses: boolean[] = [];
-			if (nvmeSet) clauses.push(nvmeOk);
-			if (sataSet) clauses.push(sataOk);
-			if (hddSet) clauses.push(hddOk);
-			if (clauses.length && !clauses.some(Boolean)) return false;
-		} else {
-			if (nvmeSet && !nvmeOk) return false;
-			if (sataSet && !sataOk) return false;
-			if (hddSet && !hddOk) return false;
-		}
-	}
-
 	if (!inRange(totalDriveCount(auction), query.min_drive_count, query.max_drive_count))
 		return false;
 
-	// ---- Extras: tri-state, only filter when a preference is expressed ----
-	if (query.inic !== undefined && auction.with_inic !== query.inic) return false;
-	if (query.hwr !== undefined && auction.with_hwr !== query.hwr) return false;
-	if (query.gpu !== undefined && auction.with_gpu !== query.gpu) return false;
-	if (query.rps !== undefined && auction.with_rps !== query.rps) return false;
+	return inRange(auction.pricing.total_monthly_net, query.min_price_eur, query.max_price_eur);
+}
 
-	return true;
+/**
+ * `matchesFilter` decides everything the query expresses as a ServerFilter, so
+ * an MCP alert and an MCP search agree on it. `matchesExtras` decides the rest.
+ */
+export function matchesQuery(auction: SnapshotAuction, query: AuctionQuery): boolean {
+	return matcherFor(query)(auction);
+}
+
+/** The predicate for one query, with its ServerFilter built once. */
+function matcherFor(query: AuctionQuery): (auction: SnapshotAuction) => boolean {
+	const filter = buildServerFilter(query);
+	return (auction) => matchesFilter(filter, asListing(auction)) && matchesExtras(auction, query);
 }
 
 function compare(a: SnapshotAuction, b: SnapshotAuction, sort: SortKey): number {
@@ -350,7 +251,7 @@ export function searchAuctions(
 ): SearchResult {
 	const limit = Math.min(Math.max(1, options.limit ?? DEFAULT_LIMIT), MAX_LIMIT);
 
-	const matched = auctions.filter((a) => matchesQuery(a, query));
+	const matched = auctions.filter(matcherFor(query));
 	matched.sort((a, b) => compare(a, b, options.sort ?? 'price'));
 
 	const page = matched.slice(0, limit);

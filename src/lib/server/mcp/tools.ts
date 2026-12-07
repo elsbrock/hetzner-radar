@@ -64,7 +64,7 @@ const QUERY_PROPERTIES: Record<string, unknown> = {
 	},
 	cpu_count: {
 		type: 'integer',
-		description: 'Number of physical CPUs (sockets), e.g. 2 for dual-socket.'
+		description: 'Minimum number of physical CPUs (sockets): 2 for dual-socket servers.'
 	},
 	min_cpu_cores: { type: 'integer', description: 'Minimum physical cores.' },
 	max_cpu_cores: { type: 'integer', description: 'Maximum physical cores.' },
@@ -137,7 +137,7 @@ const QUERY_PROPERTIES: Record<string, unknown> = {
 		type: 'string',
 		enum: ['and', 'or'],
 		description:
-			"How the NVMe/SATA/HDD constraints combine. 'and' (default) requires all of them; 'or' matches a server satisfying any one — use for 'either 2 NVMe or 4 HDDs'."
+			"How the NVMe/SATA/HDD constraints combine. 'and' (default) requires all of them; 'or' matches a server satisfying any one drive type whose count you constrained (min/max_*_count) — use for 'either 2 NVMe or 4 HDDs'. With 'or', a size limit on a drive type without a count limit is ignored."
 	},
 
 	min_drive_count: {

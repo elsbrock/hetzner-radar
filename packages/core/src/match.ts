@@ -32,6 +32,14 @@ function inRange(value: number, [lo, hi]: readonly [number, number]): boolean {
 	return value >= lo && value <= hi;
 }
 
+/**
+ * A decoded bound in GB. Decoding is float arithmetic, and `2 ** Math.log2(100)`
+ * is 99.99999999999997, so a minimum of 100 GB would miss a 100 GB server.
+ */
+function gb(decoded: number): number {
+	return Math.round(decoded * 1e6) / 1e6;
+}
+
 function matchesDatacenter(datacenter: string, selected: string[]): boolean {
 	return selected.some((s) =>
 		CITY_PREFIXES.includes(s) ? datacenter.startsWith(s) : datacenter === s
@@ -45,8 +53,8 @@ function matchesDiskType(
 	mode: SizeMode
 ): boolean {
 	if (!inRange(drives.length, count)) return false;
-	const lo = size[0] * DISK_UNIT_GB;
-	const hi = size[1] * DISK_UNIT_GB;
+	const lo = gb(size[0] * DISK_UNIT_GB);
+	const hi = gb(size[1] * DISK_UNIT_GB);
 	if (mode === 'total') {
 		let total = 0;
 		for (const d of drives) total += d;
@@ -151,7 +159,7 @@ export function matchesFilter(
 	if (!matchesExtra(filter.extrasECC, listing.is_ecc)) return false;
 
 	const [ramLo, ramHi] = filter.ramInternalSize;
-	if (listing.ram_size < 2 ** ramLo || listing.ram_size > 2 ** ramHi) return false;
+	if (listing.ram_size < gb(2 ** ramLo) || listing.ram_size > gb(2 ** ramHi)) return false;
 
 	if (!matchesDisks(filter, listing)) return false;
 
