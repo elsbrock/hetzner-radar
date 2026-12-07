@@ -45,11 +45,16 @@ export function vendorOf(cpu: string): CpuVendor {
 
 /** "2x Intel® Xeon® Gold 6438Y+" → "Intel Xeon Gold 6438Y+". */
 export function displayCpuName(cpu: string): string {
-	return cpu
-		.replace(/®|™|\(R\)|\(TM\)/gi, '')
-		.replace(/^\s*2\s*x\s+/i, '')
-		.replace(/\s{2,}/g, ' ')
-		.trim();
+	return (
+		cpu
+			.replace(/®|™|\(R\)|\(TM\)/gi, '')
+			.replace(/^\s*2\s*x\s+/i, '')
+			// Hetzner writes "XEON" and "E3-1275V6" as often as "Xeon" and "E3-1275v5".
+			.replace(/\bXEON\b/g, 'Xeon')
+			.replace(/(\d)\s*[vV](\d)\b/g, '$1 v$2')
+			.replace(/\s{2,}/g, ' ')
+			.trim()
+	);
 }
 
 /** Groups listings by CPU slug, so "2x" variants of a model share one page. */

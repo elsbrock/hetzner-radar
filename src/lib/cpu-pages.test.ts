@@ -44,6 +44,9 @@ describe('displayCpuName and vendorOf', () => {
 	it('strips trademarks and the socket prefix', () => {
 		expect(displayCpuName('2x Intel® Xeon® Gold 6438Y+')).toBe('Intel Xeon Gold 6438Y+');
 		expect(displayCpuName(epyc)).toBe('AMD EPYC 7502P');
+		expect(displayCpuName('Intel XEON E-2276G')).toBe('Intel Xeon E-2276G');
+		expect(displayCpuName('Intel Xeon E3-1275V6')).toBe('Intel Xeon E3-1275 v6');
+		expect(displayCpuName('Intel Xeon E3-1275v5')).toBe('Intel Xeon E3-1275 v5');
 	});
 
 	it('reads the vendor from the name', () => {

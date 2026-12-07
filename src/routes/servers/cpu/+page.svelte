@@ -65,6 +65,7 @@
 	<PageHeader
 		title="Hetzner servers by CPU"
 		lede="One page per CPU model with the current cheapest price, common configurations and 90 days of price history."
+		rule={false}
 	>
 		<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
 	</PageHeader>
@@ -79,14 +80,15 @@
 		{#each groups as group (group.vendor)}
 			<Panel flush title={group.vendor} class="mt-8" aria-label="{group.vendor} CPUs">
 				<div class="overflow-x-auto">
-					<table class="table-ui">
+					<!-- Fixed column widths, so the AMD and Intel tables line up. -->
+					<table class="table-ui sm:table-fixed">
 						<thead>
 							<tr>
 								<th scope="col">CPU</th>
-								<th scope="col" class="hidden sm:table-cell">Cores / threads</th>
-								<th scope="col" class="text-right">Geekbench multicore</th>
-								<th scope="col" class="hidden text-right sm:table-cell">Listed</th>
-								<th scope="col" class="text-right">From, monthly</th>
+								<th scope="col" class="hidden sm:table-cell sm:w-36">Cores / threads</th>
+								<th scope="col" class="text-right sm:w-48">Geekbench 5 multicore</th>
+								<th scope="col" class="hidden text-right sm:table-cell sm:w-24">Listed</th>
+								<th scope="col" class="text-right sm:w-36">From, monthly</th>
 							</tr>
 						</thead>
 						<tbody>
