@@ -158,7 +158,15 @@ const sessionHandle: Handle = async ({ event, resolve }) => {
 
 	// Better Auth handles expiry and rolling renewal (`session.updateAge`)
 	// internally, and refreshes its own cookie via the sveltekitCookies plugin.
-	const result = await auth.api.getSession({ headers: event.request.headers });
+	// A lookup that fails ("Failed to get session": its database call threw) must
+	// not take the request down with it: serve this one signed out and keep the
+	// cookie, so the next request tries again.
+	const result = await auth.api
+		.getSession({ headers: event.request.headers })
+		.catch((error: unknown) => {
+			console.error('session lookup failed; serving the request signed out', error);
+			return null;
+		});
 
 	if (result?.session && result.user) {
 		// Narrowed to the App.Locals contract so the rest of the app is unchanged.
