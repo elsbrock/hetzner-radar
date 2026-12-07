@@ -12,7 +12,7 @@ import {
 
 /**
  * The app's read side of the engine's output. The engine writes the snapshot
- * every few minutes and the history at most hourly; this module reads them
+ * every minute and the history at most hourly; this module reads them
  * from KV and keeps a copy per isolate so a page view rarely touches KV.
  */
 
@@ -21,10 +21,10 @@ export interface DataNamespace {
 	get(key: string, options: { type: 'json'; cacheTtl?: number }): Promise<unknown>;
 }
 
-const SNAPSHOT_TTL_MS = 60_000;
+const SNAPSHOT_TTL_MS = 30_000;
 const HISTORY_TTL_MS = 10 * 60_000;
 /** KV's own edge cache, in seconds (minimum 30). */
-const KV_CACHE_TTL_S = 60;
+const KV_CACHE_TTL_S = 30;
 
 interface Entry<T> {
 	value: T;

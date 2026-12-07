@@ -10,7 +10,7 @@ import type { Env } from '../env';
 import { FAILURE_REPORT_THRESHOLD, reportImportFailures } from '../ops';
 import { runImport, type ImportSummary } from './run-import';
 
-const DEFAULT_INTERVAL_MS = 5 * 60_000;
+const DEFAULT_INTERVAL_MS = 60_000;
 const FIRST_RUN_DELAY_MS = 10_000;
 
 export interface ImportResult {

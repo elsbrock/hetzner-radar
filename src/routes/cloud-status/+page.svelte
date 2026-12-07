@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { afterNavigate, invalidate, replaceState } from '$app/navigation';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { AvailabilityDataPoint, CloudStatusData } from '@server-radar/core';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
@@ -25,6 +25,7 @@
 	import EmptyState from '$lib/ui/EmptyState.svelte';
 	import Skeleton from '$lib/ui/Skeleton.svelte';
 	import { relativeTime } from '$lib/format';
+	import { refreshEvery } from '$lib/live';
 	import { SUPPORTED_VS_AVAILABLE_NOTE } from '$lib/cloud-insights';
 	import {
 		HISTORY_RANGES,
@@ -49,7 +50,6 @@
 
 	let { data } = $props();
 
-	const REFRESH_MS = 60_000;
 	/** Analytics Engine keeps about three months. */
 	const RETENTION_MS = 90 * 86_400_000;
 
@@ -79,23 +79,7 @@
 		mounted = true;
 	});
 
-	onMount(() => {
-		let last = Date.now();
-		const refresh = () => {
-			if (document.visibilityState !== 'visible' || !navigator.onLine) return;
-			last = Date.now();
-			invalidate('app:cloud-status').catch(() => {});
-		};
-		const timer = setInterval(refresh, REFRESH_MS);
-		const onVisible = () => {
-			if (Date.now() - last > REFRESH_MS) refresh();
-		};
-		document.addEventListener('visibilitychange', onVisible);
-		return () => {
-			clearInterval(timer);
-			document.removeEventListener('visibilitychange', onVisible);
-		};
-	});
+	onMount(() => refreshEvery('app:cloud-status'));
 
 	const status = $derived(data.status);
 

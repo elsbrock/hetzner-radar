@@ -193,8 +193,8 @@
 				<section id="monitoring" class="scroll-mt-24">
 					<h2>How we monitor the market</h2>
 					<p>
-						Every few minutes, Server Radar takes a snapshot of the entire auction: every listing
-						with its current price, CPU, RAM, disks, location, and add-ons. The same happens for
+						Every minute, Server Radar takes a snapshot of the entire auction: every listing with
+						its current price, CPU, RAM, disks, location, and add-ons. The same happens for
 						Hetzner's standard dedicated servers and for cloud availability across all locations. No
 						account or special access is involved — it's the same public data you see on Hetzner's
 						own pages, just recorded continuously instead of glanced at once.
@@ -308,7 +308,7 @@
 						Searching needs <strong>no account at all</strong>. You can ask things like "cheapest
 						64&nbsp;GB EPYC in Falkenstein", "servers with exactly three disks under €50", or "which
 						Cloud plans are sold out in Helsinki right now", and the assistant queries live data —
-						refreshed about every five minutes, the same feed the site uses.
+						refreshed about every minute, the same feed the site uses.
 					</p>
 					<p>
 						Managing alerts needs an account. The first time your assistant tries, you are sent here

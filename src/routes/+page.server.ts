@@ -20,7 +20,9 @@ async function count(
 	}
 }
 
-export const load: PageServerLoad = async ({ platform }) => {
+export const load: PageServerLoad = async ({ platform, depends }) => {
+	// The radar re-runs this every minute while the page is open.
+	depends('app:listings');
 	const env = platform?.env;
 	const now = Date.now();
 

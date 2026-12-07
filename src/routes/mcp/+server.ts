@@ -37,7 +37,7 @@ const INSTRUCTIONS =
   "listed right now, plus the observed price and hardware ranges — call it before using " +
   "cpu_models or datacenters, which match exactly. " +
   "All prices are EUR and net of VAT; total_monthly_net already includes the mandatory IPv4 address. " +
-  "Auction data refreshes about every 5 minutes. " +
+  "Auction data refreshes about every minute. " +
   "Server Radar is an independent project and is not affiliated with Hetzner.";
 
 // JSON-RPC 2.0 reserved codes.

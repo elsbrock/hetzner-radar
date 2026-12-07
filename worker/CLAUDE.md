@@ -43,7 +43,7 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 - **Analytics Engine** `cloud_availability_v2`: availability state changes.
 - **Durable Object storage**: failure streak, last import, history build time, cloud matrices.
 
-## Import (every `AUCTION_IMPORT_INTERVAL_MS`, default 5 min)
+## Import (every `AUCTION_IMPORT_INTERVAL_MS`, default 1 min)
 
 1. Fetch the auction feed (required; zero servers is an error) and the standard catalogue
    (optional; on failure the previous snapshot's standard listings are kept for the tick).

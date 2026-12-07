@@ -242,7 +242,7 @@ export const searchAuctionsTool: ToolDefinition = {
   name: "search_auctions",
   description:
     "Search Hetzner's dedicated server auction (Serverbörse) for currently listed servers matching hardware and price criteria. " +
-    "Returns the cheapest matches first by default. Data refreshes about every 5 minutes. " +
+    "Returns the cheapest matches first by default. Data refreshes about every minute. " +
     PRICING_NOTE,
   inputSchema: {
     type: "object",

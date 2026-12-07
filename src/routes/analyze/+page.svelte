@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { refreshEvery } from '$lib/live';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
@@ -74,6 +75,7 @@
 			if (stored) filter = stored;
 		}
 		ready = true;
+		return refreshEvery('app:listings');
 	});
 
 	// Keep the address and local storage in step, so a reload or a shared
@@ -192,7 +194,7 @@
 
 	{#if data.listings.length === 0}
 		<EmptyState title="Listings are unavailable right now" icon={CloudOff}>
-			We could not load the current listings. They refresh every few minutes, so please try again
+			We could not load the current listings. They refresh every minute, so please try again
 			shortly.
 		</EmptyState>
 	{:else}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { monthlyPrice } from '@server-radar/core';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -15,10 +16,13 @@
 	import Button from '$lib/ui/Button.svelte';
 	import Stat from '$lib/ui/Stat.svelte';
 	import { prefs } from '$lib/prefs.svelte';
+	import { refreshEvery } from '$lib/live';
 	import { datacenterName, storageLines } from '$lib/format';
 	import { encodeFilter, filterForListing } from '$lib/filter';
 
 	let { data } = $props();
+
+	onMount(() => refreshEvery('app:listings'));
 
 	let active: number | null = $state(null);
 
@@ -37,7 +41,7 @@
 		},
 		{
 			q: 'How often is the data updated?',
-			a: 'Auction and cloud availability data is polled every few minutes.'
+			a: 'Auction and cloud availability data is polled every minute.'
 		},
 		{
 			q: 'How do alerts work?',
@@ -89,7 +93,7 @@
 		{
 			icon: Cloud,
 			title: 'Cloud availability',
-			body: 'Which Hetzner Cloud server types can be ordered where, checked every few minutes, with the history of when capacity came and went.',
+			body: 'Which Hetzner Cloud server types can be ordered where, checked every minute, with the history of when capacity came and went.',
 			href: '/cloud-status',
 			cta: 'See cloud availability'
 		},
@@ -121,9 +125,9 @@
 				Track Hetzner server prices and availability over time
 			</h1>
 			<p class="mt-5 max-w-xl text-lg text-ink-2">
-				Server Radar watches Hetzner’s server auction and cloud every few minutes and keeps ninety
-				days of prices. Find the configuration you need, see what it usually costs, and get told
-				when it gets cheaper.
+				Server Radar watches Hetzner’s server auction and cloud every minute and keeps ninety days
+				of prices. Find the configuration you need, see what it usually costs, and get told when it
+				gets cheaper.
 			</p>
 			<div class="mt-7 flex flex-wrap gap-3">
 				<Button variant="primary" size="lg" href="/analyze">

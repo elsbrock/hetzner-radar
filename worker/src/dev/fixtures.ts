@@ -14,7 +14,7 @@ export const AUCTION_FIXTURES = auctionFeed.server as unknown as HetznerAuctionF
 export const STANDARD_FIXTURES = standardFeed.server as unknown as HetznerCatalogueProduct[];
 export const CLOUD_FIXTURE = cloudFixture as unknown as CloudCatalogue;
 
-/** One auction tick is one default import interval (5 minutes). */
+/** The fixture feeds drift every 5 minutes, whatever the import interval. */
 export const AUCTION_TICK_MS = 5 * 60_000;
 /** One cloud tick is one default cloud poll interval (60 seconds). */
 export const CLOUD_TICK_MS = 60_000;

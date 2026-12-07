@@ -74,7 +74,7 @@
 		"ALERTS_MODE": "live",
 		"FETCH_INTERVAL_MS": "60000",
 		"MAIN_APP_URL": "https://radar.iodev.org",
-		"AUCTION_IMPORT_INTERVAL_MS": "300000", // 5 minutes
+		"AUCTION_IMPORT_INTERVAL_MS": "60000", // 1 minute
 		"HETZNER_AUCTION_API_URL": "https://www.hetzner.com/_resources/app/data/app/live_data_sb.json",
 		"HETZNER_STANDARD_API_URL": "https://www.hetzner.com/_resources/app/data/app/live_data_en_EUR.json",
 	},

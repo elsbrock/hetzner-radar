@@ -3,7 +3,9 @@ import { decodeFilterString } from '$lib/filter';
 import { getSnapshot } from '$lib/server/data';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ url, platform, locals }) => {
+export const load: PageServerLoad = async ({ url, platform, locals, depends }) => {
+	// The page re-runs this every minute while it is open.
+	depends('app:listings');
 	const env = platform?.env;
 	const { snapshot, state } = await getSnapshot(env?.DATA);
 	const encoded = url.searchParams.get('filter');
