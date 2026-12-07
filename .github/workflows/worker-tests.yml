@@ -4,21 +4,21 @@ on:
   push:
     branches: [main, develop]
     paths:
-      - "worker/**"
+      - 'worker/**'
       # The worker imports @server-radar/core, so a change there can break
       # these tests without touching worker/ at all.
-      - "packages/**"
-      - "package-lock.json"
-      - ".github/workflows/worker-tests.yml"
+      - 'packages/**'
+      - 'package-lock.json'
+      - '.github/workflows/worker-tests.yml'
   pull_request:
     branches: [main, develop]
     paths:
-      - "worker/**"
+      - 'worker/**'
       # The worker imports @server-radar/core, so a change there can break
       # these tests without touching worker/ at all.
-      - "packages/**"
-      - "package-lock.json"
-      - ".github/workflows/worker-tests.yml"
+      - 'packages/**'
+      - 'package-lock.json'
+      - '.github/workflows/worker-tests.yml'
 
 jobs:
   test:
@@ -35,9 +35,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "24"
-          cache: "npm"
-          cache-dependency-path: "./package-lock.json"
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: './package-lock.json'
 
       - name: Install dependencies
         run: npm ci
@@ -59,9 +59,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "24"
-          cache: "npm"
-          cache-dependency-path: "./package-lock.json"
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: './package-lock.json'
 
       - name: Install dependencies
         run: npm ci

@@ -16,7 +16,7 @@ export const GET: RequestHandler = async ({ platform }) => {
 	return json(
 		{
 			description:
-				"Hetzner server auction and standard catalogue, last 90 days. Prices are monthly, EUR, net of VAT and without the IPv4 address. points: parallel arrays; entry i means listings[points.listing[i]] cost points.price[i] on days[points.day[i]]. Independent project, not affiliated with Hetzner.",
+				'Hetzner server auction and standard catalogue, last 90 days. Prices are monthly, EUR, net of VAT and without the IPv4 address. points: parallel arrays; entry i means listings[points.listing[i]] cost points.price[i] on days[points.day[i]]. Independent project, not affiliated with Hetzner.',
 			source: 'https://radar.iodev.org/statistics',
 			...history
 		},

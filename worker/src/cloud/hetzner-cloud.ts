@@ -52,14 +52,7 @@ export interface CatalogueSource {
 	fetchCatalogue(now: Date): Promise<CloudCatalogue>;
 }
 
-import type {
-	AvailabilityMatrix,
-	CloudStatusData,
-	LastSeenMatrix,
-	LocationInfo,
-	ServerTypeInfo,
-	SupportMatrix,
-} from '@server-radar/core';
+import type { AvailabilityMatrix, CloudStatusData, LastSeenMatrix, LocationInfo, ServerTypeInfo, SupportMatrix } from '@server-radar/core';
 
 // Shared with the app through core; re-exported for the engine's own modules.
 export type { AvailabilityMatrix, CloudStatusData, LastSeenMatrix, LocationInfo, ServerTypeInfo, SupportMatrix };

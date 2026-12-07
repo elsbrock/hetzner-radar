@@ -10,35 +10,32 @@
  * Worker route.
  */
 
-import { resolveMcpUser } from "$lib/server/mcp/auth";
-import {
-  getSnapshot,
-  SnapshotUnavailableError,
-} from "$lib/server/mcp/snapshot";
-import { lookupTool, toolsFor } from "$lib/server/mcp/registry";
-import type { ToolContext } from "$lib/server/mcp/tools";
-import type { RequestHandler } from "./$types";
+import { resolveMcpUser } from '$lib/server/mcp/auth';
+import { getSnapshot, SnapshotUnavailableError } from '$lib/server/mcp/snapshot';
+import { lookupTool, toolsFor } from '$lib/server/mcp/registry';
+import type { ToolContext } from '$lib/server/mcp/tools';
+import type { RequestHandler } from './$types';
 
 /** Newest first. We echo the client's version when we support it. */
-const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 
 const SERVER_INFO = {
-  name: "hetzner-server-radar",
-  title: "Hetzner Server Radar",
-  version: "1.0.0",
+	name: 'hetzner-server-radar',
+	title: 'Hetzner Server Radar',
+	version: '1.0.0'
 };
 
 const INSTRUCTIONS =
-  "Tracks Hetzner's dedicated server auction (Serverbörse) and Hetzner Cloud availability. " +
-  "Use search_auctions to find currently listed dedicated servers by hardware and price, " +
-  "get_auction for one listing by ID, and cloud_availability for Hetzner Cloud plans. " +
-  "list_filter_options reports which CPU models, datacenters and locations are actually " +
-  "listed right now, plus the observed price and hardware ranges — call it before using " +
-  "cpu_models or datacenters, which match exactly. " +
-  "All prices are EUR and net of VAT; total_monthly_net already includes the mandatory IPv4 address. " +
-  "Auction data refreshes about every minute. " +
-  "Server Radar is an independent project and is not affiliated with Hetzner.";
+	"Tracks Hetzner's dedicated server auction (Serverbörse) and Hetzner Cloud availability. " +
+	'Use search_auctions to find currently listed dedicated servers by hardware and price, ' +
+	'get_auction for one listing by ID, and cloud_availability for Hetzner Cloud plans. ' +
+	'list_filter_options reports which CPU models, datacenters and locations are actually ' +
+	'listed right now, plus the observed price and hardware ranges — call it before using ' +
+	'cpu_models or datacenters, which match exactly. ' +
+	'All prices are EUR and net of VAT; total_monthly_net already includes the mandatory IPv4 address. ' +
+	'Auction data refreshes about every minute. ' +
+	'Server Radar is an independent project and is not affiliated with Hetzner.';
 
 // JSON-RPC 2.0 reserved codes.
 const PARSE_ERROR = -32700;
@@ -50,61 +47,48 @@ const INTERNAL_ERROR = -32603;
 type JsonRpcId = string | number | null;
 
 interface JsonRpcRequest {
-  jsonrpc: string;
-  id?: JsonRpcId;
-  method: string;
-  params?: Record<string, unknown>;
+	jsonrpc: string;
+	id?: JsonRpcId;
+	method: string;
+	params?: Record<string, unknown>;
 }
 
 const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "Content-Type, Authorization, MCP-Protocol-Version",
-  "Access-Control-Max-Age": "86400",
+	'Access-Control-Allow-Origin': '*',
+	'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+	'Access-Control-Allow-Headers': 'Content-Type, Authorization, MCP-Protocol-Version',
+	'Access-Control-Max-Age': '86400'
 };
 
 function rpcResult(id: JsonRpcId, result: unknown) {
-  return { jsonrpc: "2.0", id, result };
+	return { jsonrpc: '2.0', id, result };
 }
 
-function rpcError(
-  id: JsonRpcId,
-  code: number,
-  message: string,
-  data?: unknown,
-) {
-  return {
-    jsonrpc: "2.0",
-    id,
-    error: data === undefined ? { code, message } : { code, message, data },
-  };
+function rpcError(id: JsonRpcId, code: number, message: string, data?: unknown) {
+	return {
+		jsonrpc: '2.0',
+		id,
+		error: data === undefined ? { code, message } : { code, message, data }
+	};
 }
 
-function json(
-  body: unknown,
-  status = 200,
-  extraHeaders: Record<string, string> = {},
-) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json",
-      ...CORS_HEADERS,
-      ...extraHeaders,
-    },
-  });
+function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
+	return new Response(JSON.stringify(body), {
+		status,
+		headers: {
+			'Content-Type': 'application/json',
+			...CORS_HEADERS,
+			...extraHeaders
+		}
+	});
 }
 
 function negotiateVersion(params: Record<string, unknown> | undefined): string {
-  const requested = params?.protocolVersion;
-  if (
-    typeof requested === "string" &&
-    SUPPORTED_PROTOCOL_VERSIONS.includes(requested)
-  ) {
-    return requested;
-  }
-  return DEFAULT_PROTOCOL_VERSION;
+	const requested = params?.protocolVersion;
+	if (typeof requested === 'string' && SUPPORTED_PROTOCOL_VERSIONS.includes(requested)) {
+		return requested;
+	}
+	return DEFAULT_PROTOCOL_VERSION;
 }
 
 /**
@@ -114,12 +98,11 @@ function negotiateVersion(params: Record<string, unknown> | undefined): string {
  * breakage.
  */
 function toolErrorResult(error: unknown) {
-  const message =
-    error instanceof Error ? error.message : "Tool execution failed.";
-  return {
-    content: [{ type: "text", text: message }],
-    isError: true,
-  };
+	const message = error instanceof Error ? error.message : 'Tool execution failed.';
+	return {
+		content: [{ type: 'text', text: message }],
+		isError: true
+	};
 }
 
 /**
@@ -137,130 +120,121 @@ function toolErrorResult(error: unknown) {
  * a nicety, and tools/list must not fail because of it.
  */
 async function describeTools(ctx: ToolContext) {
-  const tools = toolsFor(ctx.userId);
+	const tools = toolsFor(ctx.userId);
 
-  let examples: { cpu_models: string[]; datacenters: string[] } | null = null;
-  try {
-    const snapshot = await getSnapshot(ctx.env.DATA);
-    examples = {
-      cpu_models: [...new Set(snapshot.auctions.map((a) => a.cpu))].sort(),
-      datacenters: [
-        ...new Set(snapshot.auctions.map((a) => a.datacenter)),
-      ].sort(),
-    };
-  } catch (error) {
-    console.warn("[mcp] tools/list could not attach live examples:", error);
-  }
+	let examples: { cpu_models: string[]; datacenters: string[] } | null = null;
+	try {
+		const snapshot = await getSnapshot(ctx.env.DATA);
+		examples = {
+			cpu_models: [...new Set(snapshot.auctions.map((a) => a.cpu))].sort(),
+			datacenters: [...new Set(snapshot.auctions.map((a) => a.datacenter))].sort()
+		};
+	} catch (error) {
+		console.warn('[mcp] tools/list could not attach live examples:', error);
+	}
 
-  return tools.map((tool) => {
-    const schema = tool.inputSchema as {
-      properties?: Record<string, Record<string, unknown>>;
-    };
+	return tools.map((tool) => {
+		const schema = tool.inputSchema as {
+			properties?: Record<string, Record<string, unknown>>;
+		};
 
-    if (!examples || !schema.properties) {
-      return {
-        name: tool.name,
-        description: tool.description,
-        inputSchema: tool.inputSchema,
-      };
-    }
+		if (!examples || !schema.properties) {
+			return {
+				name: tool.name,
+				description: tool.description,
+				inputSchema: tool.inputSchema
+			};
+		}
 
-    // Copy rather than mutate: the schema objects are shared module state and
-    // would otherwise accumulate stale examples across requests.
-    const properties: Record<string, unknown> = { ...schema.properties };
-    for (const key of ["cpu_models", "datacenters"] as const) {
-      if (properties[key]) {
-        properties[key] = {
-          ...schema.properties[key],
-          examples: examples[key],
-        };
-      }
-    }
+		// Copy rather than mutate: the schema objects are shared module state and
+		// would otherwise accumulate stale examples across requests.
+		const properties: Record<string, unknown> = { ...schema.properties };
+		for (const key of ['cpu_models', 'datacenters'] as const) {
+			if (properties[key]) {
+				properties[key] = {
+					...schema.properties[key],
+					examples: examples[key]
+				};
+			}
+		}
 
-    return {
-      name: tool.name,
-      description: tool.description,
-      inputSchema: { ...schema, properties },
-    };
-  });
+		return {
+			name: tool.name,
+			description: tool.description,
+			inputSchema: { ...schema, properties }
+		};
+	});
 }
 
-async function handleRpc(
-  request: JsonRpcRequest,
-  ctx: ToolContext,
-): Promise<unknown | null> {
-  const id = request.id ?? null;
+async function handleRpc(request: JsonRpcRequest, ctx: ToolContext): Promise<unknown | null> {
+	const id = request.id ?? null;
 
-  switch (request.method) {
-    case "initialize":
-      return rpcResult(id, {
-        protocolVersion: negotiateVersion(request.params),
-        capabilities: { tools: { listChanged: false } },
-        serverInfo: SERVER_INFO,
-        instructions: INSTRUCTIONS,
-      });
+	switch (request.method) {
+		case 'initialize':
+			return rpcResult(id, {
+				protocolVersion: negotiateVersion(request.params),
+				capabilities: { tools: { listChanged: false } },
+				serverInfo: SERVER_INFO,
+				instructions: INSTRUCTIONS
+			});
 
-    // Notifications carry no id and must not get a response body.
-    case "notifications/initialized":
-    case "notifications/cancelled":
-      return null;
+		// Notifications carry no id and must not get a response body.
+		case 'notifications/initialized':
+		case 'notifications/cancelled':
+			return null;
 
-    case "ping":
-      return rpcResult(id, {});
+		case 'ping':
+			return rpcResult(id, {});
 
-    case "tools/list":
-      return rpcResult(id, {
-        tools: await describeTools(ctx),
-      });
+		case 'tools/list':
+			return rpcResult(id, {
+				tools: await describeTools(ctx)
+			});
 
-    case "tools/call": {
-      const name = request.params?.name;
-      const args = (request.params?.arguments ?? {}) as Record<string, unknown>;
+		case 'tools/call': {
+			const name = request.params?.name;
+			const args = (request.params?.arguments ?? {}) as Record<string, unknown>;
 
-      if (typeof name !== "string") {
-        return rpcError(id, INVALID_PARAMS, "Tool name is required.");
-      }
+			if (typeof name !== 'string') {
+				return rpcError(id, INVALID_PARAMS, 'Tool name is required.');
+			}
 
-      const found = lookupTool(name, ctx.userId);
+			const found = lookupTool(name, ctx.userId);
 
-      if (found.status === "requires_auth") {
-        return rpcError(
-          id,
-          INVALID_REQUEST,
-          `Tool '${name}' requires you to be signed in to Server Radar. Connect this MCP server with an account to manage alerts.`,
-        );
-      }
-      if (found.status === "unknown") {
-        return rpcError(id, METHOD_NOT_FOUND, `Unknown tool: ${name}`);
-      }
+			if (found.status === 'requires_auth') {
+				return rpcError(
+					id,
+					INVALID_REQUEST,
+					`Tool '${name}' requires you to be signed in to Server Radar. Connect this MCP server with an account to manage alerts.`
+				);
+			}
+			if (found.status === 'unknown') {
+				return rpcError(id, METHOD_NOT_FOUND, `Unknown tool: ${name}`);
+			}
 
-      try {
-        const output = await found.tool.handler(args, ctx);
-        return rpcResult(id, {
-          content: [{ type: "text", text: JSON.stringify(output, null, 2) }],
-          structuredContent: output,
-        });
-      } catch (error) {
-        if (error instanceof SnapshotUnavailableError) {
-          console.error("[mcp] snapshot unavailable:", error.message);
-        } else {
-          console.error(`[mcp] tool '${name}' failed:`, error);
-        }
-        return rpcResult(id, toolErrorResult(error));
-      }
-    }
+			try {
+				const output = await found.tool.handler(args, ctx);
+				return rpcResult(id, {
+					content: [{ type: 'text', text: JSON.stringify(output, null, 2) }],
+					structuredContent: output
+				});
+			} catch (error) {
+				if (error instanceof SnapshotUnavailableError) {
+					console.error('[mcp] snapshot unavailable:', error.message);
+				} else {
+					console.error(`[mcp] tool '${name}' failed:`, error);
+				}
+				return rpcResult(id, toolErrorResult(error));
+			}
+		}
 
-    default:
-      return rpcError(
-        id,
-        METHOD_NOT_FOUND,
-        `Unsupported method: ${request.method}`,
-      );
-  }
+		default:
+			return rpcError(id, METHOD_NOT_FOUND, `Unsupported method: ${request.method}`);
+	}
 }
 
 export const OPTIONS: RequestHandler = async () =>
-  new Response(null, { status: 204, headers: CORS_HEADERS });
+	new Response(null, { status: 204, headers: CORS_HEADERS });
 
 /**
  * Streamable HTTP defines GET for opening a server-initiated SSE stream. This
@@ -268,59 +242,52 @@ export const OPTIONS: RequestHandler = async () =>
  * holding a connection open.
  */
 export const GET: RequestHandler = async () =>
-  json(
-    rpcError(null, INVALID_REQUEST, "This MCP server is stateless; use POST."),
-    405,
-    { Allow: "POST, OPTIONS" },
-  );
+	json(rpcError(null, INVALID_REQUEST, 'This MCP server is stateless; use POST.'), 405, {
+		Allow: 'POST, OPTIONS'
+	});
 
 export const POST: RequestHandler = async (event) => {
-  const env = event.platform?.env;
-  if (!env) {
-    return json(
-      rpcError(null, INTERNAL_ERROR, "Server environment unavailable."),
-      503,
-    );
-  }
+	const env = event.platform?.env;
+	if (!env) {
+		return json(rpcError(null, INTERNAL_ERROR, 'Server environment unavailable.'), 503);
+	}
 
-  let payload: unknown;
-  try {
-    payload = await event.request.json();
-  } catch {
-    return json(rpcError(null, PARSE_ERROR, "Invalid JSON."), 400);
-  }
+	let payload: unknown;
+	try {
+		payload = await event.request.json();
+	} catch {
+		return json(rpcError(null, PARSE_ERROR, 'Invalid JSON.'), 400);
+	}
 
-  const userId = await resolveMcpUser(event);
-  const ctx: ToolContext = { env, userId };
+	const userId = await resolveMcpUser(event);
+	const ctx: ToolContext = { env, userId };
 
-  // A batch is an array; a single call is an object. Both are valid JSON-RPC.
-  const batch = Array.isArray(payload) ? payload : [payload];
+	// A batch is an array; a single call is an object. Both are valid JSON-RPC.
+	const batch = Array.isArray(payload) ? payload : [payload];
 
-  if (batch.length === 0) {
-    return json(rpcError(null, INVALID_REQUEST, "Empty batch."), 400);
-  }
+	if (batch.length === 0) {
+		return json(rpcError(null, INVALID_REQUEST, 'Empty batch.'), 400);
+	}
 
-  const responses: unknown[] = [];
-  for (const entry of batch) {
-    if (typeof entry !== "object" || entry === null) {
-      responses.push(
-        rpcError(null, INVALID_REQUEST, "Invalid request object."),
-      );
-      continue;
-    }
+	const responses: unknown[] = [];
+	for (const entry of batch) {
+		if (typeof entry !== 'object' || entry === null) {
+			responses.push(rpcError(null, INVALID_REQUEST, 'Invalid request object.'));
+			continue;
+		}
 
-    const response = await handleRpc(entry as JsonRpcRequest, ctx);
-    if (response !== null) responses.push(response);
-  }
+		const response = await handleRpc(entry as JsonRpcRequest, ctx);
+		if (response !== null) responses.push(response);
+	}
 
-  // All-notifications batch: acknowledge with no body, per JSON-RPC.
-  if (responses.length === 0) {
-    return new Response(null, { status: 202, headers: CORS_HEADERS });
-  }
+	// All-notifications batch: acknowledge with no body, per JSON-RPC.
+	if (responses.length === 0) {
+		return new Response(null, { status: 202, headers: CORS_HEADERS });
+	}
 
-  const body = Array.isArray(payload) ? responses : responses[0];
+	const body = Array.isArray(payload) ? responses : responses[0];
 
-  // Responses can carry per-user alert data, and POST is not cacheable by
-  // default anyway — be explicit rather than rely on that.
-  return json(body, 200, { "Cache-Control": "no-store" });
+	// Responses can carry per-user alert data, and POST is not cacheable by
+	// default anyway — be explicit rather than rely on that.
+	return json(body, 200, { 'Cache-Control': 'no-store' });
 };

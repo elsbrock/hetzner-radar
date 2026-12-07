@@ -67,7 +67,6 @@
 		webhook = alert?.webhook_notifications ?? false;
 	});
 
-
 	const typeOptions = $derived(
 		status.serverTypes
 			.filter((t) => !t.deprecated || types.includes(String(t.id)))

@@ -229,8 +229,8 @@
 			Built from the daily lowest price of every auction server. Standard servers have fixed prices
 			and are left out. Want a figure for your own search? <a class="link" href="/analyze">Search</a
 			>
-			shows ninety days of prices for any filter. The daily prices behind this page are an open
-			dataset: <a class="link" href="/data/history.json">history.json</a>.
+			shows ninety days of prices for any filter. The daily prices behind this page are an open dataset:
+			<a class="link" href="/data/history.json">history.json</a>.
 		</p>
 	{/if}
 </div>

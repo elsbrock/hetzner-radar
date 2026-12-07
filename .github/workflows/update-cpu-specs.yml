@@ -2,7 +2,7 @@ name: Update CPU Specs
 
 on:
   schedule:
-    - cron: "0 3 * * 0" # Weekly, Sunday 03:00 UTC
+    - cron: '0 3 * * 0' # Weekly, Sunday 03:00 UTC
   workflow_dispatch:
 
 permissions:
