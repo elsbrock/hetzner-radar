@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ViewToggle from './ViewToggle.svelte';
 	/**
 	 * Rows × columns of cells shaded by a 0–1 share (one hue, light to dark):
 	 * cloud availability per server type over time. A null cell has no data and
@@ -52,14 +53,7 @@
 			></span>
 			<span>100%</span>
 		</div>
-		<button
-			type="button"
-			class="text-label text-ink-3 hover:text-ink"
-			aria-pressed={showTable}
-			onclick={() => (showTable = !showTable)}
-		>
-			{showTable ? 'Chart' : 'Table'}
-		</button>
+		<ViewToggle bind:table={showTable} />
 	</div>
 
 	{#if !showTable}

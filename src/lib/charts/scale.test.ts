@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { areMonthTicks, compactNumber, linear, nearestIndex, niceTicks, timeTicks } from './scale';
+import {
+	areMonthTicks,
+	compactNumber,
+	labelledTicks,
+	linear,
+	nearestIndex,
+	niceTicks,
+	timeTicks
+} from './scale';
 
 describe('chart scales', () => {
 	it('maps a domain linearly onto a range, including inverted ranges', () => {
@@ -64,5 +72,20 @@ describe('chart scales', () => {
 	it('formats numbers in full below 10,000 and compact above', () => {
 		expect(compactNumber(1284)).toBe('1,284');
 		expect(compactNumber(12_900)).toBe('12.9K');
+	});
+});
+
+describe('labelledTicks', () => {
+	it('coarsens ticks until their labels differ', () => {
+		const cents = (v: number) => `€${v.toFixed(2)}`;
+		const ticks = labelledTicks(0.267, 0.282, cents);
+		const labels = ticks.map(cents);
+		expect(new Set(labels).size).toBe(labels.length);
+		expect(ticks[0]).toBeLessThanOrEqual(0.267);
+		expect(ticks.at(-1)).toBeGreaterThanOrEqual(0.282);
+	});
+
+	it('keeps the requested ticks when they already read apart', () => {
+		expect(labelledTicks(37, 92, String, 5)).toEqual(niceTicks(37, 92, 5));
 	});
 });

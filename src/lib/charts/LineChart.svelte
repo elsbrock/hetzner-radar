@@ -1,9 +1,11 @@
 <script lang="ts">
+	import ViewToggle from './ViewToggle.svelte';
 	import Legend from './Legend.svelte';
 	import {
 		areMonthTicks,
 		linear,
 		nearestIndex,
+		labelledTicks,
 		niceTicks,
 		timeTicks,
 		compactNumber
@@ -58,7 +60,7 @@
 			.filter((y): y is number => y !== null);
 		if (ys.length === 0) return [0, 1];
 		const lo = includeZero ? Math.min(0, ...ys) : Math.min(...ys);
-		return niceTicks(lo, Math.max(...ys), 4);
+		return labelledTicks(lo, Math.max(...ys), formatY);
 	});
 
 	const margin = $derived({
@@ -160,14 +162,7 @@
 				{:else}
 					<span></span>
 				{/if}
-				<button
-					type="button"
-					class="text-label text-ink-3 hover:text-ink"
-					aria-pressed={showTable}
-					onclick={() => (showTable = !showTable)}
-				>
-					{showTable ? 'Chart' : 'Table'}
-				</button>
+				<ViewToggle bind:table={showTable} />
 			</div>
 		{/if}
 

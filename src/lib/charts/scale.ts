@@ -37,6 +37,24 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
 	return ticks;
 }
 
+/**
+ * Nice ticks whose labels all differ once formatted: up to `count` of them,
+ * fewer and coarser when the format would print two alike (€0.27, €0.27).
+ */
+export function labelledTicks(
+	min: number,
+	max: number,
+	format: (v: number) => string,
+	count = 4
+): number[] {
+	let ticks = niceTicks(min, max, count);
+	for (let c = count - 1; c >= 1; c--) {
+		if (new Set(ticks.map(format)).size === ticks.length) break;
+		ticks = niceTicks(min, max, c);
+	}
+	return ticks;
+}
+
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const TIME_STEPS = [HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 28 * DAY];

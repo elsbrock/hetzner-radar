@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ViewToggle from './ViewToggle.svelte';
 	import { compactNumber, linear, niceTicks } from './scale';
 	import { seriesColor, type SeriesSlot } from './types';
 
@@ -72,14 +73,7 @@
 
 <figure class="min-w-0">
 	<div class="mb-2 flex justify-end">
-		<button
-			type="button"
-			class="text-label text-ink-3 hover:text-ink"
-			aria-pressed={showTable}
-			onclick={() => (showTable = !showTable)}
-		>
-			{showTable ? 'Chart' : 'Table'}
-		</button>
+		<ViewToggle bind:table={showTable} />
 	</div>
 
 	{#if !showTable}
