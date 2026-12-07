@@ -67,7 +67,7 @@ export async function getSnapshot(
 	now: number = Date.now()
 ): Promise<SnapshotResult> {
 	if (!kv) return { snapshot: null, state: 'unavailable' };
-	let snapshot: Snapshot | null = null;
+	let snapshot: Snapshot | null;
 	try {
 		snapshot = await cached(
 			snapshotEntry,
@@ -94,7 +94,7 @@ export async function getHistory(
 	now: number = Date.now()
 ): Promise<HistoryResult> {
 	if (!kv) return { history: null, state: 'unavailable' };
-	let history: History | null = null;
+	let history: History | null;
 	try {
 		history = await cached(
 			historyEntry,
