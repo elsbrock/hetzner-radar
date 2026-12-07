@@ -1,137 +1,31 @@
-import { dev } from "$app/environment";
-import type { PageServerLoad } from "./$types";
-import { buildCloudStatusInsights } from "./insights";
+import type { CloudStatusData } from '@server-radar/core';
+import { getUser } from '$lib/api/backend/user';
+import { buildCloudStatusInsights } from '$lib/cloud-insights';
+import type { PageServerLoad } from './$types';
 
-interface LocationInfo {
-  id: number;
-  name: string;
-  city: string;
-  country: string;
-  latitude: number;
-  longitude: number;
-}
+export const load: PageServerLoad = async ({ platform, locals, depends }) => {
+	// The page re-runs this every minute while it is open.
+	depends('app:cloud-status');
+	const env = platform?.env;
 
-interface ServerTypeInfo {
-  id: number;
-  name: string;
-  description: string;
-  cores: number;
-  memory: number;
-  disk: number;
-  cpu_type: "shared" | "dedicated";
-  architecture: string;
-  category: string;
-  storageType: "local" | "network";
-  deprecated: boolean;
-  isDeprecated?: boolean;
-}
+	let status: CloudStatusData | null = null;
+	try {
+		status = (await env?.RADAR_WORKER?.getStatus()) ?? null;
+	} catch (error) {
+		console.error('[cloud-status] engine status failed', error);
+	}
 
-type AvailabilityMatrix = Record<number, number[]>;
-type SupportMatrix = Record<number, number[]>;
-type LastSeenMatrix = Record<string, string>; // key: "locationId-serverTypeId", value: ISO timestamp
+	// The alert dialog offers the channels the user has set up.
+	let channels = { discord: false, webhook: false };
+	if (locals.user && env?.DB) {
+		const user = await getUser(env.DB, String(locals.user.id)).catch(() => null);
+		channels = { discord: Boolean(user?.discord_webhook_url), webhook: Boolean(user?.webhook_url) };
+	}
 
-export interface CloudStatusData {
-  serverTypes: ServerTypeInfo[];
-  locations: LocationInfo[];
-  availability: AvailabilityMatrix;
-  supported: SupportMatrix;
-  lastUpdated: string | null;
-  lastSeenAvailable?: LastSeenMatrix;
-}
-
-interface LoadOutput {
-  statusData: CloudStatusData | null;
-  error?: string;
-  user?: unknown;
-  /** Statements computed from statusData; empty when there is nothing to say. */
-  insights?: string[];
-}
-
-export const load: PageServerLoad = async ({
-  platform,
-  locals,
-  depends,
-}): Promise<LoadOutput> => {
-  depends("app:cloud-status");
-
-  const env = platform?.env;
-  const radarWorker = env?.RADAR_WORKER;
-
-  try {
-    // In development mode, use wrangler dev service binding
-    if (dev) {
-      if (!radarWorker) {
-        throw new Error(
-          "RADAR_WORKER binding not found in development mode. Please run 'npx wrangler dev' instead of 'npm run dev'.",
-        );
-      }
-      const statusData = (await radarWorker.getStatus()) as CloudStatusData;
-      const normalizedStatusData = normalizeStatusData(statusData);
-      return {
-        statusData: normalizedStatusData,
-        insights: buildCloudStatusInsights(normalizedStatusData),
-        user: locals.user,
-      };
-    }
-
-    // In production mode, use the service binding
-    if (!radarWorker) {
-      console.error(
-        "FATAL: RADAR_WORKER binding not found in platform.env. Check wrangler.toml and deployment.",
-      );
-      return {
-        statusData: null,
-        error:
-          "Cloud status service binding is not configured correctly on the server.",
-      };
-    }
-
-    const statusData = (await radarWorker.getStatus()) as CloudStatusData;
-    const normalizedStatusData = normalizeStatusData(statusData);
-
-    return {
-      statusData: normalizedStatusData,
-      insights: buildCloudStatusInsights(normalizedStatusData),
-      user: locals.user,
-    };
-  } catch (err) {
-    console.error(
-      `[${new Date().toISOString()}] Error fetching cloud status from Durable Object:`,
-      err,
-    );
-
-    const errorMessage =
-      err instanceof Error
-        ? err.message
-        : "An unknown error occurred while contacting the status service.";
-
-    return {
-      statusData: null,
-      error: `Failed to load cloud availability status: ${errorMessage}`,
-      user: locals.user,
-    };
-  }
+	return {
+		status,
+		insights: buildCloudStatusInsights(status),
+		signedIn: Boolean(locals.user),
+		channels
+	};
 };
-
-function normalizeStatusData(statusData: CloudStatusData): CloudStatusData {
-  if (!statusData?.serverTypes) return statusData;
-
-  const normalizedServerTypes = statusData.serverTypes.map((serverType) => {
-    const deprecated =
-      typeof serverType.deprecated === "boolean"
-        ? serverType.deprecated
-        : Boolean((serverType as ServerTypeInfo).isDeprecated);
-
-    return {
-      ...serverType,
-      deprecated,
-      category: serverType.category || "regular_purpose",
-      storageType: serverType.storageType || "local",
-    } satisfies ServerTypeInfo;
-  });
-
-  return {
-    ...statusData,
-    serverTypes: normalizedServerTypes,
-  };
-}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildCloudStatusInsights } from "./insights";
-import type { CloudStatusData } from "./+page.server";
+import { buildCloudStatusInsights } from "./cloud-insights";
+import type { CloudStatusData } from "@server-radar/core";
 
 type ServerType = CloudStatusData["serverTypes"][number];
 

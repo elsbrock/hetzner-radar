@@ -8,11 +8,18 @@
 		rows,
 		columns,
 		label,
+		ticks,
 		formatValue = (v: number) => `${Math.round(v * 100)}%`
 	}: {
 		rows: { key: string; label: string; values: (number | null)[] }[];
 		/** Column labels, same length as each row's values. */
 		columns: string[];
+		/**
+		 * Axis labels, same length as `columns`, null where there is no tick: for
+		 * labels at meaningful boundaries (midnight, every four hours). Without it
+		 * every few columns are labelled with the column itself.
+		 */
+		ticks?: (string | null)[];
 		label: string;
 		formatValue?: (v: number) => string;
 	} = $props();
@@ -83,8 +90,9 @@
 				{/each}
 				<div></div>
 				{#each columns as col, c (c)}
-					<div class="figure truncate pt-1 text-[11px] text-ink-3">
-						{c % labelEvery === 0 ? col : ''}
+					{@const tick = ticks ? ticks[c] : c % labelEvery === 0 ? col : null}
+					<div class="figure overflow-visible pt-1 text-[11px] whitespace-nowrap text-ink-3">
+						{#if tick}<span class="border-l border-line-strong pl-1">{tick}</span>{/if}
 					</div>
 				{/each}
 			</div>

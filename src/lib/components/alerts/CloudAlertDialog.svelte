@@ -22,6 +22,7 @@
 	import OptionList from '$lib/ui/OptionList.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
+	import { compareTypes, familyOf, typeSpecs } from '$lib/cloud';
 
 	/**
 	 * Creates or edits a cloud availability alert: which server types, where,
@@ -66,27 +67,15 @@
 		webhook = alert?.webhook_notifications ?? false;
 	});
 
-	const families = ['Shared · x86', 'Shared · Arm', 'Dedicated'];
-	const family = (t: CloudStatusData['serverTypes'][number]) =>
-		t.cpu_type === 'dedicated'
-			? 'Dedicated'
-			: t.architecture === 'arm'
-				? 'Shared · Arm'
-				: 'Shared · x86';
 
 	const typeOptions = $derived(
 		status.serverTypes
 			.filter((t) => !t.deprecated || types.includes(String(t.id)))
-			.toSorted(
-				(a, b) =>
-					families.indexOf(family(a)) - families.indexOf(family(b)) ||
-					a.cores - b.cores ||
-					a.memory - b.memory
-			)
+			.toSorted(compareTypes)
 			.map((t) => ({
 				value: String(t.id),
-				label: `${t.name.toUpperCase()} · ${t.cores} vCPU · ${t.memory} GB`,
-				group: family(t)
+				label: `${t.name.toUpperCase()} · ${typeSpecs(t)}`,
+				group: familyOf(t)
 			}))
 	);
 	const locationOptions = $derived(

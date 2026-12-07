@@ -8,7 +8,7 @@
  *    something generic;
  *  - at most MAX_INSIGHTS survive, so this can never grow into a keyword dump.
  */
-import type { CloudStatusData } from "./+page.server";
+import type { CloudStatusData } from "@server-radar/core";
 
 const MAX_INSIGHTS = 4;
 
