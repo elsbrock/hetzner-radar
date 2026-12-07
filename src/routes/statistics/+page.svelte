@@ -47,6 +47,11 @@
 		license: 'https://github.com/elsbrock/hetzner-radar/blob/main/LICENSE',
 		creator: { '@type': 'Person', name: 'Simon Elsbrock', url: 'https://radar.iodev.org/about' },
 		temporalCoverage: 'P3M',
+		distribution: {
+			'@type': 'DataDownload',
+			encodingFormat: 'application/json',
+			contentUrl: 'https://radar.iodev.org/data/history.json'
+		},
 		variableMeasured: [
 			'Price index (90-day baseline per configuration)',
 			'Minimum server price per GB of RAM',
@@ -223,7 +228,9 @@
 		<p class="mt-8 text-label text-ink-3">
 			Built from the daily lowest price of every auction server. Standard servers have fixed prices
 			and are left out. Want a figure for your own search? <a class="link" href="/analyze">Search</a
-			> shows ninety days of prices for any filter.
+			>
+			shows ninety days of prices for any filter. The daily prices behind this page are an open
+			dataset: <a class="link" href="/data/history.json">history.json</a>.
 		</p>
 	{/if}
 </div>
