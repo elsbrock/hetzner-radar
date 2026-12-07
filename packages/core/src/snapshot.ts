@@ -8,8 +8,8 @@ import type { Listing } from './listing';
 export const SNAPSHOT_VERSION = 2;
 export const SNAPSHOT_KEY = 'snapshot:v2';
 
-/** A snapshot older than this is shown as stale. Imports run every 5 minutes. */
-export const SNAPSHOT_STALE_AFTER_MS = 30 * 60 * 1000;
+/** A snapshot older than this is shown as stale: about ten missed imports, which run every minute. */
+export const SNAPSHOT_STALE_AFTER_MS = 10 * 60 * 1000;
 
 export interface Snapshot {
 	version: typeof SNAPSHOT_VERSION;
