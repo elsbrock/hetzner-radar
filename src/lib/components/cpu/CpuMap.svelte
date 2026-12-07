@@ -32,8 +32,10 @@
 
 	let width = $state(0);
 	let active: string | null = $state(null);
+	/** The last pointer was a finger: a first tap shows the tooltip, a second opens the page. */
+	let touch = $state(false);
 
-	const height = $derived(width > 0 && width < 640 ? 300 : 380);
+	const height = $derived(width > 0 && width < 640 ? 320 : 380);
 	const yTicks = $derived(niceTicks(0, Math.max(1, ...points.map((p) => p.score)), 4));
 	const margin = $derived({
 		top: 14,
@@ -50,7 +52,9 @@
 	});
 	const x = $derived(logScale(domain, [margin.left, margin.left + plotW]));
 	const y = $derived(linear([yTicks[0], yTicks.at(-1)!], [margin.top + plotH, margin.top]));
-	const xTicks = $derived(logTicks(domain[0], domain[1], Math.max(2, Math.floor(plotW / 100))));
+	const xTicks = $derived(
+		logTicks(domain[0], domain[1], Math.min(8, Math.max(2, Math.floor(plotW / 75))))
+	);
 
 	const best = $derived(points.filter((p) => p.best).toSorted((a, b) => a.price - b.price));
 	const others = $derived(points.filter((p) => !p.best));
@@ -69,16 +73,19 @@
 
 	/**
 	 * Names for the orange models, each placed left of its dot (the empty side
-	 * of the steps), else above, above right or below right; dropped when no
-	 * place is free.
+	 * of the steps), else above, above right or below right. A place clear of
+	 * every dot wins; failing that, one over grey dots only (the halo keeps it
+	 * legible); failing that, the name is left to the tooltip.
 	 */
 	const labels = $derived.by(() => {
 		if (plotW <= 0) return [];
-		const dots: Box[] = points.map((p) => {
+		const boxOf = (p: MapPoint): Box => {
 			const cx = x(p.price);
 			const cy = y(p.score);
 			return { x0: cx - 6, y0: cy - 6, x1: cx + 6, y1: cy + 6 };
-		});
+		};
+		const dots = points.map(boxOf);
+		const orange = best.map(boxOf);
 		const placed: Box[] = [];
 		const out: { slug: string; text: string; x: number; y: number; anchor: string }[] = [];
 		for (const p of best) {
@@ -112,14 +119,13 @@
 					box: { x0: cx + 8, y0: cy + 6, x1: cx + 8 + w, y1: cy + 21 }
 				}
 			];
-			const fits = options.find(
-				(o) =>
-					o.box.x0 >= margin.left &&
-					o.box.x1 <= margin.left + plotW &&
-					o.box.y0 >= 0 &&
-					!placed.some((b) => overlaps(b, o.box)) &&
-					!dots.some((d) => overlaps(d, o.box))
-			);
+			const free = (o: (typeof options)[number], obstacles: Box[]) =>
+				o.box.x0 >= margin.left &&
+				o.box.x1 <= margin.left + plotW &&
+				o.box.y0 >= 0 &&
+				!placed.some((b) => overlaps(b, o.box)) &&
+				!obstacles.some((d) => overlaps(d, o.box));
+			const fits = options.find((o) => free(o, dots)) ?? options.find((o) => free(o, orange));
 			if (!fits) continue;
 			placed.push(fits.box);
 			out.push({ slug: p.slug, text, x: fits.x, y: fits.y, anchor: fits.anchor });
@@ -157,7 +163,12 @@
 				{height}
 				class="block overflow-visible"
 				aria-hidden="true"
-				onpointerleave={() => (active = null)}
+				onpointerleave={(e) => {
+					if (e.pointerType !== 'touch') active = null;
+				}}
+				onclick={(e) => {
+					if (!(e.target as Element).closest('a')) active = null;
+				}}
 			>
 				{#each yTicks as t (t)}
 					<line
@@ -185,8 +196,11 @@
 						stroke="var(--line-strong)"
 						shape-rendering="crispEdges"
 					/>
-					<text x={x(t)} y={height - 6} text-anchor="middle" class="figure fill-ink-3 text-[11px]"
-						>{formatPrice(t, true)}</text
+					<text
+						x={x(t)}
+						y={height - 6}
+						text-anchor={x(t) > width - 24 ? 'end' : 'middle'}
+						class="figure fill-ink-3 text-[11px]">{formatPrice(t, true)}</text
 					>
 				{/each}
 
@@ -203,8 +217,17 @@
 						href="/servers/cpu/{p.slug}"
 						tabindex="-1"
 						aria-label={p.name}
-						onpointerenter={() => (active = p.slug)}
-						class="cursor-pointer"
+						onpointerenter={(e) => {
+							if (e.pointerType !== 'touch') active = p.slug;
+						}}
+						onpointerdown={(e) => (touch = e.pointerType === 'touch')}
+						onclick={(e) => {
+							if (touch && active !== p.slug) {
+								e.preventDefault();
+								active = p.slug;
+							}
+						}}
+						class="cursor-pointer outline-none"
 					>
 						<circle cx={x(p.price)} cy={y(p.score)} r="14" fill="transparent" />
 						<circle
@@ -253,6 +276,7 @@
 					</p>
 					<p class="text-ink-3">{current.listed} listed</p>
 					{#if current.best}<p class="mt-1 text-accent">Fastest at its price</p>{/if}
+					{#if touch}<p class="mt-1 text-ink-3">Tap again to open</p>{/if}
 				</div>
 			{/if}
 		{/if}

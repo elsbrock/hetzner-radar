@@ -133,9 +133,9 @@
 		<ReadoutBar label="The best CPUs for the money" class="mt-6">{@render figures()}</ReadoutBar>
 		<Panel title="Price against performance" class="mt-8">
 			<p class="mb-4 max-w-[75ch] text-label text-ink-2">
-				Each CPU model at its cheapest listing right now, in your price view. The orange steps join
-				the fastest CPU at each price: nothing left of them is faster for less. Pick a dot for the
-				CPU's page.
+				Each CPU model at its cheapest listing right now, per month {prefs.vatLabel}. The orange
+				steps join the CPUs that are fastest at their price: no cheaper CPU scores higher. Pick a
+				dot for the CPU's page.
 			</p>
 			<CpuMap {points} formatPrice={(eur, whole) => prefs.price(eur, whole)} />
 		</Panel>
