@@ -238,7 +238,7 @@
 				<h2>8. Open Source Commitment</h2>
 				<p>
 					Server Radar is an open-source project, and our source code is publicly available on
-					<a href="https://github.com/elsbrock/server-radar" class="link">GitHub</a>. We believe in
+					<a href="https://github.com/elsbrock/hetzner-radar" class="link">GitHub</a>. We believe in
 					transparency and invite you to review our code or contribute to its development.
 				</p>
 			</section>
