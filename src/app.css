@@ -65,6 +65,11 @@
 	--scope: light-dark(#1f1b18, #27221e);
 	--scope-line: light-dark(#4d4640, #4f4740);
 
+	/* The landing page's radar, which follows the theme. */
+	--radar: light-dark(#f1ece5, #27221e);
+	--radar-line: light-dark(#cfc6bb, #4f4740);
+	--radar-label: light-dark(rgb(31 27 24 / 0.5), rgb(255 255 255 / 0.42));
+
 	/* The instrument grid behind headers and the hero. */
 	--grid-line: light-dark(rgb(87 83 78 / 0.07), rgb(194 186 177 / 0.05));
 
