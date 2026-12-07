@@ -1,0 +1,148 @@
+# Design system
+
+Server Radar looks like an instrument, not a SaaS template: the auction is something you watch,
+so pages of live data open on a dark console that reads it out, and everything else is a
+quiet, ruled datasheet.
+
+- **Tokens and classes:** the top of `src/app.css`.
+- **Components:** `src/lib/ui`, and the charts in `src/lib/charts`.
+- **Live view:** `/design` in development shows every token and the components, in either
+  theme. The rest are seen in use: `PageHeader` on any content page, `Toaster` after an action,
+  `TreeSelect` in the search filter, `ViewToggle` on any chart.
+
+## Two surfaces
+
+**The console** is a dark instrument panel, dark in either theme, on its own `--console`
+ground. It is a compact band that holds three things:
+
+- a status strip (live state, counts, a clock);
+- the title and lede;
+- actions, such as a button or a `Segmented`.
+
+Every page of live data opens on one with `ConsoleHeader`: `/analyze`, `/configurations`,
+`/servers/cpu`, `/servers/cpu/[slug]`, `/cloud-status` and `/statistics`, and `/design` to
+show it. The landing page's hero is a console as well, with the radar and the board of next
+price drops.
+
+Put `ConsoleHeader` outside the page container, as the page's first top-level element, so it is
+a direct child of `<main id="main">`. A `:has()` rule in `app.css` then turns the header bar dark
+with it, so no page needs a list of paths. Wrapped in a `div`, the console still renders, but the
+header bar stays light.
+
+`ConsoleHeader` takes `title` and `lede`, and two optional snippets:
+
+- `status`, for the strip along the top, usually `LiveStatus` and a short note;
+- `actions`, for buttons or a `Segmented` beside the title.
+
+**Key figures** go under the console, not in it: a `ReadoutBar` of `Readout`s is the first thing
+in the page container, or in the main column where a page has a sidebar (`/analyze`). Give it
+`class="mt-6"` (`mb-6` in a main column) and a `label` naming the set for screen readers. Leave
+out a figure that is not known, and the whole bar when there is no data, rather than showing
+dashes.
+
+`Readout` takes `label`, `value`, `note` and `tone`. The tone is `ink` (the default), `signal`
+for the figure that matters, `good` for a gain to the buyer, or `warn`. One figure per page is
+`signal`. From `sm` up the figures sit together from the left, each as wide as its value; on a
+phone they go two a row, and a value shrinks only when its characters would not fit its half.
+`src/routes/servers/cpu/+page.svelte` is a short, complete example to start a new page from.
+
+**Paper** is everything else: sections divided by rules, never boxed into cards. Reading pages
+are paper from the top and start with `PageHeader`: the guide, about, legal, changelog,
+settings and alerts.
+
+## Tokens
+
+Every colour has one `light-dark()` definition. The theme is `data-theme` on `<html>`, or the
+OS when it is unset. The tokens resolve through `color-scheme`, which is how `.console`
+darkens everything inside it. Components use the semantic utilities (`bg-surface`,
+`text-ink-2`, `border-line`) and never raw palette colours or `dark:` pairs. The tokens from
+`bg` to `danger` in the table below have utilities. The series, scope, `grid-line`, `console`
+and `focus` tokens do not: use them as `var(--series-1)` and so on.
+
+| Token                                                                        | Use                                                                                                                    |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `bg`, `surface`, `surface-2`                                                 | Page, hover and quiet fills, and one step more                                                                         |
+| `line`, `line-strong`                                                        | Rules: `line` between rows, `line-strong` opens a section                                                              |
+| `ink`, `ink-2`, `ink-3`                                                      | Text: primary, secondary, metadata                                                                                     |
+| `signal`                                                                     | The brand orange as a fill: the one primary action, the live mark, the figure that matters. Text on it is `signal-ink` |
+| `signal-strong`, `accent`                                                    | Orange deepened for focus rings (`signal-strong`) and for text and lines (`accent`)                                    |
+| `accent-soft`                                                                | A highlighted row                                                                                                      |
+| `good`, `warn`, `danger` (+ `-soft`; `danger-fill` for a destructive button) | Live, available or cheaper; time-sensitive or stale; failed or destructive. Never the brand                            |
+| `series-1` … `series-4`                                                      | Chart series, assigned in this order and never cycled (validated for colour blindness)                                 |
+| `scope`, `scope-line`, `scope-label`                                         | The radar                                                                                                              |
+| `grid-line`                                                                  | The console's grid                                                                                                     |
+| `console`                                                                    | The console's ground, the same dark in both themes                                                                     |
+
+**Type:**
+
+- **Fonts:** IBM Plex Sans for text, IBM Plex Mono for figures, and Doto for readouts.
+- **Sizes:** `text-display` (2.5rem), `text-title` (1.375rem), body (1rem), `text-sm`, and
+  `text-label` (13px).
+- **Floor:** sans text never goes below 13px. Mono caps (`.eyebrow`, the console's status strip,
+  chart axes) are 11px.
+
+**Radii:** `sm` 4px, `md` 6px, `lg` 10px.
+
+## Classes
+
+| Class                          | Use                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `.figure`                      | A figure on paper: mono, tabular numbers, no wrapping                                 |
+| `.readout`                     | A figure at display size: Doto dot matrix. Use `Readout` for a labelled one           |
+| `.console`                     | The dark panel. `ConsoleHeader` uses it                                               |
+| `.eyebrow`                     | Small mono caps naming a column, group or section                                     |
+| `.link`                        | An inline text link                                                                   |
+| `.table-ui` (+ `.table-dense`) | Ruled tables; dense for a chart's table view                                          |
+| `.prose-ui`                    | Long text: the guide, about, privacy and terms                                        |
+| `.signal-dot`                  | The pulsing live mark                                                                 |
+| `.scroll-fade`                 | A horizontal scroller that fades where more content is hidden (`$lib/ui/scroll-fade`) |
+
+## Rules
+
+1. **Orange means something.** It marks the one action, the figure that matters, the live mark,
+   a price drop, and what is on or narrowed: a checked box, a switch, a slider's range, the
+   current page or tab, the mark on a filter in use. In a chart it is the series the chart is
+   about, and a label pointing to that series wears it too. It is never decoration.
+2. **Mono for figures, Doto for readouts.** Prices and counts in text and tables are
+   `.figure`. Doto appears only at display size: a page's key figures in a `ReadoutBar`, and
+   the landing console's clock and countdowns.
+3. **Rules, not boxes.** A list is `ul.border-t.border-line-strong` with
+   `li.border-b.border-line` rows. In a clickable row, the link covers the row with
+   `after:absolute after:inset-0` and draws its focus ring on that layer.
+4. **One container.** Paper content sits in `mx-auto max-w-7xl px-4 sm:px-6`. A console spans
+   the full width and has the same container inside it.
+5. **Nothing scrolls inside a chart or its table view.** A wide table may scroll sideways on a
+   phone only as a last resort, with `scroll-fade`.
+6. **Every page works from 360px wide**, in both themes.
+7. **No component libraries.** A missing primitive goes in `src/lib/ui` and on `/design`.
+
+## Components
+
+**`src/lib/ui`**
+
+- **Headers and figures:**
+  - `ConsoleHeader` for the console, and `ReadoutBar` of `Readout`s for the figures under it;
+  - `PageHeader` for paper pages, with `rule={false}` when the first section brings its own rule;
+  - `Panel`, a titled section under a rule: `split` puts the title beside the content, and
+    `flush` drops the space above the content, for a table that brings its own (the CPU
+    index is `Panel flush` around a `.table-ui`).
+- **Actions and status:**
+  - `Button`: `primary`, `secondary`, `ghost` or `danger`, in sizes `sm`, `md` and `lg`;
+  - `IconButton`;
+  - `Badge`, `Callout`, `EmptyState`, `Skeleton`, `Spinner`, and toasts (`toast()` and
+    `Toaster`).
+- **Forms:** `Field` (label, hint and error wiring), `Input`, `Select`, `Checkbox`, `Switch`,
+  `Segmented`, `Tabs`, `RangeSlider`, `OptionList`, `TreeSelect` and `Hint`.
+- **Overlays:** `Dialog`, a `modal` or a `sheet`.
+
+**`src/lib/charts`:** `LineChart`, `ColumnChart`, `BarList` and `Heatmap`. Each has a table view
+behind `ViewToggle`, and the colours follow the series tokens.
+
+**Elsewhere:**
+
+- `LiveStatus` (`$lib/components/shell`): the live mark and the snapshot's age.
+- **Prices:** always in the visitor's price view, as
+  `prefs.price(monthlyPrice(listing, prefs.view))` (`$lib/prefs.svelte`, `@server-radar/core`).
+  This applies VAT, the IPv4 address and the currency the visitor chose.
+- **Data:** a page's data comes from its `+page.server.ts`, which reads the snapshot and
+  history through `$lib/server/data`.

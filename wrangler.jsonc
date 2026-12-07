@@ -1,137 +1,131 @@
 {
-  "name": "server-radar",
-  "main": ".svelte-kit/cloudflare/_worker.js",
-  "compatibility_date": "2024-11-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1,
-    "redact_query_string": false,
-    "logs": {
-      "enabled": true,
-      "head_sampling_rate": 1,
-      "invocation_logs": true,
-      "persist": true,
-    },
-    "traces": {
-      "enabled": true,
-      "head_sampling_rate": 1,
-      "persist": true,
-    },
-    "issue_detection": {
-      "enabled": false,
-    },
-  },
-  "assets": {
-    "binding": "ASSETS",
-    "directory": ".svelte-kit/cloudflare",
-  },
-  "placement": {
-    "mode": "off",
-  },
-  "d1_databases": [
-    {
-      "database_id": "1138185b-a1aa-4d0b-96f8-7e1388b91a2a",
-      "preview_database_id": "31a2a0e5-80cf-4a2c-a338-e1ad04aaa61f",
-      "binding": "DB",
-      "database_name": "DB",
-    },
-  ],
-  // Cloudflare Email Sending. Senders are pinned; recipients are
-  // deliberately unrestricted so alert mail reaches any user.
-  "send_email": [
-    {
-      "name": "EMAIL",
-      "allowed_sender_addresses": [
-        "no-reply@radar.iodev.org",
-        "mail@radar.iodev.org",
-      ],
-    },
-  ],
-  "services": [
-    {
-      "binding": "RADAR_WORKER",
-      "service": "server-radar-worker",
-    },
-  ],
-  // Read-only here: the worker writes the auction snapshot after each import,
-  // /mcp reads it so MCP traffic never hits D1.
-  "kv_namespaces": [
-    {
-      "binding": "SNAPSHOT",
-      "id": "aa8acd635f004b6fa19b2037bf6fc4f1",
-    },
-  ],
-  "unsafe": {
-    "bindings": [
-      {
-        "name": "RATE_LIMIT",
-        "type": "ratelimit",
-        "namespace_id": "1001",
-        "simple": {
-          "limit": 3,
-          "period": 60,
-        },
-      },
-    ],
-  },
-  "env": {
-    "production": {
-      "compatibility_date": "2024-09-23",
-      "placement": {
-        "mode": "smart",
-      },
-      "vars": {
-        "NODE_VERSION": "22",
-      },
-      "d1_databases": [
-        {
-          "database_id": "1138185b-a1aa-4d0b-96f8-7e1388b91a2a",
-          "binding": "DB",
-          "database_name": "DB",
-        },
-      ],
-      // Cloudflare Email Sending. Senders are pinned; recipients are
-      // deliberately unrestricted so alert mail reaches any user.
-      "send_email": [
-        {
-          "name": "EMAIL",
-          "allowed_sender_addresses": [
-            "no-reply@radar.iodev.org",
-            "mail@radar.iodev.org",
-          ],
-        },
-      ],
-      // Environments do not inherit top-level bindings, so this is repeated.
-      "kv_namespaces": [
-        {
-          "binding": "SNAPSHOT",
-          "id": "aa8acd635f004b6fa19b2037bf6fc4f1",
-        },
-      ],
-    },
-    "preview": {
-      "compatibility_date": "2024-09-23",
-      "compatibility_flags": ["nodejs_compat"],
-      "placement": {
-        "mode": "smart",
-      },
-      "vars": {
-        "NODE_VERSION": "22",
-      },
-      "d1_databases": [
-        {
-          "database_id": "31a2a0e5-80cf-4a2c-a338-e1ad04aaa61f",
-          "binding": "DB",
-          "database_name": "DB",
-        },
-      ],
-      "kv_namespaces": [
-        {
-          "binding": "SNAPSHOT",
-          "id": "aa8acd635f004b6fa19b2037bf6fc4f1",
-        },
-      ],
-    },
-  },
+	"name": "server-radar",
+	"main": ".svelte-kit/cloudflare/_worker.js",
+	"compatibility_date": "2024-11-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		"redact_query_string": false,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": true,
+			"persist": true
+		},
+		"traces": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"persist": true
+		},
+		"issue_detection": {
+			"enabled": false
+		}
+	},
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".svelte-kit/cloudflare"
+	},
+	"placement": {
+		"mode": "off"
+	},
+	"d1_databases": [
+		{
+			"database_id": "1138185b-a1aa-4d0b-96f8-7e1388b91a2a",
+			"preview_database_id": "31a2a0e5-80cf-4a2c-a338-e1ad04aaa61f",
+			"binding": "DB",
+			"database_name": "DB"
+		}
+	],
+	// Cloudflare Email Sending. Senders are pinned; recipients are
+	// deliberately unrestricted so alert mail reaches any user.
+	"send_email": [
+		{
+			"name": "EMAIL",
+			"allowed_sender_addresses": ["no-reply@radar.iodev.org", "mail@radar.iodev.org"]
+		}
+	],
+	"services": [
+		{
+			"binding": "RADAR_WORKER",
+			"service": "server-radar-worker"
+		}
+	],
+	// Read-only here: the worker writes the auction snapshot after each import,
+	// /mcp reads it so MCP traffic never hits D1.
+	"kv_namespaces": [
+		{
+			"binding": "DATA",
+			"id": "aa8acd635f004b6fa19b2037bf6fc4f1"
+		}
+	],
+	"unsafe": {
+		"bindings": [
+			{
+				"name": "RATE_LIMIT",
+				"type": "ratelimit",
+				"namespace_id": "1001",
+				"simple": {
+					"limit": 3,
+					"period": 60
+				}
+			}
+		]
+	},
+	"env": {
+		"production": {
+			"compatibility_date": "2024-09-23",
+			"placement": {
+				"mode": "smart"
+			},
+			"vars": {
+				"NODE_VERSION": "22"
+			},
+			"d1_databases": [
+				{
+					"database_id": "1138185b-a1aa-4d0b-96f8-7e1388b91a2a",
+					"binding": "DB",
+					"database_name": "DB"
+				}
+			],
+			// Cloudflare Email Sending. Senders are pinned; recipients are
+			// deliberately unrestricted so alert mail reaches any user.
+			"send_email": [
+				{
+					"name": "EMAIL",
+					"allowed_sender_addresses": ["no-reply@radar.iodev.org", "mail@radar.iodev.org"]
+				}
+			],
+			// Environments do not inherit top-level bindings, so this is repeated.
+			"kv_namespaces": [
+				{
+					"binding": "DATA",
+					"id": "aa8acd635f004b6fa19b2037bf6fc4f1"
+				}
+			]
+		},
+		"preview": {
+			"compatibility_date": "2024-09-23",
+			"compatibility_flags": ["nodejs_compat"],
+			"placement": {
+				"mode": "smart"
+			},
+			"vars": {
+				"NODE_VERSION": "22"
+			},
+			"d1_databases": [
+				{
+					"database_id": "31a2a0e5-80cf-4a2c-a338-e1ad04aaa61f",
+					"binding": "DB",
+					"database_name": "DB"
+				}
+			],
+			"kv_namespaces": [
+				{
+					"binding": "DATA",
+					"id": "aa8acd635f004b6fa19b2037bf6fc4f1"
+				}
+			]
+		}
+	}
 }

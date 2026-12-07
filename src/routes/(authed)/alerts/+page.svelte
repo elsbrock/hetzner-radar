@@ -1,935 +1,446 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
-	import AlertModal from '$lib/components/AlertModal.svelte';
-	import AlertAuctionsDrawer from '$lib/components/AlertAuctionsDrawer.svelte';
-	import CloudAlertModal from '$lib/components/CloudAlertModal.svelte';
-	import { encodeFilter, parseStoredFilter } from '$lib/filter';
-	import { addToast } from '$lib/stores/toast';
-	import { invalidateAll } from '$app/navigation';
-	import { MAX_ALERTS } from '$lib/api/backend/alerts.js';
-	import { MAX_CLOUD_ALERTS } from '$lib/api/backend/cloud-alerts.js';
-	import type { CloudAvailabilityAlert } from '$lib/api/backend/cloud-alerts';
-	import { page } from '$app/stores';
-	import type { PriceAlert, PriceAlertHistory } from '$lib/api/backend/alerts';
-	import { currencySymbol, currentCurrency } from '$lib/stores/settings';
-	import { convertPrice } from '$lib/currency';
+	import { enhance } from '$app/forms';
+	import { invalidateAll, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
+	import { parseFilter } from '@server-radar/core';
+	import Bell from '@lucide/svelte/icons/bell';
+	import Cloud from '@lucide/svelte/icons/cloud';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Plus from '@lucide/svelte/icons/plus';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Search from '@lucide/svelte/icons/search';
+	import Server from '@lucide/svelte/icons/server';
+	import Trash from '@lucide/svelte/icons/trash-2';
+	import Seo from '$lib/components/shell/Seo.svelte';
+	import AlertDialog, { type EditableAlert } from '$lib/components/alerts/AlertDialog.svelte';
+	import CloudAlertDialog, {
+		type EditableCloudAlert
+	} from '$lib/components/alerts/CloudAlertDialog.svelte';
+	import AlertMatchesSheet from '$lib/components/alerts/AlertMatchesSheet.svelte';
+	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import Tabs from '$lib/ui/Tabs.svelte';
+	import Badge from '$lib/ui/Badge.svelte';
+	import Button from '$lib/ui/Button.svelte';
+	import IconButton from '$lib/ui/IconButton.svelte';
+	import Dialog from '$lib/ui/Dialog.svelte';
+	import EmptyState from '$lib/ui/EmptyState.svelte';
+	import Callout from '$lib/ui/Callout.svelte';
+	import { toast } from '$lib/ui/toast.svelte';
+	import { prefs } from '$lib/prefs.svelte';
+	import { formatDay, relativeTime } from '$lib/format';
+	import { describeFilter } from '$lib/filter-summary';
+	import { encodeFilter } from '$lib/filter';
 
-	type CloudStatusSummary = {
-		serverTypes?: Array<{
-			id: number;
-			name: string;
-			description?: string;
-			cores: number;
-			memory: number;
-		}>;
-		locations?: Array<{
-			id: number;
-			name: string;
-			city: string;
-			country: string;
-		}>;
-	};
-	type AlertsPageData = import('./$types').PageData;
+	let { data } = $props();
 
-	import dayjs from 'dayjs';
-	import localizedFormat from 'dayjs/plugin/localizedFormat';
-	import timezone from 'dayjs/plugin/timezone';
-	import utc from 'dayjs/plugin/utc';
-	dayjs.extend(localizedFormat);
-	dayjs.extend(utc);
-	dayjs.extend(timezone);
-
-	function resolveAnalyzeTarget(rawFilter: string | null | undefined) {
-		const parsed = parseStoredFilter(rawFilter);
-		return {
-			href: parsed ? `/analyze?filter=${encodeFilter(parsed)}` : '/analyze',
-			missing: !parsed
-		};
-	}
-
-	import {
-		Tabs,
-		TabItem,
-		Badge,
-		Button,
-		Spinner,
-		Alert,
-		Modal,
-		ButtonGroup
-	} from 'flowbite-svelte';
-	import {
-		BellRingSolid,
-		BullhornSolid,
-		PenSolid,
-		TrashBinSolid,
-		CheckCircleSolid,
-		CloseCircleSolid,
-		ExclamationCircleSolid,
-		InfoCircleSolid
-	} from 'flowbite-svelte-icons';
-	import {
-		faFire,
-		faFlagCheckered,
-		faMagnifyingGlass,
-		faPenToSquare,
-		faTrash,
-		faBoxOpen,
-		faRotateRight
-	} from '@fortawesome/free-solid-svg-icons';
-	import { FontAwesomeIcon } from '@fortawesome/svelte-fontawesome';
-
-	let { data }: { data: AlertsPageData } = $props();
-	const cloudStatusData = $derived((data.cloudStatusData ?? null) as CloudStatusSummary | null);
-
-	// Tabs state — seed from the URL at init; Flowbite auto-opens the first
-	// TabItem when none is open, so the flags must be correct before mount.
-	const initialTab =
-		$page.url.searchParams.get('tab') === 'cloud-alerts' ? 'cloud-alerts' : 'price-alerts';
-	let activeTab = $state(initialTab);
-	let priceAlertsTabOpen = $state(initialTab === 'price-alerts');
-	let cloudAlertsTabOpen = $state(initialTab === 'cloud-alerts');
-
-	// Follow URL changes (back/forward navigation)
+	type Tab = 'price-alerts' | 'cloud-alerts';
+	let tab: Tab = $state(
+		page.url.searchParams.get('tab') === 'cloud-alerts' ? 'cloud-alerts' : 'price-alerts'
+	);
 	$effect(() => {
-		const tabParam = $page.url.searchParams.get('tab');
-		activeTab = tabParam === 'cloud-alerts' ? 'cloud-alerts' : 'price-alerts';
+		const url = new URL(page.url);
+		if (tab === 'cloud-alerts') url.searchParams.set('tab', tab);
+		else url.searchParams.delete('tab');
+		if (url.search !== page.url.search) replaceState(url, page.state);
 	});
 
+	// `?view=<history id>`, the link in alert emails, opens the matched servers.
+	let viewing: string | null = $state(page.url.searchParams.get('view'));
+	let matchesOpen = $state(page.url.searchParams.has('view'));
 	$effect(() => {
-		priceAlertsTabOpen = activeTab === 'price-alerts';
-		cloudAlertsTabOpen = activeTab === 'cloud-alerts';
-	});
-
-	$effect(() => {
-		if (priceAlertsTabOpen) {
-			activeTab = 'price-alerts';
-		} else if (cloudAlertsTabOpen) {
-			activeTab = 'cloud-alerts';
+		if (matchesOpen) return;
+		viewing = null;
+		if (page.url.searchParams.has('view')) {
+			const url = new URL(page.url);
+			url.searchParams.delete('view');
+			replaceState(url, page.state);
 		}
 	});
 
-	// Keep the selected tab in the URL so it survives reloads and can be shared
-	$effect(() => {
-		if (!browser) return;
-		const urlTab =
-			$page.url.searchParams.get('tab') === 'cloud-alerts' ? 'cloud-alerts' : 'price-alerts';
-		if (activeTab === urlTab) return;
-		const url = new URL($page.url);
-		if (activeTab === 'cloud-alerts') {
-			url.searchParams.set('tab', 'cloud-alerts');
-		} else {
-			url.searchParams.delete('tab');
-		}
-		goto(url.pathname + url.search, { replaceState: true, keepFocus: true, noScroll: true });
-	});
+	let editing: EditableAlert | null = $state(null);
+	let editOpen = $state(false);
+	let cloudEditing: EditableCloudAlert | null = $state(null);
+	let cloudOpen = $state(false);
+	let deleting: { kind: 'price' | 'cloud'; id: string; name: string } | null = $state(null);
+	let deleteOpen = $state(false);
+	let deleteBusy = $state(false);
 
-	// Price alerts state
-	let showEdit = $state(false);
-	let selectedAlert = $state<PriceAlert | null>(null);
-	let drawerOpen = $state(false);
-	let selectedAlertId = $state<string | null>(null);
-	let selectedVatRate = $state(0);
+	const priceCount = $derived(data.alerts.active.length);
+	const cloudCount = $derived(data.cloudAlerts.active.length);
 
-	// Cloud alerts state
-	let showCloudAlertModal = $state(false);
-	let editingCloudAlert = $state<CloudAvailabilityAlert | null>(null);
-
-	// Delete confirmation modal state
-	let showDeleteModal = $state(false);
-	let deleteConfirmation = $state({
-		type: 'price' as 'price' | 'cloud',
-		alertId: '',
-		alertName: '',
-		isDeleting: false
-	});
-
-	// Check URL parameters and hash on mount
-	onMount(async () => {
-		// Tab is now automatically handled by derived value
-
-		const viewParam = $page.url.searchParams.get('view');
-		if (viewParam && !drawerOpen) {
-			try {
-				const response = await fetch(`/alerts/${viewParam}/auctions`);
-
-				if (!response.ok) {
-					addToast({
-						message: 'Alert not found or auctions unavailable.',
-						type: 'error',
-						dismissible: true,
-						timeout: 3000
-					});
-
-					const url = new URL(window.location.href);
-					url.searchParams.delete('view');
-					 
-					goto(url.pathname + url.search, { replaceState: true, keepFocus: true });
-					return;
-				}
-
-				selectedAlertId = viewParam;
-				selectedVatRate = 0;
-				drawerOpen = true;
-			} catch (err) {
-				console.error('Error checking alert:', err);
-				addToast({
-					message: 'Failed to check alert. Please try again later.',
-					type: 'error',
-					dismissible: true,
-					timeout: 3000
-				});
-
-				const url = new URL(window.location.href);
-				url.searchParams.delete('view');
-				 
-				goto(url.pathname + url.search, { replaceState: true, keepFocus: true });
-			}
-		}
-	});
-
-	// Reset selectedAlertId when drawer is closed
-	$effect(() => {
-		if (!drawerOpen) {
-			selectedAlertId = null;
-		}
-	});
-
-	// Tab switching is now handled automatically by the derived activeTab value
-
-	// Delete confirmation functions
-	function openDeleteConfirmation(type: 'price' | 'cloud', alertId: string, alertName: string) {
-		deleteConfirmation = {
-			type,
-			alertId,
-			alertName,
-			isDeleting: false
-		};
-		showDeleteModal = true;
-	}
-
-	async function confirmDelete() {
-		if (!deleteConfirmation.alertId) return;
-
-		deleteConfirmation.isDeleting = true;
-
-		try {
-			if (deleteConfirmation.type === 'cloud') {
-				// Cloud alert deletion
-				const response = await fetch(`/cloud-alerts/${deleteConfirmation.alertId}`, {
-					method: 'DELETE'
-				});
-
-				if (response.ok) {
-					addToast({
-						message: 'Cloud alert deleted successfully',
-						type: 'success',
-						dismissible: true,
-						timeout: 3000
-					});
-					await invalidateAll();
-				} else {
-					const result = await response.json();
-					throw new Error(result.error || 'Failed to delete alert');
-				}
-			} else {
-				// Price alert deletion - use form submission
-				const form = document.createElement('form');
-				form.method = 'POST';
-				form.action = '?/delete';
-
-				const alertIdInput = document.createElement('input');
-				alertIdInput.type = 'hidden';
-				alertIdInput.name = 'alertId';
-				alertIdInput.value = deleteConfirmation.alertId;
-				form.appendChild(alertIdInput);
-
-				document.body.appendChild(form);
-				form.submit();
-
-				addToast({
-					type: 'success',
-					message: 'Alert deleted successfully.',
-					dismissible: true,
-					timeout: 3000
-				});
-				return; // Don't set showDeleteModal = false for price alerts since page will reload
-			}
-		} catch (error) {
-			addToast({
-				message: error instanceof Error ? error.message : 'Failed to delete alert',
-				type: 'error',
-				dismissible: true,
-				timeout: 5000
-			});
-		}
-
-		showDeleteModal = false;
-		deleteConfirmation.isDeleting = false;
-	}
-
-	async function rearmCloudAlert(alertId: string) {
-		try {
-			const response = await fetch(`/cloud-alerts/${alertId}`, {
-				method: 'PATCH',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ isArmed: true })
-			});
-
-			if (response.ok) {
-				addToast({
-					message: 'Alert re-armed successfully',
-					type: 'success',
-					dismissible: true,
-					timeout: 3000
-				});
-				await invalidateAll();
-			} else {
-				const result = await response.json();
-				throw new Error(result.error || 'Failed to re-arm alert');
-			}
-		} catch (error) {
-			addToast({
-				message: error instanceof Error ? error.message : 'Failed to re-arm alert',
-				type: 'error',
-				dismissible: true,
-				timeout: 5000
-			});
-		}
-	}
-
-	async function openTriggeredAuctions(alert: PriceAlertHistory) {
-		try {
-			const response = await fetch(`/alerts/${alert.id}/auctions`);
-			if (!response.ok) {
-				addToast({
-					message: 'Alert not found or auctions unavailable.',
-					type: 'error',
-					dismissible: true,
-					timeout: 3000
-				});
-				return;
-			}
-			selectedAlertId = alert.id;
-			selectedVatRate = alert.vat_rate;
-			drawerOpen = true;
-		} catch (err) {
-			console.error('Error checking alert:', err);
-			addToast({
-				message: 'Failed to check alert. Please try again later.',
-				type: 'error',
-				dismissible: true,
-				timeout: 3000
-			});
-		}
-	}
-
-	function openCreateCloudAlertModal() {
-		editingCloudAlert = null;
-		showCloudAlertModal = true;
-	}
-
-	function openEditCloudAlertModal(alert: CloudAvailabilityAlert) {
-		editingCloudAlert = alert;
-		showCloudAlertModal = true;
-	}
-
-	// Generate server type and location options from cloud status data
-	const serverTypeOptions = $derived(
-		(cloudStatusData?.serverTypes ?? []).map((st) => ({
-			value: st.id,
-			name: `${st.name.toUpperCase()} - ${st.cores} Core${st.cores > 1 ? 's' : ''} / ${st.memory} GB RAM`
-		}))
+	const typeName = $derived(
+		new Map(data.cloudStatus?.serverTypes.map((t) => [t.id, t.name.toUpperCase()]) ?? [])
+	);
+	const locationName = $derived(
+		new Map(data.cloudStatus?.locations.map((l) => [l.id, l.city]) ?? [])
 	);
 
-	const locationOptions = $derived(
-		(cloudStatusData?.locations ?? []).map((loc) => ({
-			value: loc.id,
-			name: `${loc.city}, ${loc.country} (${loc.name})`
-		}))
-	);
+	function names(ids: number[], map: Map<number, string>, max = 4) {
+		const all = ids.map((id) => map.get(id) ?? `#${id}`);
+		return all.length <= max
+			? all.join(', ')
+			: `${all.slice(0, max).join(', ')} +${all.length - max}`;
+	}
+
+	function viewLabel(vat: number, ipv4: boolean) {
+		return `${vat > 0 ? `incl. ${vat}% VAT` : 'net'}${ipv4 ? ' · IPv4' : ''}`;
+	}
+
+	function channelList(a: {
+		email_notifications: boolean;
+		discord_notifications: boolean;
+		webhook_notifications: boolean;
+	}) {
+		return [
+			a.email_notifications && 'Email',
+			a.discord_notifications && 'Discord',
+			a.webhook_notifications && 'Webhook'
+		].filter(Boolean);
+	}
+
+	function askDelete(kind: 'price' | 'cloud', id: string, name: string) {
+		deleting = { kind, id, name };
+		deleteOpen = true;
+	}
+
+	async function deleteCloud() {
+		if (!deleting) return;
+		deleteBusy = true;
+		const response = await fetch(`/cloud-alerts/${deleting.id}`, { method: 'DELETE' }).catch(
+			() => null
+		);
+		deleteBusy = false;
+		if (!response?.ok) return toast('Could not delete the alert. Please try again.', 'danger');
+		deleteOpen = false;
+		toast('Cloud alert deleted.', 'success');
+		await invalidateAll();
+	}
+
+	async function rearm(id: string) {
+		const response = await fetch(`/cloud-alerts/${id}`, {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ isArmed: true })
+		}).catch(() => null);
+		if (!response?.ok) return toast('Could not re-arm the alert. Please try again.', 'danger');
+		toast('Alert re-armed. It will fire on the next change.', 'success');
+		await invalidateAll();
+	}
 </script>
 
-<AlertModal
-	bind:alert={selectedAlert}
-	bind:open={showEdit}
-	user={data.user}
-	on:success={() => invalidateAll()}
+<Seo
+	title="Your alerts"
+	description="Manage your Server Radar price and cloud availability alerts."
+	path="/alerts"
 />
 
-{#if drawerOpen && selectedAlertId}
-	<AlertAuctionsDrawer
-		alertId={selectedAlertId}
-		bind:open={drawerOpen}
-		vatRate={selectedVatRate}
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	<PageHeader
+		title="Your alerts"
+		lede="Price alerts fire once, when a matching server reaches your price. Cloud alerts tell you when Hetzner Cloud capacity changes, and can be re-armed."
+		rule={false}
+	/>
+
+	<Tabs
+		class="mt-6"
+		label="Alert type"
+		bind:value={tab}
+		tabs={[
+			{ value: 'price-alerts', label: 'Price alerts', count: priceCount },
+			{ value: 'cloud-alerts', label: 'Cloud alerts', count: cloudCount }
+		]}
+	/>
+
+	{#if tab === 'price-alerts'}
+		<section class="mt-6" aria-labelledby="price-active">
+			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+				<h2 id="price-active" class="text-title">Active</h2>
+				<div class="flex items-center gap-3">
+					<span class="text-label text-ink-3">{priceCount} of {data.limits.price} used</span>
+					<Button size="sm" href="/analyze" disabled={priceCount >= data.limits.price}>
+						<Plus class="size-4" /> New from a search
+					</Button>
+				</div>
+			</div>
+
+			{#if priceCount === 0}
+				<EmptyState title="No price alerts yet" icon={Bell}>
+					Narrow down a search to the servers you want, then press “Alert me” and name your price.
+					{#snippet actions()}
+						<Button variant="primary" href="/analyze"
+							><Search class="size-4" /> Start a search</Button
+						>
+					{/snippet}
+				</EmptyState>
+			{:else}
+				<ul class="border-t border-line-strong">
+					{#each data.alerts.active as alert (alert.id)}
+						{@const filter = parseFilter(alert.filter)}
+						<li class="border-b border-line py-4">
+							<div class="flex flex-wrap items-start gap-x-6 gap-y-3">
+								<div class="min-w-0 flex-1 basis-64">
+									<h3 class="font-semibold text-ink">{alert.name}</h3>
+									<div class="mt-1.5 flex flex-wrap gap-1">
+										{#if filter}
+											{#each describeFilter(filter) as part (part)}
+												<Badge tone="outline">{part}</Badge>
+											{/each}
+										{:else}
+											<Badge tone="warn">Filter unreadable</Badge>
+										{/if}
+									</div>
+								</div>
+								<div class="shrink-0">
+									<p class="figure text-lg font-medium text-accent">
+										≤ {prefs.price(alert.price, true)}
+									</p>
+									<p class="text-label text-ink-3">
+										{viewLabel(alert.vat_rate, alert.includes_ipv4_cost)}
+									</p>
+								</div>
+								<div class="flex shrink-0 items-center gap-1">
+									<IconButton
+										label="Search with this filter"
+										href={filter ? `/analyze?filter=${encodeFilter(filter)}` : '/analyze'}
+									>
+										<Search class="size-4" />
+									</IconButton>
+									<IconButton
+										label="Edit alert"
+										onclick={() => {
+											editing = alert;
+											editOpen = true;
+										}}
+									>
+										<Pencil class="size-4" />
+									</IconButton>
+									<IconButton
+										label="Delete alert"
+										onclick={() => askDelete('price', alert.id, alert.name)}
+									>
+										<Trash class="size-4" />
+									</IconButton>
+								</div>
+							</div>
+							<p class="mt-3 text-label text-ink-3">
+								{channelList(alert).join(', ')} · created {formatDay(alert.created_at)}
+							</p>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+
+		{#if data.alerts.triggered.length}
+			<section class="mt-10" aria-labelledby="price-fired">
+				<h2 id="price-fired" class="mb-3 text-title">Recently fired</h2>
+				<table class="table-ui">
+					<thead>
+						<tr>
+							<th scope="col">Alert</th>
+							<th scope="col">Fired</th>
+							<th scope="col" class="text-right">Price</th>
+							<th scope="col"><span class="sr-only">Matches</span></th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.alerts.triggered as fired (fired.id)}
+							<tr>
+								<td class="font-medium">{fired.name}</td>
+								<td class="whitespace-nowrap text-ink-2">{relativeTime(fired.triggered_at)}</td>
+								<td class="figure text-right">
+									{prefs.price(fired.trigger_price)}
+									<span class="block text-label text-ink-3">
+										target {prefs.price(fired.price, true)}
+									</span>
+								</td>
+								<td class="text-right">
+									<Button
+										size="sm"
+										onclick={() => {
+											viewing = fired.id;
+											matchesOpen = true;
+										}}
+									>
+										<Server class="size-4" /> Servers
+									</Button>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</section>
+		{/if}
+	{:else}
+		<section class="mt-6" aria-labelledby="cloud-active">
+			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+				<h2 id="cloud-active" class="text-title">Active</h2>
+				<div class="flex items-center gap-3">
+					<span class="text-label text-ink-3">{cloudCount} of {data.limits.cloud} used</span>
+					<Button
+						size="sm"
+						disabled={!data.cloudStatus || cloudCount >= data.limits.cloud}
+						onclick={() => {
+							cloudEditing = null;
+							cloudOpen = true;
+						}}
+					>
+						<Plus class="size-4" /> New cloud alert
+					</Button>
+				</div>
+			</div>
+
+			{#if !data.cloudStatus}
+				<Callout tone="warn" class="mb-3">
+					Cloud availability is unavailable right now, so names may be missing and new alerts can’t
+					be created.
+				</Callout>
+			{/if}
+
+			{#if cloudCount === 0}
+				<EmptyState title="No cloud alerts yet" icon={Cloud}>
+					Pick server types and locations, and we’ll tell you when Hetzner lets you order them
+					again.
+					{#snippet actions()}
+						<Button href="/cloud-status">See cloud availability</Button>
+					{/snippet}
+				</EmptyState>
+			{:else}
+				<ul class="border-t border-line-strong">
+					{#each data.cloudAlerts.active as alert (alert.id)}
+						<li class="border-b border-line py-4">
+							<div class="flex flex-wrap items-start gap-x-6 gap-y-3">
+								<div class="min-w-0 flex-1 basis-64">
+									<h3 class="flex flex-wrap items-center gap-2 font-semibold text-ink">
+										{alert.name}
+										{#if alert.is_armed}
+											<Badge tone="accent">Armed</Badge>
+										{:else}
+											<Badge>Fired</Badge>
+										{/if}
+									</h3>
+									<p class="mt-1 text-sm text-ink-2">
+										{names(alert.server_type_ids, typeName)}
+										<span class="text-ink-3">in</span>
+										{names(alert.location_ids, locationName)}
+									</p>
+									<p class="text-label text-ink-3">
+										When {alert.alert_on === 'both' ? 'available or unavailable' : alert.alert_on} · {channelList(
+											alert
+										).join(', ')}
+									</p>
+								</div>
+								<div class="flex shrink-0 items-center gap-1">
+									{#if !alert.is_armed}
+										<Button size="sm" onclick={() => rearm(alert.id)}>
+											<RotateCcw class="size-4" /> Re-arm
+										</Button>
+									{/if}
+									<IconButton
+										label="Edit alert"
+										disabled={!data.cloudStatus}
+										onclick={() => {
+											cloudEditing = alert;
+											cloudOpen = true;
+										}}
+									>
+										<Pencil class="size-4" />
+									</IconButton>
+									<IconButton
+										label="Delete alert"
+										onclick={() => askDelete('cloud', alert.id, alert.name)}
+									>
+										<Trash class="size-4" />
+									</IconButton>
+								</div>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+
+		{#if data.cloudAlerts.triggered.length}
+			<section class="mt-10" aria-labelledby="cloud-fired">
+				<h2 id="cloud-fired" class="mb-3 text-title">Recent changes you were told about</h2>
+				<table class="table-ui">
+					<thead>
+						<tr>
+							<th scope="col">Server type</th>
+							<th scope="col">Location</th>
+							<th scope="col">Became</th>
+							<th scope="col">When</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.cloudAlerts.triggered as event (event.id)}
+							<tr>
+								<td class="font-medium">{event.server_type_name.toUpperCase()}</td>
+								<td>{event.location_name}</td>
+								<td>
+									<Badge tone={event.event_type === 'available' ? 'accent' : 'neutral'}>
+										{event.event_type}
+									</Badge>
+								</td>
+								<td class="whitespace-nowrap text-ink-2">{relativeTime(event.triggered_at)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</section>
+		{/if}
+	{/if}
+</div>
+
+<AlertDialog
+	bind:open={editOpen}
+	alert={editing}
+	signedIn
+	channels={data.channels}
+	onsaved={invalidateAll}
+/>
+
+{#if data.cloudStatus}
+	<CloudAlertDialog
+		bind:open={cloudOpen}
+		alert={cloudEditing}
+		status={data.cloudStatus}
+		channels={data.channels}
+		onsaved={invalidateAll}
 	/>
 {/if}
 
-<div class="p-6">
-	<div class="mx-auto max-w-5xl">
-		<!-- Header -->
-		<div class="mb-8">
-			<h1 class="mb-2 text-4xl font-bold text-gray-900 dark:text-white">Alert Management</h1>
-			<p class="text-base text-gray-600 dark:text-gray-400">
-				Monitor server prices and cloud availability with smart notifications
-			</p>
-		</div>
+<AlertMatchesSheet bind:open={matchesOpen} alertId={viewing} />
 
-		<!-- Tabs -->
-		<Tabs
-			tabStyle="underline"
-			classes={{ content: 'mt-6 p-0 rounded-none bg-transparent dark:bg-transparent' }}
-		>
-			<TabItem bind:open={priceAlertsTabOpen}>
-				{#snippet titleSlot()}
-					<div class="flex items-center gap-2">
-						<BellRingSolid class="h-4 w-4" />
-						Price Alerts
-					</div>
-				{/snippet}
-
-				<div class="space-y-6">
-					<!-- Price Alerts Header -->
-					<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-						<p class="text-gray-600 dark:text-gray-400">
-							Get notified when server prices drop below your target.
-						</p>
-						<Button href="/analyze">
-							<BellRingSolid class="mr-2 h-4 w-4" />
-							Create Price Alert
-						</Button>
-					</div>
-
-					<!-- Active Price Alerts -->
-					{#await data.alerts.active}
-						<div class="flex justify-center py-12">
-							<Spinner size="8" />
-						</div>
-					{:then active}
-						<div class="grid gap-4">
-							<div>
-								<h3 class="mb-2 text-lg font-medium text-gray-900 dark:text-white">
-									<FontAwesomeIcon icon={faFire} class="mr-2 inline h-5 w-5 text-orange-500" />
-									Active Alerts ({active.length}/{MAX_ALERTS})
-								</h3>
-								<p class="mb-4 text-base text-gray-600 dark:text-gray-400">
-									Prices are monitored continuously; you are notified once your target is reached.
-									Create alerts from your search results on <a
-										href={resolve('/analyze')}
-										class="text-orange-500 underline hover:text-orange-600">analyze</a
-									>.
-								</p>
-							</div>
-
-							{#if active.length === 0}
-								<div class="rounded-lg bg-white p-4 text-center shadow-xs dark:bg-gray-800">
-									<p class="text-lg text-gray-700 dark:text-gray-300">
-										There are no active alerts.
-									</p>
-								</div>
-							{:else}
-								<div class="space-y-3">
-									{#each active as alert (alert.id)}
-										<div
-											class="flex flex-col rounded-lg border-l-4 border-l-gray-300 bg-white p-3 shadow-xs md:flex-row md:items-start dark:border-l-gray-700 dark:bg-gray-800"
-										>
-											<div class="mb-3 w-full md:mb-0 md:w-1/3">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Name</span
-												>
-												<span
-													class="text-lg font-semibold text-ellipsis whitespace-nowrap text-gray-900 dark:text-white"
-												>
-													{alert.name}
-												</span>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/3">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Target Price</span
-												>
-												<div>
-													<span class="text-lg font-semibold text-gray-900 dark:text-white">
-														{$currencySymbol}{convertPrice(alert.price, 'EUR', $currentCurrency).toFixed(2)}
-													</span>
-													<span class="block text-xs text-gray-500 dark:text-gray-400">
-														(incl. {alert.vat_rate}% VAT)
-													</span>
-												</div>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/3">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Notifications</span
-												>
-												<div class="mt-1 flex items-center gap-2 text-sm">
-													{#if alert.email_notifications}
-														<div class="flex items-center gap-1">
-															<CheckCircleSolid class="h-3 w-3 text-green-500" />
-															<span class="text-gray-900 dark:text-white">Email</span>
-														</div>
-													{/if}
-													{#if alert.discord_notifications}
-														<div class="flex items-center gap-1">
-															<CheckCircleSolid class="h-3 w-3 text-blue-500" />
-															<span class="text-gray-900 dark:text-white">Discord</span>
-														</div>
-													{/if}
-													{#if alert.webhook_notifications}
-														<div class="flex items-center gap-1">
-															<CheckCircleSolid class="h-3 w-3 text-teal-500" />
-															<span class="text-gray-900 dark:text-white">Webhook</span>
-														</div>
-													{/if}
-												</div>
-											</div>
-											<div class="mt-3 self-center md:mt-0">
-												<ButtonGroup>
-													{@const analyzeTarget = resolveAnalyzeTarget(alert.filter)}
-													<Button
-														size="xs"
-														href={analyzeTarget.href}
-														title={analyzeTarget.missing
-															? 'Saved filter was unavailable; opening Analyze with defaults.'
-															: 'Open Analyze with this saved search'}
-													>
-														<FontAwesomeIcon icon={faMagnifyingGlass} />
-													</Button>
-													<Button
-														size="xs"
-														title="Edit alert"
-														onclick={() => {
-															selectedAlert = alert;
-															showEdit = true;
-														}}
-													>
-														<FontAwesomeIcon icon={faPenToSquare} />
-													</Button>
-													<Button
-														size="xs"
-														color="red"
-														title="Delete alert"
-														onclick={() => openDeleteConfirmation('price', alert.id, alert.name)}
-													>
-														<FontAwesomeIcon icon={faTrash} />
-													</Button>
-												</ButtonGroup>
-											</div>
-										</div>
-									{/each}
-								</div>
-							{/if}
-						</div>
-					{:catch error}
-						<Alert color="red" class="rounded-2xl">
-							{#snippet icon()}
-								<ExclamationCircleSolid class="h-4 w-4" />
-							{/snippet}
-							<strong>Error:</strong> Could not load price alerts.
-						</Alert>
-					{/await}
-
-					<!-- Triggered Price Alerts -->
-					{#await data.alerts.triggered}
-						<div class="flex justify-center py-8">
-							<Spinner size="6" />
-						</div>
-					{:then triggered}
-						<div class="grid gap-4">
-							<div>
-								<h3 class="mb-2 text-lg font-medium text-gray-900 dark:text-white">
-									<FontAwesomeIcon
-										icon={faFlagCheckered}
-										class="mr-2 inline h-5 w-5 text-green-500"
-									/>
-									Recently Triggered ({triggered.length})
-								</h3>
-								<p class="mb-4 text-base text-gray-600 dark:text-gray-400">
-									A triggered alert notifies you once, then disables itself. You can recreate it any
-									time; the last 10 are shown here.
-								</p>
-							</div>
-
-							{#if triggered.length === 0}
-								<div class="rounded-lg bg-white p-4 text-center shadow-xs dark:bg-gray-800">
-									<p class="text-lg text-gray-700 dark:text-gray-300">
-										No alerts have triggered yet.
-									</p>
-								</div>
-							{:else}
-								<div class="space-y-3">
-									{#each triggered as alert (alert.id)}
-										<div
-											class="flex flex-col rounded-lg border-l-4 border-l-green-500 bg-white p-3 shadow-xs md:flex-row md:items-start dark:bg-gray-800"
-										>
-											<div class="mb-3 w-full md:mb-0 md:w-1/5">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Name</span
-												>
-												<span
-													class="text-lg font-semibold text-ellipsis whitespace-nowrap text-gray-900 dark:text-white"
-												>
-													{alert.name}
-												</span>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/5">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Target</span
-												>
-												<span class="text-lg font-semibold text-gray-900 dark:text-white">
-													{$currencySymbol}{convertPrice(alert.price, 'EUR', $currentCurrency).toFixed(2)}
-												</span>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/5">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Trigger Price</span
-												>
-												<span class="text-lg font-semibold text-green-600 dark:text-green-400">
-													{$currencySymbol}{convertPrice(alert.trigger_price, 'EUR', $currentCurrency).toFixed(2)}
-												</span>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/5">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Triggered</span
-												>
-												<span class="text-lg font-semibold text-gray-900 dark:text-white">
-													{dayjs.utc(alert.triggered_at).local().format('MMM D, HH:mm')}
-												</span>
-											</div>
-											<div class="mt-3 w-full self-center md:mt-0 md:w-1/5">
-												<ButtonGroup>
-													{@const analyzeTarget = resolveAnalyzeTarget(alert.filter)}
-													<Button
-														size="xs"
-														href={analyzeTarget.href}
-														title={analyzeTarget.missing
-															? 'Saved filter was unavailable; opening Analyze with defaults.'
-															: 'Open Analyze with this saved search'}
-													>
-														<FontAwesomeIcon icon={faMagnifyingGlass} />
-													</Button>
-													<Button
-														size="xs"
-														title="View matched auctions"
-														onclick={() => openTriggeredAuctions(alert)}
-													>
-														<FontAwesomeIcon icon={faBoxOpen} />
-													</Button>
-												</ButtonGroup>
-											</div>
-										</div>
-									{/each}
-								</div>
-							{/if}
-						</div>
-					{:catch error}
-						<Alert color="red" class="rounded-2xl">
-							{#snippet icon()}
-								<ExclamationCircleSolid class="h-4 w-4" />
-							{/snippet}
-							<strong>Error:</strong> Could not load triggered alerts.
-						</Alert>
-					{/await}
-				</div>
-			</TabItem>
-
-			<TabItem bind:open={cloudAlertsTabOpen}>
-				{#snippet titleSlot()}
-					<div class="flex items-center gap-2">
-						<BullhornSolid class="h-4 w-4" />
-						Cloud Alerts
-					</div>
-				{/snippet}
-
-				<div class="space-y-6">
-					<!-- Cloud Alerts Header -->
-					<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-						<p class="text-gray-600 dark:text-gray-400">
-							Get notified when cloud server availability changes.
-						</p>
-						<Button onclick={openCreateCloudAlertModal}>
-							<BellRingSolid class="mr-2 h-4 w-4" />
-							Create Cloud Alert
-						</Button>
-					</div>
-
-					<!-- Active Cloud Alerts -->
-					{#if data.cloudAlerts}
-						<div class="grid gap-4">
-							<div>
-								<h3 class="mb-2 text-lg font-medium text-gray-900 dark:text-white">
-									<BullhornSolid class="mr-2 inline h-5 w-5 text-blue-500" />
-									Active Alerts ({data.cloudAlerts.activeAlerts.length}/{MAX_CLOUD_ALERTS})
-								</h3>
-								<p class="mb-4 text-base text-gray-600 dark:text-gray-400">
-									Notifies you when your selected server types become available or unavailable in
-									the chosen locations. Alerts disarm after firing; re-arm them any time.
-								</p>
-							</div>
-
-							{#if data.cloudAlerts.activeAlerts.length === 0}
-								<div class="rounded-lg bg-white p-4 text-center shadow-xs dark:bg-gray-800">
-									<p class="text-lg text-gray-700 dark:text-gray-300">
-										There are no active cloud alerts.
-									</p>
-								</div>
-							{:else}
-								<div class="space-y-3">
-									{#each data.cloudAlerts.activeAlerts as alert (alert.id)}
-										<div
-											class="flex flex-col rounded-lg border-l-4 bg-white p-3 shadow-xs md:flex-row md:items-start dark:bg-gray-800 {alert.is_armed ? 'border-l-blue-500' : 'border-l-gray-300 dark:border-l-gray-600'}"
-										>
-											<div class="mb-3 w-full md:mb-0 md:w-1/5">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Name</span
-												>
-												<span
-													class="text-lg font-semibold text-ellipsis whitespace-nowrap text-gray-900 dark:text-white"
-												>
-													{alert.name}
-												</span>
-												{#if !alert.is_armed}
-													<Badge color="gray" class="mt-1 text-xs">Disarmed</Badge>
-												{/if}
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/5">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Alert Type</span
-												>
-												<Badge
-													color={alert.alert_on === 'available'
-														? 'green'
-														: alert.alert_on === 'unavailable'
-															? 'red'
-															: 'yellow'}
-													class="text-xs"
-												>
-													{alert.alert_on}
-												</Badge>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/5">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Server Types</span
-												>
-												<div class="flex flex-wrap gap-1">
-													{#each alert.server_type_ids.slice(0, 2) as typeId (typeId)}
-														{@const serverType = serverTypeOptions.find(
-															(st) => st.value === typeId
-														)}
-														{#if serverType}
-															<Badge color="blue" class="text-xs">
-																{serverType.name.split(' - ')[0]}
-															</Badge>
-														{/if}
-													{/each}
-													{#if alert.server_type_ids.length > 2}
-														<Badge color="primary" class="text-xs"
-															>+{alert.server_type_ids.length - 2}</Badge
-														>
-													{/if}
-												</div>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/5">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Locations</span
-												>
-												<div class="flex flex-wrap gap-1">
-													{#each alert.location_ids.slice(0, 2) as locId (locId)}
-														{@const location = locationOptions.find((loc) => loc.value === locId)}
-														{#if location}
-															<Badge color="purple" class="text-xs">
-																{(
-																	location.name.split(' (')[1]?.replace(')', '') || location.name
-																).toUpperCase()}
-															</Badge>
-														{/if}
-													{/each}
-													{#if alert.location_ids.length > 2}
-														<Badge color="primary" class="text-xs"
-															>+{alert.location_ids.length - 2}</Badge
-														>
-													{/if}
-												</div>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/5">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Notifications</span
-												>
-												<div class="flex items-center gap-2 text-sm">
-													{#if alert.email_notifications}
-														<div class="flex items-center gap-1">
-															<CheckCircleSolid class="h-3 w-3 text-green-500" />
-															<span class="text-gray-900 dark:text-white">Email</span>
-														</div>
-													{/if}
-													{#if alert.discord_notifications}
-														<div class="flex items-center gap-1">
-															<CheckCircleSolid class="h-3 w-3 text-blue-500" />
-															<span class="text-gray-900 dark:text-white">Discord</span>
-														</div>
-													{/if}
-												</div>
-											</div>
-											<div class="mt-3 self-center md:mt-0">
-												<ButtonGroup>
-													{#if !alert.is_armed}
-														<Button
-															size="xs"
-															color="green"
-															onclick={() => rearmCloudAlert(alert.id)}
-															title="Re-arm alert"
-														>
-															<FontAwesomeIcon icon={faRotateRight} class="h-4 w-4" />
-														</Button>
-													{/if}
-													<Button
-														size="xs"
-														title="Edit alert"
-														onclick={() => openEditCloudAlertModal(alert)}
-													>
-														<PenSolid class="h-4 w-4" />
-													</Button>
-													<Button
-														size="xs"
-														color="red"
-														title="Delete alert"
-														onclick={() => openDeleteConfirmation('cloud', alert.id, alert.name)}
-													>
-														<TrashBinSolid class="h-4 w-4" />
-													</Button>
-												</ButtonGroup>
-											</div>
-										</div>
-									{/each}
-								</div>
-							{/if}
-						</div>
-
-						<!-- Cloud Alert History -->
-						{#if data.cloudAlerts.triggeredAlerts.length > 0}
-							<div class="grid gap-4">
-								<div>
-									<h3 class="mb-2 text-lg font-medium text-gray-900 dark:text-white">
-										<CheckCircleSolid class="mr-2 inline h-5 w-5 text-green-500" />
-										Recent Triggers ({data.cloudAlerts.triggeredAlerts.length})
-									</h3>
-									<p class="mb-4 text-base text-gray-600 dark:text-gray-400">
-										Cloud availability changes that have triggered your alerts are shown here.
-										Alerts are automatically disarmed after firing. You can re-arm them from the
-										active alerts list above. We show the most recent triggers.
-									</p>
-								</div>
-
-								<div class="space-y-3">
-									{#each data.cloudAlerts.triggeredAlerts.slice(0, 10) as trigger (trigger.id || `${trigger.server_type_name}-${trigger.location_name}-${trigger.triggered_at}`)}
-										<div
-											class="flex flex-col rounded-lg border-l-4 bg-white p-3 shadow-xs md:flex-row md:items-start dark:bg-gray-800 {trigger.event_type ===
-											'available'
-												? 'border-l-green-500'
-												: 'border-l-red-500'}"
-										>
-											<div class="mb-3 w-full md:mb-0 md:w-1/4">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Server Type</span
-												>
-												<span class="text-lg font-semibold text-gray-900 dark:text-white">
-													{trigger.server_type_name.toUpperCase()}
-												</span>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/4">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Location</span
-												>
-												<span class="text-lg font-semibold text-gray-900 dark:text-white">
-													{trigger.location_name.toUpperCase()}
-												</span>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/4">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Status</span
-												>
-												<div class="flex items-center gap-2">
-													{#if trigger.event_type === 'available'}
-														<CheckCircleSolid class="h-4 w-4 text-green-500" />
-														<span class="text-lg font-semibold text-green-600 dark:text-green-400"
-															>Available</span
-														>
-													{:else}
-														<CloseCircleSolid class="h-4 w-4 text-red-500" />
-														<span class="text-lg font-semibold text-red-600 dark:text-red-400"
-															>Unavailable</span
-														>
-													{/if}
-												</div>
-											</div>
-											<div class="mb-3 w-full md:mb-0 md:w-1/4">
-												<span class="block text-sm font-medium text-gray-600 dark:text-gray-400"
-													>Date</span
-												>
-												<span class="text-lg font-semibold text-gray-900 dark:text-white">
-													{dayjs(trigger.triggered_at).format('MMM D, HH:mm')}
-												</span>
-											</div>
-										</div>
-									{/each}
-								</div>
-							</div>
-						{/if}
-					{:else}
-						<Alert color="yellow" class="rounded-2xl">
-							{#snippet icon()}
-								<InfoCircleSolid class="h-4 w-4" />
-							{/snippet}
-							Unable to load cloud alerts data.
-						</Alert>
-					{/if}
-				</div>
-			</TabItem>
-		</Tabs>
-	</div>
-</div>
-
-<!-- Cloud Alert Modal -->
-<CloudAlertModal
-	bind:open={showCloudAlertModal}
-	alert={editingCloudAlert}
-	user={data.user}
-	{serverTypeOptions}
-	{locationOptions}
-	on:close={() => {
-		showCloudAlertModal = false;
-		editingCloudAlert = null;
-	}}
-	on:success={() => invalidateAll()}
-/>
-
-<!-- Delete Confirmation Modal -->
-<Modal bind:open={showDeleteModal} size="sm" autoclose={false} class="mx-auto w-full max-w-md">
-	<div class="text-center">
-		<ExclamationCircleSolid class="mx-auto mb-4 h-12 w-12 text-gray-400 dark:text-gray-200" />
-		<h3 class="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
-			Are you sure you want to delete this {deleteConfirmation.type === 'price'
-				? 'price alert'
-				: 'cloud alert'}?
-		</h3>
-		<div class="flex justify-center gap-3">
-			<Button
-				color="alternative"
-				onclick={() => {
-					showDeleteModal = false;
+<Dialog bind:open={deleteOpen} title="Delete this alert?" size="sm">
+	<p class="text-sm text-ink-2">
+		“{deleting?.name}” will stop watching for servers. This can’t be undone.
+	</p>
+	{#snippet footer()}
+		<Button onclick={() => (deleteOpen = false)}>Keep it</Button>
+		{#if deleting?.kind === 'price'}
+			<form
+				method="POST"
+				action="?/delete"
+				use:enhance={() => {
+					deleteBusy = true;
+					return async ({ result, update }) => {
+						deleteBusy = false;
+						if (result.type === 'success') {
+							deleteOpen = false;
+							toast('Price alert deleted.', 'success');
+							await update();
+						} else {
+							toast('Could not delete the alert. Please try again.', 'danger');
+						}
+					};
 				}}
-				disabled={deleteConfirmation.isDeleting}
 			>
-				Cancel
-			</Button>
-			<Button color="red" onclick={confirmDelete} disabled={deleteConfirmation.isDeleting}>
-				{#if deleteConfirmation.isDeleting}
-					<Spinner size="4" class="me-2" />
-					Deleting...
-				{:else}
-					Delete Alert
-				{/if}
-			</Button>
-		</div>
-	</div>
-</Modal>
+				<input type="hidden" name="alertId" value={deleting.id} />
+				<Button variant="danger" type="submit" loading={deleteBusy}>Delete</Button>
+			</form>
+		{:else}
+			<Button variant="danger" loading={deleteBusy} onclick={deleteCloud}>Delete</Button>
+		{/if}
+	{/snippet}
+</Dialog>

@@ -8,25 +8,23 @@
  * break the whole session.
  */
 
-import { getAuth } from "$lib/server/auth";
-import type { RequestEvent } from "@sveltejs/kit";
+import { getAuth } from '$lib/server/auth';
+import type { RequestEvent } from '@sveltejs/kit';
 
-export async function resolveMcpUser(
-  event: RequestEvent,
-): Promise<string | null> {
-  const env = event.platform?.env;
-  if (!env?.DB) return null;
+export async function resolveMcpUser(event: RequestEvent): Promise<string | null> {
+	const env = event.platform?.env;
+	if (!env?.DB) return null;
 
-  // No Authorization header at all is the common case — the public surface.
-  if (!event.request.headers.get("authorization")) return null;
+	// No Authorization header at all is the common case — the public surface.
+	if (!event.request.headers.get('authorization')) return null;
 
-  try {
-    const session = await getAuth(env).api.getMcpSession({
-      headers: event.request.headers,
-    });
-    return session?.userId ?? null;
-  } catch (error) {
-    console.warn("[mcp] failed to resolve MCP session:", error);
-    return null;
-  }
+	try {
+		const session = await getAuth(env).api.getMcpSession({
+			headers: event.request.headers
+		});
+		return session?.userId ?? null;
+	} catch (error) {
+		console.warn('[mcp] failed to resolve MCP session:', error);
+		return null;
+	}
 }

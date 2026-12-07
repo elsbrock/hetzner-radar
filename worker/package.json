@@ -4,19 +4,16 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
+		"dev": "wrangler dev --var ENVIRONMENT:development --persist-to ../.wrangler/state",
 		"deploy": "wrangler deploy",
-		"dev": "wrangler dev",
-		"start": "wrangler dev",
-		"cf-typegen": "wrangler types",
+		"types": "wrangler types --include-env=false --include-runtime=false",
 		"test": "vitest",
-		"test:coverage": "vitest --coverage",
-		"check": "tsc --noEmit -p tsconfig.check.json",
-		"check:all": "tsc --noEmit",
+		"check": "tsc --noEmit",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write ."
 	},
 	"dependencies": {
-		"@server-radar/filter-spec": "*",
+		"@server-radar/core": "*",
 		"@else42/cf-worker-otel": "^0.2.0"
 	},
 	"devDependencies": {

@@ -6,7 +6,6 @@ export default defineConfig({
 		environment: 'node',
 		include: ['**/*.test.ts'],
 		exclude: ['node_modules/**'],
-		setupFiles: ['./src/__tests__/setup.ts'],
 		coverage: {
 			provider: 'v8',
 			reporter: ['text', 'lcov', 'html'],

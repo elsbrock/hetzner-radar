@@ -6,4 +6,4 @@
  * logout, account deletion) so stale cookies from before the cutover do not
  * linger in browsers. Safe to delete once that transition window has passed.
  */
-export const SESSION_COOKIE_NAME = "sr_session";
+export const SESSION_COOKIE_NAME = 'sr_session';

@@ -1,429 +1,197 @@
 <script lang="ts">
-  import {
-    getConfigurationsByCategory,
-    getConfigurationsMeta,
-    type ConfigurationsByCategory,
-  } from "$lib/api/frontend/configs";
-  import { withDbConnections } from "$lib/api/frontend/dbapi";
-  import { type ServerConfiguration } from "$lib/api/frontend/filter";
-  import {
-    CONFIGURATION_CATEGORIES,
-    type ConfigurationCategory,
-    type ConfigurationCategoryId,
-  } from "$lib/api/shared/configurations";
-  import PageHero from "$lib/components/PageHero.svelte";
-  import PageInsights from "$lib/components/PageInsights.svelte";
-  import { AUCTION_PRICING_NOTE } from "./insights";
-  import PriceControls from "$lib/components/PriceControls.svelte";
-  import ServerCard from "$lib/components/ServerCard.svelte";
-  import { defaultFilter, encodeFilter } from "$lib/filter";
-  import { formatStorageSize, jsonLdSafe } from "$lib/util";
+	import { createDefaultFilter, hetznerUrl, monthlyPrice, type Listing } from '@server-radar/core';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Seo from '$lib/components/shell/Seo.svelte';
+	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
+	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
+	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
+	import Readout from '$lib/ui/Readout.svelte';
+	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
+	import Callout from '$lib/ui/Callout.svelte';
+	import { DEAL_CATEGORIES, type DealCategory } from '$lib/deals';
+	import { prefs } from '$lib/prefs.svelte';
+	import { datacenterName, storageLines } from '$lib/format';
+	import { encodeFilter } from '$lib/filter';
+	import { scrollFade } from '$lib/ui/scroll-fade';
+	import { refreshEvery } from '$lib/live';
+	import { onMount } from 'svelte';
 
-  import { settingsStore } from "$lib/stores/settings";
-  import type { AsyncDuckDB } from "@duckdb/duckdb-wasm";
-  import {
-    faArchive,
-    faArrowRight,
-    faBolt,
-    faChartLine,
-    faMemory,
-    faMicrochip,
-    faServer,
-  } from "@fortawesome/free-solid-svg-icons";
-  import { FontAwesomeIcon } from "@fortawesome/svelte-fontawesome";
-  import { Button } from "flowbite-svelte";
-  import dayjs from "dayjs";
-  import relativeTime from "dayjs/plugin/relativeTime";
-  import { onMount } from "svelte";
-  import { db, initializeDB } from "../../stores/db";
+	let { data } = $props();
 
-  dayjs.extend(relativeTime);
+	onMount(() => refreshEvery('app:listings'));
 
-  let { data } = $props();
+	let selected: Listing[] = $state([]);
+	let sheetOpen = $state(false);
 
-  onMount(() => {
-    initializeDB();
-  });
+	const gpuHref = $derived.by(() => {
+		const f = createDefaultFilter();
+		f.extrasGPU = true;
+		return `/analyze?filter=${encodeFilter(f)}`;
+	});
 
-  const iconMap = {
-    chart: faChartLine,
-    server: faServer,
-    cpu: faMicrochip,
-    memory: faMemory,
-    flash: faBolt,
-    archive: faArchive,
-  } as const;
+	/** "€0.42" per "core", in the visitor's price view. */
+	function perUnit(category: DealCategory, l: Listing) {
+		if (!category.unit) return null;
+		const value = monthlyPrice(l, prefs.view) / category.unit.of(l);
+		const digits = value < 1 ? 3 : 2;
+		const amount = value.toLocaleString('en-US', {
+			minimumFractionDigits: digits,
+			maximumFractionDigits: digits
+		});
+		return {
+			amount: `${prefs.currency === 'USD' ? '$' : '€'}${amount}`,
+			label: category.unit.label
+		};
+	}
 
-  let selectedTimeUnit = $derived(
-    ($settingsStore.timeUnitPrice ?? "perMonth") as "perMonth" | "perHour",
-  );
+	/** The winners the console shows, each at what it costs per unit. */
+	const READOUTS = [
+		{ id: 'affordable', label: 'Cheapest server' },
+		{ id: 'per-core', label: 'Per core' },
+		{ id: 'per-ram', label: 'Per GB of RAM' },
+		{ id: 'per-nvme', label: 'Per TB of NVMe' }
+	] as const;
+	const winners = $derived(
+		READOUTS.flatMap((r) => {
+			const category = DEAL_CATEGORIES.find((c) => c.id === r.id);
+			const best = data.deals[r.id]?.[0];
+			if (!category || !best) return [];
+			const value =
+				perUnit(category, best)?.amount ?? prefs.price(monthlyPrice(best, prefs.view), true);
+			return [{ ...r, value, cpu: best.cpu }];
+		})
+	);
 
-  function emptyCategories(): ConfigurationsByCategory {
-    return Object.fromEntries(
-      CONFIGURATION_CATEGORIES.map((c) => [c.id, []]),
-    ) as unknown as ConfigurationsByCategory;
-  }
-
-  const hasServerData = $derived(
-    Object.values(data.categories ?? {}).some(
-      (list) => list && list.length > 0,
-    ),
-  );
-
-  let duckDbCategories: ConfigurationsByCategory = $state(emptyCategories());
-  let duckDbLastUpdatedAt: number | null = $state(null);
-  let duckDbGpuCount: number = $state(0);
-  let loadingDuckDb = $state(false);
-
-  const categories = $derived<ConfigurationsByCategory>(
-    hasServerData
-      ? (data.categories as ConfigurationsByCategory)
-      : duckDbCategories,
-  );
-  const lastUpdatedAt = $derived<number | null>(
-    hasServerData ? data.lastUpdatedAt : duckDbLastUpdatedAt,
-  );
-  const gpuServerCount = $derived<number>(
-    hasServerData ? data.gpuServerCount : duckDbGpuCount,
-  );
-
-  const loading = $derived(!hasServerData && (loadingDuckDb || !$db));
-
-  async function fetchFromDuckDB(database: AsyncDuckDB) {
-    loadingDuckDb = true;
-
-    await withDbConnections(database, async (conn) => {
-      try {
-        const [cats, meta] = await Promise.all([
-          getConfigurationsByCategory(conn),
-          getConfigurationsMeta(conn),
-        ]);
-        duckDbCategories = cats;
-        duckDbLastUpdatedAt = meta.lastUpdatedAt;
-        duckDbGpuCount = meta.gpuServerCount;
-      } catch (error) {
-        console.error("Error fetching data from DuckDB:", error);
-      } finally {
-        loadingDuckDb = false;
-      }
-    });
-  }
-
-  $effect(() => {
-    if (!hasServerData && $db) {
-      fetchFromDuckDB($db);
-    }
-  });
-
-  function cardKey(config: ServerConfiguration, fallbackIndex: number): string {
-    return `${config.cpu}-${config.ram_size}-${config.hdd_size}-${config.nvme_size}-${config.sata_size}-${fallbackIndex}`;
-  }
-
-  function categoryServers(id: ConfigurationCategoryId): ServerConfiguration[] {
-    return categories[id] ?? [];
-  }
-
-  const gpuFilterUrl = $derived.by(() => {
-    const filter = { ...defaultFilter, extrasGPU: true };
-    return `/analyze?filter=${encodeFilter(filter)}`;
-  });
-
-  function displayProps(category: ConfigurationCategory) {
-    return {
-      displayStoragePrice: category.displayStoragePrice,
-      displayRamPrice: category.displayRamPrice,
-    };
-  }
-
-  const CANONICAL_URL = "https://radar.iodev.org/configurations";
-  const PAGE_TITLE = "Best Hetzner Dedicated Server Deals — Server Radar";
-  const PAGE_DESCRIPTION =
-    "Live rankings of the best Hetzner dedicated server auctions: best price-per-performance, plus cheapest per core, per GB RAM, NVMe, and bulk storage.";
-
-  function describeServer(config: ServerConfiguration): string {
-    const parts: string[] = [];
-    parts.push(`${config.ram_size} GB${config.is_ecc ? " ECC" : ""} RAM`);
-    if (config.nvme_size && config.nvme_size > 0) {
-      parts.push(`${formatStorageSize(config.nvme_size)} NVMe`);
-    }
-    if (config.sata_size && config.sata_size > 0) {
-      parts.push(`${formatStorageSize(config.sata_size)} SATA`);
-    }
-    if (config.hdd_size && config.hdd_size > 0) {
-      parts.push(`${formatStorageSize(config.hdd_size)} HDD`);
-    }
-    if (config.with_gpu) parts.push("GPU");
-    if (config.with_inic) parts.push("iNIC");
-    if (config.with_hwr) parts.push("hardware RAID");
-    if (config.with_rps) parts.push("redundant PSU");
-    return parts.join(", ");
-  }
-
-  const breadcrumbJsonLd = $derived({
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: "https://radar.iodev.org/",
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Configurations",
-        item: CANONICAL_URL,
-      },
-    ],
-  });
-
-  const itemListsJsonLd = $derived(
-    CONFIGURATION_CATEGORIES.map((category) => {
-      const servers = categoryServers(category.id);
-      if (servers.length === 0) return null;
-      return {
-        "@context": "https://schema.org",
-        "@type": "ItemList",
-        name: category.title,
-        description: category.tagline,
-        url: `${CANONICAL_URL}#${category.anchor}`,
-        numberOfItems: servers.length,
-        itemListElement: servers.map((config, index) => ({
-          "@type": "ListItem",
-          position: index + 1,
-          item: {
-            "@type": "Product",
-            name: config.cpu,
-            description: describeServer(config),
-            category: "Dedicated Server",
-            brand: {
-              "@type": "Organization",
-              name: "Hetzner",
-            },
-            offers: {
-              "@type": "Offer",
-              priceCurrency: "EUR",
-              price:
-                typeof config.price === "number"
-                  ? config.price.toFixed(2)
-                  : undefined,
-              availability: "https://schema.org/InStock",
-              url: CANONICAL_URL,
-            },
-          },
-        })),
-      };
-    }).filter((entry): entry is NonNullable<typeof entry> => entry !== null),
-  );
+	function open(l: Listing) {
+		selected = [l];
+		sheetOpen = true;
+	}
 </script>
 
-<svelte:head>
-  <title>{PAGE_TITLE}</title>
-  <meta name="description" content={PAGE_DESCRIPTION} />
-  <link rel="canonical" href={CANONICAL_URL} />
+<Seo
+	title="Best Hetzner Dedicated Server Deals"
+	description="Live rankings of the best Hetzner dedicated server auctions: best price-per-performance, plus cheapest per core, per GB RAM, NVMe, and bulk storage."
+	path="/configurations"
+/>
 
-  <meta property="og:title" content={PAGE_TITLE} />
-  <meta property="og:description" content={PAGE_DESCRIPTION} />
-  <meta property="og:url" content={CANONICAL_URL} />
-  <meta property="og:type" content="website" />
-  <meta
-    property="og:image"
-    content="https://radar.iodev.org/images/og-image.webp"
-  />
+{#snippet status()}
+	<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
+	<span class="max-sm:hidden">Ranked six ways</span>
+{/snippet}
 
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content={PAGE_TITLE} />
-  <meta name="twitter:description" content={PAGE_DESCRIPTION} />
-  <meta
-    name="twitter:image"
-    content="https://radar.iodev.org/images/og-image.webp"
-  />
+{#snippet figures()}
+	{#each winners as w, i (w.id)}
+		<Readout label={w.label} value={w.value} note={w.cpu} tone={i === 0 ? 'signal' : 'ink'} />
+	{/each}
+{/snippet}
 
-  {@html `<script type="application/ld+json">${jsonLdSafe(breadcrumbJsonLd)}<` +
-    `/script>`}
-  {#each itemListsJsonLd as listSchema (listSchema.name)}
-    {@html `<script type="application/ld+json">${jsonLdSafe(listSchema)}<` +
-      `/script>`}
-  {/each}
-</svelte:head>
+<ConsoleHeader
+	title="The best deals in the auction right now"
+	lede="The auction ranked six ways, by what you pay for performance, cores, memory and storage. Only the cheapest of each identical configuration counts."
+	{status}
+/>
 
-<PageHero
-  title="Today's best Hetzner server deals"
-  tagline="Hand-picked servers from the live auction, ranked by what actually matters — price per performance, per core, per GB RAM, per TB storage."
-  breadcrumbs={[
-    { label: "Home", href: "/" },
-    { label: "Configurations" },
-  ]}
->
-  {#snippet meta()}
-    {#if lastUpdatedAt}
-      <span>Snapshot updated {dayjs.unix(lastUpdatedAt).fromNow()}</span>
-    {/if}
-  {/snippet}
-  {#snippet actions()}
-    <PriceControls />
-  {/snippet}
-</PageHero>
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	{#if winners.length}
+		<ReadoutBar label="The winners" class="mt-6">{@render figures()}</ReadoutBar>
+	{/if}
+	<nav
+		aria-label="Categories"
+		use:scrollFade
+		class="scroll-fade -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+	>
+		{#each DEAL_CATEGORIES as c (c.id)}
+			<a
+				href="#{c.anchor}"
+				class="shrink-0 rounded-md border border-line px-2.5 py-1 text-label text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+			>
+				{c.title}
+			</a>
+		{/each}
+	</nav>
 
-<main class="mx-auto max-w-6xl px-6 py-10">
-  <!-- Configurations Sections -->
-  <section class="mx-auto mb-10 max-w-7xl">
-    {#each CONFIGURATION_CATEGORIES as category (category.id)}
-      <div class="mb-16" id={category.anchor}>
-        <h2 class="mb-4 text-3xl font-bold text-gray-800 dark:text-gray-100">
-          <FontAwesomeIcon
-            icon={iconMap[category.iconKey]}
-            class="mr-3 text-orange-500"
-          />
-          {category.title}
-        </h2>
-        <p class="mb-8 text-gray-600 dark:text-gray-400">
-          {category.tagline}
-        </p>
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {#if loading}
-            {#each Array(4) as _, i (i)}
-              <ServerCard
-                config={{} as ServerConfiguration}
-                loading={true}
-                clickable={false}
-                timeUnitPrice={selectedTimeUnit}
-              />
-            {/each}
-          {:else if categoryServers(category.id).length === 0}
-            <div
-              class="col-span-full rounded-lg border border-dashed border-gray-200 bg-white/50 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-400"
-            >
-              No matching configurations in the current snapshot.
-            </div>
-          {:else}
-            {#each categoryServers(category.id) as config, i (cardKey(config, i))}
-              <ServerCard
-                timeUnitPrice={selectedTimeUnit}
-                {config}
-                loading={false}
-                {...displayProps(category)}
-              />
-            {/each}
-          {/if}
-        </div>
-      </div>
-    {/each}
+	{#if data.gpuCount > 0}
+		<Callout class="mt-6" title="GPU servers">
+			{data.gpuCount}
+			{data.gpuCount === 1 ? 'server with a GPU is' : 'servers with a GPU are'} in the auction right now.
+			<a class="link" href={gpuHref}>Show them</a>
+		</Callout>
+	{/if}
 
-    {#if gpuServerCount > 0}
-      <div class="mt-4 flex justify-center">
-        <a
-          href={gpuFilterUrl}
-          class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm text-gray-700 shadow-sm transition hover:border-orange-300 hover:bg-orange-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-orange-600 dark:hover:bg-orange-900/20"
-        >
-          <FontAwesomeIcon icon={faBolt} class="text-orange-500" />
-          {gpuServerCount} GPU server{gpuServerCount === 1 ? "" : "s"} available
-          <FontAwesomeIcon icon={faArrowRight} class="h-3 w-3" />
-        </a>
-      </div>
-    {/if}
-  </section>
+	<div class="mt-10 grid gap-x-12 gap-y-12 xl:grid-cols-2">
+		{#each DEAL_CATEGORIES as category (category.id)}
+			{@const deals = data.deals[category.id]}
+			<section
+				id={category.anchor}
+				class="min-w-0 scroll-mt-20"
+				aria-labelledby="{category.id}-title"
+			>
+				<h2 id="{category.id}-title" class="text-title">{category.title}</h2>
+				<p class="mt-1 max-w-[60ch] text-sm text-ink-2">{category.tagline}</p>
+				{#if deals.length === 0}
+					<p class="mt-4 border-t border-line-strong py-4 text-sm text-ink-3">
+						Nothing in the auction qualifies right now.
+					</p>
+				{:else}
+					<ol class="mt-4 border-t border-line-strong">
+						{#each deals as l, i (l.id)}
+							{@const unit = perUnit(category, l)}
+							{@const price = prefs.price(monthlyPrice(l, prefs.view))}
+							<li
+								class="relative grid grid-cols-[1.75rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-3 border-b border-line py-3 transition-colors hover:bg-surface"
+							>
+								<span class="figure text-label text-ink-3">{String(i + 1).padStart(2, '0')}</span>
+								<div class="min-w-0">
+									<button
+										type="button"
+										class="text-left font-semibold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)"
+										onclick={() => open(l)}
+									>
+										{l.cpu}
+									</button>
+									<p class="text-label text-ink-2">
+										{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') ||
+											'no drives'}
+									</p>
+									<p class="text-label text-ink-3">{datacenterName(l.datacenter)}</p>
+								</div>
+								<div class="text-right">
+									{#if unit}
+										<p class="whitespace-nowrap">
+											<span class="figure font-medium text-ink">{unit.amount}</span>
+											<span class="text-label text-ink-3">per {unit.label}</span>
+										</p>
+										<p class="text-label whitespace-nowrap text-ink-3">
+											<span class="figure">{price}</span> per month
+										</p>
+									{:else}
+										<p class="figure font-medium text-ink">{price}</p>
+										<p class="text-label text-ink-3">per month</p>
+									{/if}
+								</div>
+								<a
+									href={hetznerUrl(l, 'deals')}
+									target="_blank"
+									rel="noopener"
+									class="relative z-10 inline-flex size-8 items-center justify-center self-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink"
+									aria-label="Open {l.cpu} at Hetzner"
+									title="Open at Hetzner"
+								>
+									<ExternalLink class="size-4" />
+								</a>
+							</li>
+						{/each}
+					</ol>
+				{/if}
+			</section>
+		{/each}
+	</div>
 
-  <!-- Internal links -->
-  <section class="mx-auto my-20 max-w-7xl">
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
-      <a
-        href="/servers/cpu"
-        class="group flex flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition hover:border-orange-300 hover:bg-orange-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-orange-600 dark:hover:bg-orange-900/20"
-      >
-        <div class="mb-3 flex items-center gap-3">
-          <FontAwesomeIcon
-            icon={faMicrochip}
-            class="text-orange-500"
-            size="lg"
-          />
-          <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-100">
-            Browse by CPU
-          </h3>
-        </div>
-        <p class="mb-3 text-gray-600 dark:text-gray-400">
-          Per-CPU pages with current cheapest price, common configurations, and
-          90-day price history.
-        </p>
-        <span
-          class="mt-auto inline-flex items-center gap-1 text-sm font-medium text-orange-600 group-hover:text-orange-700 dark:text-orange-400 dark:group-hover:text-orange-300"
-        >
-          Open /servers/cpu
-          <FontAwesomeIcon icon={faArrowRight} class="h-3 w-3" />
-        </span>
-      </a>
+	<p class="mt-12 max-w-3xl text-label text-ink-3">
+		Prices are the current auction asks and fall the longer a server goes unsold, so the rankings
+		move through the day. Ranks use the net price including the IPv4 address; prices are shown in
+		your price view.
+	</p>
+</div>
 
-      <a
-        href="/statistics"
-        class="group flex flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition hover:border-orange-300 hover:bg-orange-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-orange-600 dark:hover:bg-orange-900/20"
-      >
-        <div class="mb-3 flex items-center gap-3">
-          <FontAwesomeIcon
-            icon={faChartLine}
-            class="text-orange-500"
-            size="lg"
-          />
-          <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-100">
-            Recent price trends
-          </h3>
-        </div>
-        <p class="mb-3 text-gray-600 dark:text-gray-400">
-          See how RAM, NVMe, and per-core prices have moved over the last three
-          months.
-        </p>
-        <span
-          class="mt-auto inline-flex items-center gap-1 text-sm font-medium text-orange-600 group-hover:text-orange-700 dark:text-orange-400 dark:group-hover:text-orange-300"
-        >
-          Open /statistics
-          <FontAwesomeIcon icon={faArrowRight} class="h-3 w-3" />
-        </span>
-      </a>
-
-      <a
-        href="/cloud-status"
-        class="group flex flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition hover:border-orange-300 hover:bg-orange-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-orange-600 dark:hover:bg-orange-900/20"
-      >
-        <div class="mb-3 flex items-center gap-3">
-          <FontAwesomeIcon icon={faServer} class="text-orange-500" size="lg" />
-          <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-100">
-            Cloud server availability
-          </h3>
-        </div>
-        <p class="mb-3 text-gray-600 dark:text-gray-400">
-          Check live Hetzner Cloud stock per server type and location, with
-          availability history.
-        </p>
-        <span
-          class="mt-auto inline-flex items-center gap-1 text-sm font-medium text-orange-600 group-hover:text-orange-700 dark:text-orange-400 dark:group-hover:text-orange-300"
-        >
-          Open /cloud-status
-          <FontAwesomeIcon icon={faArrowRight} class="h-3 w-3" />
-        </span>
-      </a>
-    </div>
-  </section>
-
-  <PageInsights insights={data.insights ?? []} note={AUCTION_PRICING_NOTE} />
-
-  <!-- Call to Action -->
-  <section class="mx-auto my-12 max-w-7xl text-center">
-    <h2 class="mb-6 text-4xl font-extrabold text-gray-800 dark:text-gray-100">
-      Browse all live auctions
-    </h2>
-    <p class="mb-10 text-lg text-gray-600 dark:text-gray-400">
-      Apply your own filters across the full set of current Hetzner auctions and
-      standard servers.
-    </p>
-    <div class="flex justify-center space-x-4">
-      <Button
-        color="primary"
-        href="/analyze"
-        class="px-8 py-3 text-lg shadow-xs"
-      >
-        Open the analyzer
-        <FontAwesomeIcon icon={faArrowRight} class="ml-2 h-4 w-4" />
-      </Button>
-    </div>
-  </section>
-</main>
+<ListingSheet bind:open={sheetOpen} listings={selected} />

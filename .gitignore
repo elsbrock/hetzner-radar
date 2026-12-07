@@ -2,11 +2,7 @@
 .wrangler
 .svelte-kit
 node_modules
-data
-!data/cpu-specs.json
-!data/hetzner-cpus.json
 build
-*.wasm
 /test-results/
 /playwright-report/
 /blob-report/
@@ -16,5 +12,3 @@ build
 .vscode
 .direnv/
 .claude/
-__pycache__/
-*.pyc

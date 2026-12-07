@@ -1,0 +1,266 @@
+<script lang="ts">
+	import { hetznerUrl, monthlyPrice, type Listing } from '@server-radar/core';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Bell from '@lucide/svelte/icons/bell';
+	import Search from '@lucide/svelte/icons/search';
+	import Dialog from '$lib/ui/Dialog.svelte';
+	import Button from '$lib/ui/Button.svelte';
+	import Badge from '$lib/ui/Badge.svelte';
+	import Callout from '$lib/ui/Callout.svelte';
+	import Skeleton from '$lib/ui/Skeleton.svelte';
+	import LineChart from '$lib/charts/LineChart.svelte';
+	import { prefs } from '$lib/prefs.svelte';
+	import { datacenterName, formatDay, relativeTime, storageLines } from '$lib/format';
+	import { encodeFilter, filterForListing, type ServerFilter } from '$lib/filter';
+	import { viewQuery } from '$lib/view';
+	import { configKey } from '$lib/listings';
+	import { priceVerdict, type PriceContext } from '$lib/price-context';
+
+	/**
+	 * Details for one listing, or for a group of identical machines (then the
+	 * offers are listed and one is shown in detail).
+	 */
+	let {
+		open = $bindable(false),
+		listings,
+		onalert,
+		contexts = {}
+	}: {
+		open?: boolean;
+		listings: Listing[];
+		/** What each machine usually costs, by configKey; empty shows no comparison. */
+		contexts?: Record<string, PriceContext> | null;
+		/** Create an alert for a filter, given the listing's price in EUR; omitted where alerts are not offered. */
+		onalert?: (filter: ServerFilter, priceEur: number) => void;
+	} = $props();
+
+	// A new selection starts at its cheapest offer.
+	let activeId = $derived.by((): number | null => {
+		void listings;
+		return null;
+	});
+	const listing = $derived(listings.find((l) => l.id === activeId) ?? listings[0]);
+
+	type History = { prices: { day: string; price: number }[]; available: boolean };
+	let history = $state<History | null>(null);
+	let historyError = $state(false);
+
+	$effect(() => {
+		if (!open || !listing) return;
+		const id = listing.id;
+		const query = viewQuery(prefs.view);
+		history = null;
+		historyError = false;
+		const controller = new AbortController();
+		fetch(`/api/listings/${id}?${query}`, { signal: controller.signal })
+			.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+			.then((body: History) => (history = body))
+			.catch((e) => {
+				if (e.name !== 'AbortError') historyError = true;
+			});
+		return () => controller.abort();
+	});
+
+	const total = $derived(listing ? monthlyPrice(listing, prefs.view) : 0);
+	const breakdown = $derived.by(() => {
+		if (!listing) return [];
+		const vat = prefs.view.vatRate;
+		const ipv4 = prefs.includeIpv4 ? listing.ipv4_price : 0;
+		const net = listing.price + ipv4;
+		return [
+			{ label: 'Server', value: listing.price },
+			...(prefs.includeIpv4 ? [{ label: 'Primary IPv4', value: ipv4 }] : []),
+			...(vat > 0 ? [{ label: `VAT ${vat}%`, value: total - net }] : [])
+		];
+	});
+
+	const specs = $derived.by(() => {
+		if (!listing) return [];
+		const l = listing;
+		return [
+			[
+				'CPU',
+				`${l.cpu_count > 1 ? `${l.cpu_count}× ` : ''}${l.cpu}${l.cpu_cores ? ` · ${l.cpu_cores} cores, ${l.cpu_threads} threads` : ''}`
+			],
+			['Memory', `${l.ram_size} GB${l.is_ecc ? ' ECC' : ''}`],
+			['Storage', storageLines(l).join(', ') || 'none'],
+			[
+				'Network',
+				`${l.bandwidth >= 1000 ? `${l.bandwidth / 1000} Gbit/s` : `${l.bandwidth} Mbit/s`}, ${l.traffic} traffic`
+			],
+			['Location', datacenterName(l.datacenter)],
+			...(l.cpu_multicore_score
+				? [['Multi-core score', l.cpu_multicore_score.toLocaleString('en-US')]]
+				: [])
+		] as [string, string][];
+	});
+
+	const extras = $derived(
+		listing
+			? [
+					listing.with_gpu && 'GPU',
+					listing.with_inic && 'Intel NIC',
+					listing.with_hwr && 'Hardware RAID',
+					listing.with_rps && 'Redundant PSU'
+				].filter((x): x is string => Boolean(x))
+			: []
+	);
+</script>
+
+{#if listing}
+	{@const verdict = contexts && priceVerdict(listing, contexts[configKey(listing)], prefs.view)}
+	<Dialog
+		bind:open
+		variant="sheet"
+		title={listing.cpu}
+		description={listing.server_type === 'auction'
+			? `Auction #${listing.id} · ${datacenterName(listing.datacenter)}`
+			: `Standard server · ${datacenterName(listing.datacenter)}`}
+	>
+		<div class="grid gap-6">
+			<section>
+				<p class="text-label text-ink-3">Monthly price · {prefs.vatLabel}</p>
+				<p class="mt-0.5 text-[2rem] leading-tight font-semibold">{prefs.price(total)}</p>
+				<dl class="mt-2 grid gap-1 text-sm">
+					{#each breakdown as row (row.label)}
+						<div class="flex justify-between gap-4">
+							<dt class="text-ink-2">{row.label}</dt>
+							<dd class="figure">{prefs.price(row.value)}</dd>
+						</div>
+					{/each}
+					{#if listing.setup_price > 0}
+						<div class="flex justify-between gap-4">
+							<dt class="text-ink-2">One-time setup</dt>
+							<dd class="figure">{prefs.price(listing.setup_price)}</dd>
+						</div>
+					{/if}
+				</dl>
+				{#if listing.server_type === 'auction'}
+					<p class="mt-2 text-label text-ink-2">
+						{#if listing.fixed_price || !listing.next_reduce_at}
+							This price is final; it will not drop further.
+						{:else if Date.parse(listing.next_reduce_at) <= Date.now()}
+							Hetzner’s auction schedule is lowering this price now; the new price shows within a
+							minute.
+						{:else}
+							Hetzner’s auction schedule lowers this price {relativeTime(listing.next_reduce_at)},
+							unless someone buys it first.
+						{/if}
+					</p>
+				{/if}
+				{#if verdict}
+					<p class="mt-2 text-label text-ink-2">
+						<span class="font-medium {verdict.tone === 'good' ? 'text-good' : 'text-ink'}"
+							>{verdict.text[0].toUpperCase() + verdict.text.slice(1)}.</span
+						>
+						This machine usually goes for {prefs.price(verdict.usual)}: its cheapest price on a
+						typical day over the last 90 days. The lowest was {prefs.price(verdict.low)}.
+					</p>
+				{/if}
+			</section>
+
+			<div class="flex flex-wrap gap-2">
+				<Button
+					variant="primary"
+					href={hetznerUrl(listing, 'listing')}
+					target="_blank"
+					rel="noopener"
+				>
+					Open at Hetzner <ExternalLink class="size-3.5" />
+				</Button>
+				<Button href="/analyze?filter={encodeFilter(filterForListing(listing))}">
+					<Search class="size-4" /> Similar servers
+				</Button>
+				{#if onalert}
+					<Button onclick={() => onalert(filterForListing(listing), total)}>
+						<Bell class="size-4" /> Alert me
+					</Button>
+				{/if}
+			</div>
+
+			<section>
+				<h3 class="mb-2 text-sm font-semibold">Specification</h3>
+				<dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[8rem_1fr]">
+					{#each specs as [term, value] (term)}
+						<dt class="text-ink-3">{term}</dt>
+						<dd class="text-ink">{value}</dd>
+					{/each}
+				</dl>
+				{#if extras.length}
+					<div class="mt-2 flex flex-wrap gap-1">
+						{#each extras as extra (extra)}<Badge>{extra}</Badge>{/each}
+					</div>
+				{/if}
+			</section>
+
+			<section>
+				<h3 class="mb-2 text-sm font-semibold">Price history</h3>
+				{#if historyError}
+					<Callout tone="danger">The price history could not be loaded.</Callout>
+				{:else if !history}
+					<Skeleton class="h-40 w-full" />
+				{:else if history.prices.length < 2}
+					<p class="text-sm text-ink-2">
+						{history.prices.length === 1
+							? `First seen ${formatDay(history.prices[0].day)}; no price changes recorded yet.`
+							: 'No history recorded for this server yet.'}
+					</p>
+				{:else}
+					<LineChart
+						label="Lowest daily price of this server"
+						height={180}
+						area
+						legend={false}
+						formatY={(v) => prefs.price(v, true)}
+						series={[
+							{
+								id: 'price',
+								label: 'Price',
+								slot: 1,
+								points: history.prices.map((p) => ({ x: Date.parse(p.day), y: p.price }))
+							}
+						]}
+					/>
+				{/if}
+			</section>
+
+			{#if listings.length > 1}
+				<section>
+					<h3 class="mb-2 text-sm font-semibold">
+						Same configuration · {listings.length} offers
+					</h3>
+					<table class="table-ui">
+						<tbody>
+							{#each listings as offer (offer.id)}
+								<tr
+									class="cursor-pointer {offer.id === listing.id ? 'bg-surface' : ''}"
+									onclick={() => (activeId = offer.id)}
+								>
+									<td>
+										<button
+											type="button"
+											class="text-left hover:text-accent"
+											onclick={() => (activeId = offer.id)}
+										>
+											{datacenterName(offer.datacenter)}
+										</button>
+									</td>
+									<td class="figure text-right">{prefs.price(monthlyPrice(offer, prefs.view))}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</section>
+			{/if}
+
+			{#if listing.information.length}
+				<section>
+					<h3 class="mb-2 text-sm font-semibold">Hetzner’s description</h3>
+					<ul class="list-disc pl-5 text-sm text-ink-2">
+						{#each listing.information as line, i (i)}<li>{line}</li>{/each}
+					</ul>
+				</section>
+			{/if}
+		</div>
+	</Dialog>
+{/if}

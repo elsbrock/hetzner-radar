@@ -1,19 +1,25 @@
-import { SESSION_COOKIE_NAME } from "$lib/api/backend/session";
-import { getAuth } from "$lib/server/auth";
-import type { Actions } from "./$types";
+import { SESSION_COOKIE_NAME } from '$lib/api/backend/session';
+import { getAuth } from '$lib/server/auth';
+import { redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals }) => ({
+	signedIn: Boolean(locals.user)
+});
 
 export const actions: Actions = {
-  default: async (event) => {
-    // Clear any leftover pre-Better-Auth cookie alongside the real sign-out.
-    event.cookies.delete(SESSION_COOKIE_NAME, { path: "/" });
+	default: async (event) => {
+		// Clear any leftover pre-Better-Auth cookie alongside the real sign-out.
+		event.cookies.delete(SESSION_COOKIE_NAME, { path: '/' });
 
-    const env = event.platform?.env;
-    if (!env?.DB || !event.locals.session) {
-      return;
-    }
+		const env = event.platform?.env;
+		if (env?.DB && event.locals.session) {
+			// Revokes the session row and clears the Better Auth cookie via the
+			// sveltekitCookies plugin.
+			await getAuth(env).api.signOut({ headers: event.request.headers });
+		}
 
-    // Revokes the session row and clears the Better Auth cookie via the
-    // sveltekitCookies plugin.
-    await getAuth(env).api.signOut({ headers: event.request.headers });
-  },
+		// Back to this page, which now renders the signed-out view.
+		redirect(303, '/auth/logout');
+	}
 };

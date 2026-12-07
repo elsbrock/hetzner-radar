@@ -35,3 +35,10 @@ Thumbs.db
 # Temporary files
 tmp/
 temp/
+# Recorded fixtures and generated data: keep byte-identical
+*.golden.json
+package-lock.json
+static/
+worker/fixtures/
+worker/worker-configuration.d.ts
+packages/core/data/

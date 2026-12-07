@@ -6,24 +6,24 @@
  */
 
 export interface ConnectedApp {
-  clientId: string;
-  name: string;
-  /** Distinct scopes granted across that client's live tokens. */
-  scopes: string[];
-  /** Most recent authorization. */
-  authorizedAt: string;
-  /** Whether any non-expired access token remains. */
-  active: boolean;
-  tokenCount: number;
+	clientId: string;
+	name: string;
+	/** Distinct scopes granted across that client's live tokens. */
+	scopes: string[];
+	/** Most recent authorization. */
+	authorizedAt: string;
+	/** Whether any non-expired access token remains. */
+	active: boolean;
+	tokenCount: number;
 }
 
 type Row = {
-  clientId: string;
-  name: string | null;
-  scopes: string | null;
-  authorizedAt: string;
-  expiresAt: string | null;
-  tokenCount: number;
+	clientId: string;
+	name: string | null;
+	scopes: string | null;
+	authorizedAt: string;
+	expiresAt: string | null;
+	tokenCount: number;
 };
 
 /**
@@ -32,18 +32,15 @@ type Row = {
  * Grouped by client rather than by token: a client refreshing its token would
  * otherwise appear as a growing list of identical entries.
  */
-export async function getConnectedApps(
-  db: DB,
-  userId: string,
-): Promise<ConnectedApp[]> {
-  // Union of tokens and consent, because the two can exist independently: a
-  // client that has been approved but has not yet exchanged its authorization
-  // code has consent and no token, and listing only tokens would leave that
-  // grant invisible — and therefore impossible to revoke. Conversely a token
-  // can outlive the consent row.
-  const result = await db
-    .prepare(
-      `SELECT g.clientId                     AS clientId,
+export async function getConnectedApps(db: DB, userId: string): Promise<ConnectedApp[]> {
+	// Union of tokens and consent, because the two can exist independently: a
+	// client that has been approved but has not yet exchanged its authorization
+	// code has consent and no token, and listing only tokens would leave that
+	// grant invisible — and therefore impossible to revoke. Conversely a token
+	// can outlive the consent row.
+	const result = await db
+		.prepare(
+			`SELECT g.clientId                     AS clientId,
               app.name                       AS name,
               group_concat(DISTINCT g.scopes) AS scopes,
               max(g.authorizedAt)            AS authorizedAt,
@@ -60,28 +57,28 @@ export async function getConnectedApps(
        ) g
        LEFT JOIN oauthApplication app ON app.clientId = g.clientId
        GROUP BY g.clientId, app.name
-       ORDER BY authorizedAt DESC`,
-    )
-    .bind(userId, userId)
-    .all<Row>();
+       ORDER BY authorizedAt DESC`
+		)
+		.bind(userId, userId)
+		.all<Row>();
 
-  const now = Date.now();
+	const now = Date.now();
 
-  return (result.results ?? []).map((row) => ({
-    clientId: row.clientId,
-    // Names come from open dynamic registration, so this is untrusted text and
-    // must be rendered as such.
-    name: row.name ?? "Unknown application",
-    scopes: (row.scopes ?? "")
-      .split(",")
-      .flatMap((s) => s.split(" "))
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .filter((s, i, all) => all.indexOf(s) === i),
-    authorizedAt: row.authorizedAt,
-    active: !!row.expiresAt && Date.parse(row.expiresAt) > now,
-    tokenCount: row.tokenCount,
-  }));
+	return (result.results ?? []).map((row) => ({
+		clientId: row.clientId,
+		// Names come from open dynamic registration, so this is untrusted text and
+		// must be rendered as such.
+		name: row.name ?? 'Unknown application',
+		scopes: (row.scopes ?? '')
+			.split(',')
+			.flatMap((s) => s.split(' '))
+			.map((s) => s.trim())
+			.filter(Boolean)
+			.filter((s, i, all) => all.indexOf(s) === i),
+		authorizedAt: row.authorizedAt,
+		active: !!row.expiresAt && Date.parse(row.expiresAt) > now,
+		tokenCount: row.tokenCount
+	}));
 }
 
 /**
@@ -92,17 +89,11 @@ export async function getConnectedApps(
  * account cannot revoke another's grants. The `oauthApplication` row is left
  * alone — it may be shared with other users.
  */
-export async function revokeConnectedApp(
-  db: DB,
-  userId: string,
-  clientId: string,
-): Promise<void> {
-  await db.batch([
-    db
-      .prepare("DELETE FROM oauthAccessToken WHERE userId = ? AND clientId = ?")
-      .bind(userId, clientId),
-    db
-      .prepare("DELETE FROM oauthConsent WHERE userId = ? AND clientId = ?")
-      .bind(userId, clientId),
-  ]);
+export async function revokeConnectedApp(db: DB, userId: string, clientId: string): Promise<void> {
+	await db.batch([
+		db
+			.prepare('DELETE FROM oauthAccessToken WHERE userId = ? AND clientId = ?')
+			.bind(userId, clientId),
+		db.prepare('DELETE FROM oauthConsent WHERE userId = ? AND clientId = ?').bind(userId, clientId)
+	]);
 }

@@ -1,0 +1,789 @@
+{
+	"server_types": [
+		{
+			"id": 1,
+			"name": "cx22",
+			"description": "CX22",
+			"cores": 2,
+			"memory": 4,
+			"disk": 40,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Cost-Optimized",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 2,
+			"name": "cx32",
+			"description": "CX32",
+			"cores": 4,
+			"memory": 8,
+			"disk": 80,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Cost-Optimized",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 3,
+			"name": "cx42",
+			"description": "CX42",
+			"cores": 8,
+			"memory": 16,
+			"disk": 160,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Cost-Optimized",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 4,
+			"name": "cx52",
+			"description": "CX52",
+			"cores": 16,
+			"memory": 32,
+			"disk": 320,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Cost-Optimized",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 5,
+			"name": "cpx11",
+			"description": "CPX11",
+			"cores": 2,
+			"memory": 2,
+			"disk": 40,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Regular Performance",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 6,
+					"name": "sin",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 6,
+			"name": "cpx21",
+			"description": "CPX21",
+			"cores": 3,
+			"memory": 4,
+			"disk": 80,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Regular Performance",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 6,
+					"name": "sin",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 7,
+			"name": "cpx31",
+			"description": "CPX31",
+			"cores": 4,
+			"memory": 8,
+			"disk": 160,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Regular Performance",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 6,
+					"name": "sin",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 8,
+			"name": "cpx41",
+			"description": "CPX41",
+			"cores": 8,
+			"memory": 16,
+			"disk": 240,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Regular Performance",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 6,
+					"name": "sin",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 9,
+			"name": "cpx51",
+			"description": "CPX51",
+			"cores": 16,
+			"memory": 32,
+			"disk": 360,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Regular Performance",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 6,
+					"name": "sin",
+					"available": false,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 10,
+			"name": "cax11",
+			"description": "CAX11",
+			"cores": 2,
+			"memory": 4,
+			"disk": 40,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Cost-Optimized",
+			"architecture": "arm",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": false,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 11,
+			"name": "cax21",
+			"description": "CAX21",
+			"cores": 4,
+			"memory": 8,
+			"disk": 80,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Cost-Optimized",
+			"architecture": "arm",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": false,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 12,
+			"name": "cax31",
+			"description": "CAX31",
+			"cores": 8,
+			"memory": 16,
+			"disk": 160,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Cost-Optimized",
+			"architecture": "arm",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": false,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 13,
+			"name": "cax41",
+			"description": "CAX41",
+			"cores": 16,
+			"memory": 32,
+			"disk": 320,
+			"storage_type": "local",
+			"cpu_type": "shared",
+			"category": "Cost-Optimized",
+			"architecture": "arm",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 14,
+			"name": "ccx13",
+			"description": "CCX13",
+			"cores": 2,
+			"memory": 8,
+			"disk": 80,
+			"storage_type": "local",
+			"cpu_type": "dedicated",
+			"category": "Dedicated vCPU",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": false,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 15,
+			"name": "ccx23",
+			"description": "CCX23",
+			"cores": 4,
+			"memory": 16,
+			"disk": 160,
+			"storage_type": "local",
+			"cpu_type": "dedicated",
+			"category": "Dedicated vCPU",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		},
+		{
+			"id": 16,
+			"name": "ccx33",
+			"description": "CCX33",
+			"cores": 8,
+			"memory": 32,
+			"disk": 240,
+			"storage_type": "local",
+			"cpu_type": "dedicated",
+			"category": "Dedicated vCPU",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			]
+		}
+	],
+	"locations": [
+		{
+			"id": 1,
+			"name": "fsn1",
+			"description": "Falkenstein",
+			"network_zone": "eu-central",
+			"city": "Falkenstein",
+			"country": "DE",
+			"latitude": 50.47612,
+			"longitude": 12.370071
+		},
+		{
+			"id": 2,
+			"name": "nbg1",
+			"description": "Nuremberg",
+			"network_zone": "eu-central",
+			"city": "Nuremberg",
+			"country": "DE",
+			"latitude": 49.452102,
+			"longitude": 11.076665
+		},
+		{
+			"id": 3,
+			"name": "hel1",
+			"description": "Helsinki",
+			"network_zone": "eu-north",
+			"city": "Helsinki",
+			"country": "FI",
+			"latitude": 60.169857,
+			"longitude": 24.938379
+		},
+		{
+			"id": 4,
+			"name": "ash",
+			"description": "Ashburn",
+			"network_zone": "us-east",
+			"city": "Ashburn",
+			"country": "US",
+			"latitude": 39.045753,
+			"longitude": -77.487142
+		},
+		{
+			"id": 5,
+			"name": "hil",
+			"description": "Hillsboro",
+			"network_zone": "us-east",
+			"city": "Hillsboro",
+			"country": "US",
+			"latitude": 45.54136,
+			"longitude": -122.932762
+		},
+		{
+			"id": 6,
+			"name": "sin",
+			"description": "Singapore",
+			"network_zone": "us-east",
+			"city": "Singapore",
+			"country": "SG",
+			"latitude": 1.352083,
+			"longitude": 103.819836
+		}
+	]
+}

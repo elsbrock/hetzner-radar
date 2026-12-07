@@ -1,147 +1,417 @@
-@import "tailwindcss";
-
-@plugin 'flowbite/plugin';
-
-@source '../node_modules/flowbite-svelte/dist';
-
-@custom-variant dark (&:where(.dark, .dark *));
-
-@theme {
-  --color-primary-50: #fff5f2;
-  --color-primary-100: #fff1ee;
-  --color-primary-200: #ffe4de;
-  --color-primary-300: #ffd5cc;
-  --color-primary-400: #ffbcad;
-  --color-primary-500: #fe795d;
-  --color-primary-600: #ef562f;
-  --color-primary-700: #eb4f27;
-  --color-primary-800: #cc4522;
-  --color-primary-900: #a5371b;
-}
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource-variable/doto/index.css';
 
 /*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+ * Server Radar design tokens.
+ *
+ * Every colour has one definition with a light and a dark value. The theme is
+ * `data-theme="light" | "dark"` on <html>, or no attribute to follow the OS.
+ * Components use the semantic utilities below (bg-surface, text-ink-2,
+ * border-line, text-accent …) and never raw palette colours or `dark:` pairs.
+ */
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+:root {
+	color-scheme: light dark;
+
+	/* Warm neutrals: paper and graphite, not blue-grey. */
+	--bg: light-dark(#fcfbf9, #0f0d0b);
+	--surface: light-dark(#f4f2ee, #1a1714);
+	--surface-2: light-dark(#ebe7e1, #24201c);
+	--line: light-dark(#e5e0d9, #2b2622);
+	--line-strong: light-dark(#bdb5ac, #433c36);
+
+	--ink: light-dark(#1c1917, #f5f2ee);
+	--ink-2: light-dark(#57534e, #c2bab1);
+	--ink-3: light-dark(#736c65, #958b81);
+
+	/*
+	 * Signal orange, the brand. `--signal` fills (primary buttons, controls,
+	 * the logo, markers) and always carries dark `--signal-ink` text, which
+	 * keeps AA contrast where white would not. `--accent` is the same hue
+	 * deepened for text and lines (links, highlighted figures).
+	 */
+	--signal: #f97316;
+	--signal-strong: light-dark(#ea580c, #fb8f4a);
+	--signal-ink: #1a0b02;
+	--accent: light-dark(#c2410c, #fb8f4a);
+	--accent-soft: light-dark(#ffeedf, #2b1709);
+
+	/* Emerald: live, available, done. Never used for the brand. */
+	--good: light-dark(#047857, #34d399);
+	--good-soft: light-dark(#e3f5ec, #0f2a1f);
+
+	/* Amber: time-sensitive and stale. */
+	--warn: light-dark(#9a5800, #f0b458);
+	--warn-soft: light-dark(#fdf1de, #2e2210);
+
+	--danger: light-dark(#b42318, #f97066);
+	--danger-soft: light-dark(#fdecea, #331614);
+	/* A destructive button: deep red under white text in both themes, never near the orange. */
+	--danger-fill: light-dark(#b42318, #b8352a);
+
+	/*
+	 * Chart series, assigned to entities in this fixed order and never cycled.
+	 * Validated (dataviz validate_palette.js) against #fcfbf9 and #0f0d0b: all
+	 * checks pass, worst adjacent CVD ΔE 17.9.
+	 */
+	--series-1: light-dark(#e8590c, #e66a1c);
+	--series-2: light-dark(#2b7bd6, #3d8fed);
+	--series-3: light-dark(#0f9a6c, #22b07a);
+	--series-4: light-dark(#7550e0, #9a86f0);
+
+	/* The radar scope of the logo and the landing page. */
+	--scope: light-dark(#f1ece5, #27221e);
+	--scope-line: light-dark(#cfc6bb, #4f4740);
+	--scope-label: light-dark(rgb(31 27 24 / 0.5), rgb(255 255 255 / 0.42));
+
+	/* The console's own ground: dark in either theme, a step above the dark page. */
+	--console: #171411;
+
+	/* The instrument grid behind a console. */
+	--grid-line: light-dark(rgb(87 83 78 / 0.07), rgb(194 186 177 / 0.05));
+
+	--focus: var(--signal-strong);
+	--shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.22);
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+@theme inline {
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+	--color-ink: var(--ink);
+	--color-ink-2: var(--ink-2);
+	--color-ink-3: var(--ink-3);
+	--color-signal: var(--signal);
+	--color-signal-strong: var(--signal-strong);
+	--color-signal-ink: var(--signal-ink);
+	--color-accent: var(--accent);
+	--color-accent-soft: var(--accent-soft);
+	--color-good: var(--good);
+	--color-good-soft: var(--good-soft);
+	--color-warn: var(--warn);
+	--color-warn-soft: var(--warn-soft);
+	--color-danger: var(--danger);
+	--color-danger-soft: var(--danger-soft);
+	--color-danger-fill: var(--danger-fill);
+}
+
+@theme {
+	--font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+	/* Dot matrix, for readouts at display size only: counts and countdowns. */
+	--font-readout: 'Doto Variable', var(--font-mono);
+
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 10px;
+
+	/* Four type sizes for content, plus the 13px floor for labels. */
+	--text-display: 2.5rem;
+	--text-display--line-height: 1.05;
+	--text-display--letter-spacing: -0.025em;
+	--text-display--font-weight: 600;
+	--text-title: 1.375rem;
+	--text-title--line-height: 1.2;
+	--text-title--letter-spacing: -0.015em;
+	--text-title--font-weight: 600;
+	--text-label: 0.8125rem;
+	--text-label--line-height: 1.35;
+}
+
+/* `dark:` follows the explicit theme, or the OS when none is set. */
+@custom-variant dark {
+	&:where([data-theme='dark'], [data-theme='dark'] *) {
+		@slot;
+	}
+	@media (prefers-color-scheme: dark) {
+		&:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+			@slot;
+		}
+	}
+}
+
 @layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
+	*,
+	::after,
+	::before,
+	::backdrop,
+	::file-selector-button {
+		border-color: var(--line);
+	}
+
+	html {
+		background: var(--bg);
+		color: var(--ink);
+		font-family: var(--font-sans);
+		-webkit-text-size-adjust: 100%;
+	}
+
+	body {
+		min-height: 100svh;
+		overflow-x: clip;
+		font-size: 1rem;
+		line-height: 1.55;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	::selection {
+		background: color-mix(in oklab, var(--signal) 28%, transparent);
+		color: var(--ink);
+	}
+
+	a {
+		color: inherit;
+	}
+
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
+	}
+
+	p {
+		text-wrap: pretty;
+	}
 }
 
-/* Global font size adjustment */
-html {
-  font-size: 0.9rem; /* Reduce base font size by 10% */
+@layer components {
+	/* Inline text link. */
+	.link {
+		color: var(--accent);
+		text-decoration: underline;
+		text-decoration-color: color-mix(in oklab, var(--accent) 35%, transparent);
+		text-underline-offset: 0.2em;
+	}
+	.link:hover {
+		text-decoration-color: currentColor;
+	}
+
+	/* Figures that line up in columns. */
+	.figure {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	/* A readout at display size: dot-matrix figures, for counts and countdowns. */
+	.readout {
+		font-family: var(--font-readout);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.01em;
+		white-space: nowrap;
+	}
+
+	/*
+	 * The instrument panel: dark in either theme (the tokens follow
+	 * color-scheme), on a faint grid, its readouts glowing like a display.
+	 */
+	.console {
+		color-scheme: dark;
+		color: var(--ink);
+		border-bottom: 1px solid var(--line);
+		background:
+			radial-gradient(60rem 30rem at 75% 40%, rgb(249 115 22 / 0.07), transparent 70%),
+			linear-gradient(to right, var(--grid-line) 1px, transparent 1px) -1px -1px / 24px 24px,
+			linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) -1px -1px / 24px 24px,
+			var(--console);
+	}
+	.console .readout {
+		text-shadow: 0 0 1.25rem color-mix(in oklab, currentColor 40%, transparent);
+	}
+
+	/* A horizontal scroller with more to the right (see $lib/ui/scroll-fade). */
+	.scroll-fade[data-fade-end='true'] {
+		mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+	}
+
+	/* Long-form content pages (about, guide, privacy …). */
+	.prose-ui {
+		max-width: 68ch;
+		color: var(--ink-2);
+	}
+	.prose-ui :where(h2) {
+		color: var(--ink);
+		font-size: var(--text-title);
+		line-height: 1.2;
+		font-weight: 600;
+		margin: 2.25rem 0 0.75rem;
+	}
+	.prose-ui :where(h3) {
+		color: var(--ink);
+		font-weight: 600;
+		margin: 1.75rem 0 0.5rem;
+	}
+	.prose-ui :where(p, ul, ol) {
+		margin: 0 0 1rem;
+	}
+	.prose-ui :where(ul) {
+		list-style: disc;
+		padding-left: 1.25rem;
+	}
+	.prose-ui :where(ol) {
+		list-style: decimal;
+		padding-left: 1.25rem;
+	}
+	.prose-ui :where(li) {
+		margin: 0.25rem 0;
+	}
+	.prose-ui :where(strong) {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.prose-ui :where(a) {
+		color: var(--accent);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	.prose-ui :where(code) {
+		font-family: var(--font-mono);
+		font-size: 0.875em;
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-sm);
+		padding: 0.05em 0.3em;
+	}
+
+	/* Dense data table: hairlines, no zebra, numbers right-aligned by the caller. */
+	.table-ui {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.875rem;
+	}
+	.table-ui :where(th) {
+		text-align: left;
+		font-family: var(--font-mono);
+		font-weight: 500;
+		font-size: 0.6875rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--ink-3);
+		padding: 0.5rem 0.75rem;
+		border-bottom: 1px solid var(--line-strong);
+		white-space: nowrap;
+	}
+	.table-ui :where(td) {
+		padding: 0.625rem 0.75rem;
+		border-bottom: 1px solid var(--line);
+		vertical-align: top;
+	}
+	.table-ui :where(tbody tr:hover) {
+		background: var(--surface);
+	}
+	/* A chart's table view: it lists every point, so rows and cells are tighter. */
+	.table-ui.table-dense :where(th, td) {
+		padding: 0.3125rem 0.25rem;
+	}
 }
 
-/* 
-Font Hierarchy Standards:
+@layer components {
+	/*
+	 * The instrument language: figures in monospace, labels in small monospace
+	 * caps, sections divided by rules rather than boxed, and signal orange
+	 * only where something means it (the price that matters, the one action,
+	 * the live mark).
+	 */
 
-Marketing Pages (Landing, About, Contact, Configurations):
-- Page Titles: text-3xl (reduced from text-4xl)
-- Section Headings: text-2xl (reduced from text-3xl)
-- Subsection Headings: text-xl (reduced from text-2xl)
-- Body Paragraphs: text-base (reduced from text-lg)
-- Feature Descriptions: text-sm (reduced from text-base)
-- Meta Text: text-xs
+	/*
+	 * The one small label: monospace caps for what a figure, column or group
+	 * is. Table headers and section labels use it.
+	 */
+	.eyebrow {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		font-weight: 500;
+		line-height: 1.35;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--ink-3);
+	}
 
-Application Pages (Analyze, Statistics, Alerts):
-- Page Titles: text-2xl
-- Section Headings: text-xl
-- Data Cards Title: text-lg
-- Data Cards Content: text-base (increased from text-sm)
-- Data Cards Meta: text-sm (increased from text-xs)
-- Controls/Filters: text-sm (increased from text-xs)
+	/* "Live": an emerald dot with a slow ping. */
+	.signal-dot {
+		position: relative;
+		display: inline-block;
+		flex: none;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 9999px;
+		background: var(--good);
+	}
+	.signal-dot::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: 9999px;
+		background: var(--good);
+		animation: signal-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+	}
+	.signal-dot[data-state='stale'] {
+		background: var(--warn);
+	}
+	.signal-dot[data-state='stale']::after {
+		animation: none;
+	}
 
-Components:
-- Modal Titles: text-xl
-- Form Labels: text-sm
-- Help Text: text-xs
-- Buttons: text-sm
-*/
-
-/* ──────────────────────────────────────────────────────────────────
-   Radar / monitoring visual language (landing page)
-   See docs/specs/landing-redesign.md
-   ────────────────────────────────────────────────────────────────── */
-
-/* Faint square grid — instrument backdrop for panels/strips */
-.radar-grid {
-  background-image:
-    linear-gradient(to right, rgb(148 163 184 / 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(148 163 184 / 0.1) 1px, transparent 1px);
-  background-size: 22px 22px;
+	/* A panel's or section's heading: plain, a step above body text. */
+	.panel-title {
+		font-size: 0.9375rem;
+		font-weight: 600;
+		line-height: 1.3;
+		letter-spacing: -0.005em;
+		color: var(--ink);
+	}
 }
-.dark .radar-grid {
-  background-image:
-    linear-gradient(to right, rgb(148 163 184 / 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(148 163 184 / 0.06) 1px, transparent 1px);
-}
 
-/* Live signal dot — emerald pulse (monitoring "online" convention) */
-.signal-dot {
-  position: relative;
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  flex: none;
-  border-radius: 9999px;
-  background-color: rgb(16 185 129);
-}
-.signal-dot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background-color: rgb(16 185 129 / 0.7);
-  animation: signal-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
 @keyframes signal-ping {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  75%,
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-
-/* Top edge that lights up in the signal colour on hover */
-.signal-edge {
-  position: relative;
-}
-.signal-edge::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 2px;
-  border-radius: 9999px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    rgb(249 115 22 / 0.9),
-    transparent
-  );
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-.signal-edge:hover::before {
-  opacity: 1;
+	0% {
+		transform: scale(1);
+		opacity: 0.6;
+	}
+	75%,
+	100% {
+		transform: scale(2.6);
+		opacity: 0;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .signal-dot::after {
-    animation: none;
-  }
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/*
+ * A page that opens on a console (ConsoleHeader, the landing page) takes the
+ * header with it: dark and opaque. Unlayered, to win over the utilities; the
+ * colour is restated because the inherited one was resolved in the page's scheme.
+ */
+:root:has(#main > .console:first-child) .site-header {
+	color-scheme: dark;
+	color: var(--ink);
+	background-color: var(--console);
 }

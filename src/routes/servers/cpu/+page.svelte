@@ -1,36 +1,82 @@
 <script lang="ts">
-	import type { EligibleCpu } from '$lib/api/shared/cpu-pages';
-	import PageHero from '$lib/components/PageHero.svelte';
-	import { jsonLdSafe } from '$lib/util';
+	import { monthlyPrice, type Listing } from '@server-radar/core';
+	import Seo from '$lib/components/shell/Seo.svelte';
+	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
+	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
+	import Readout from '$lib/ui/Readout.svelte';
+	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
+	import Panel from '$lib/ui/Panel.svelte';
+	import EmptyState from '$lib/ui/EmptyState.svelte';
+	import CpuMap from '$lib/components/cpu/CpuMap.svelte';
+	import { cheapestListing, valueFrontier, type CpuVendor } from '$lib/cpu-pages';
+	import { prefs } from '$lib/prefs.svelte';
+	import { refreshEvery } from '$lib/live';
+	import { onMount } from 'svelte';
 
 	let { data } = $props();
 
-	const CANONICAL_URL = 'https://radar.iodev.org/servers/cpu';
-	const PAGE_TITLE = 'Browse Hetzner Servers by CPU — Server Radar';
-	const PAGE_DESCRIPTION =
-		'Live Hetzner dedicated server auctions grouped by CPU model. Pick a CPU to see current price, 90-day history and common configurations.';
+	onMount(() => refreshEvery('app:listings'));
 
-	const grouped = $derived.by(() => {
-		const map: Record<'AMD' | 'Intel' | 'Other', EligibleCpu[]> = {
-			AMD: [],
-			Intel: [],
-			Other: []
-		};
-		for (const cpu of data.cpus) {
-			map[cpu.vendor].push(cpu);
-		}
-		return map;
-	});
+	const VENDORS: CpuVendor[] = ['AMD', 'Intel', 'Other'];
+	const cost = (l: Listing) => monthlyPrice(l, prefs.view);
 
-	const total = $derived(data.cpus.length);
+	const groups = $derived(
+		VENDORS.map((vendor) => ({
+			vendor,
+			cpus: data.cpus.filter((cpu) => cpu.vendor === vendor)
+		})).filter((group) => group.cpus.length > 0)
+	);
+
+	/** Each model at its cheapest listing, in the visitor's price view. */
+	const rows = $derived(
+		data.cpus.flatMap((cpu) => {
+			const cheapest = cheapestListing(cpu.listings, cost);
+			return cheapest && cpu.multicoreScore
+				? [{ cpu, price: cost(cheapest), score: cpu.multicoreScore }]
+				: [];
+		})
+	);
+	const best = $derived(
+		new Set(
+			valueFrontier(
+				rows,
+				(r) => r.price,
+				(r) => r.score
+			).map((r) => r.cpu.slug)
+		)
+	);
+	const points = $derived(
+		rows.map((r) => ({
+			slug: r.cpu.slug,
+			name: r.cpu.displayName,
+			price: r.price,
+			score: r.score,
+			listed: r.cpu.listings.length,
+			best: best.has(r.cpu.slug)
+		}))
+	);
+	const perThousand = (r: { price: number; score: number }) => (r.price / r.score) * 1000;
+	const bestValue = $derived(rows.toSorted((a, b) => perThousand(a) - perThousand(b))[0]);
+	const lowest = $derived(rows.toSorted((a, b) => a.price - b.price)[0]);
+	const fastest = $derived(rows[0]);
 
 	const breadcrumbJsonLd = {
 		'@context': 'https://schema.org',
 		'@type': 'BreadcrumbList',
 		itemListElement: [
 			{ '@type': 'ListItem', position: 1, name: 'Home', item: 'https://radar.iodev.org/' },
-			{ '@type': 'ListItem', position: 2, name: 'Servers', item: 'https://radar.iodev.org/servers/cpu' },
-			{ '@type': 'ListItem', position: 3, name: 'Browse by CPU', item: CANONICAL_URL }
+			{
+				'@type': 'ListItem',
+				position: 2,
+				name: 'Servers',
+				item: 'https://radar.iodev.org/servers/cpu'
+			},
+			{
+				'@type': 'ListItem',
+				position: 3,
+				name: 'Browse by CPU',
+				item: 'https://radar.iodev.org/servers/cpu'
+			}
 		]
 	};
 
@@ -42,75 +88,119 @@
 		itemListElement: data.cpus.map((cpu, i) => ({
 			'@type': 'ListItem',
 			position: i + 1,
-			url: `${CANONICAL_URL}/${cpu.slug}`,
+			url: `https://radar.iodev.org/servers/cpu/${cpu.slug}`,
 			name: cpu.displayName
 		}))
 	});
-
 </script>
 
-<svelte:head>
-	<title>{PAGE_TITLE}</title>
-	<meta name="description" content={PAGE_DESCRIPTION} />
-	<link rel="canonical" href={CANONICAL_URL} />
-	<meta property="og:title" content={PAGE_TITLE} />
-	<meta property="og:description" content={PAGE_DESCRIPTION} />
-	<meta property="og:url" content={CANONICAL_URL} />
-	<meta property="og:type" content="website" />
-	<meta property="og:image" content="https://radar.iodev.org/images/og-image.webp" />
-	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content={PAGE_TITLE} />
-	<meta name="twitter:description" content={PAGE_DESCRIPTION} />
-	<meta name="twitter:image" content="https://radar.iodev.org/images/og-image.webp" />
-
-	{@html `<script type="application/ld+json">${jsonLdSafe(breadcrumbJsonLd)}<` + `/script>`}
-	{@html `<script type="application/ld+json">${jsonLdSafe(itemListJsonLd)}<` + `/script>`}
-</svelte:head>
-
-<PageHero
+<Seo
 	title="Browse Hetzner servers by CPU"
-	tagline="One page per CPU model with the current cheapest price, common configurations, and 90 days of price history."
-	breadcrumbs={[
-		{ label: 'Home', href: '/' },
-		{ label: 'Browse by CPU' }
-	]}
->
-	{#snippet meta()}
-		<span>
-			<strong class="text-gray-700 dark:text-gray-200">{total}</strong> CPU model{total === 1 ? '' : 's'} currently listed
-		</span>
-	{/snippet}
-</PageHero>
+	description="Live Hetzner dedicated server auctions grouped by CPU model. Pick a CPU to see current price, 90-day history and common configurations."
+	path="/servers/cpu"
+	jsonLd={[breadcrumbJsonLd, itemListJsonLd]}
+/>
 
-<main class="mx-auto max-w-6xl px-6 py-10">
+{#snippet status()}
+	<LiveStatus at={data.generatedAt} state={data.state} count={data.listed} />
+	<span class="max-sm:hidden">One page per CPU model</span>
+{/snippet}
 
-	{#each ['AMD', 'Intel', 'Other'] as vendor (vendor)}
-		{@const cpus = grouped[vendor as 'AMD' | 'Intel' | 'Other']}
-		{#if cpus.length > 0}
-			<section class="mb-10">
-				<h2 class="mb-4 text-2xl font-bold text-gray-800 dark:text-gray-100">{vendor}</h2>
-				<ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-					{#each cpus as cpu (cpu.slug)}
-						<li>
-							<a
-								class="flex items-center justify-between rounded-md border border-gray-200 bg-white px-3 py-2 text-sm transition-colors hover:border-orange-300 hover:bg-orange-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-orange-600 dark:hover:bg-orange-900/20"
-								href={`/servers/cpu/${cpu.slug}`}
-							>
-								<span class="font-medium text-gray-800 dark:text-gray-100">{cpu.displayName}</span>
-								<span class="text-xs text-gray-500 dark:text-gray-400">
-									{cpu.listingCount} live
-								</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-	{/each}
+{#snippet figures()}
+	<Readout
+		label="Best value"
+		value={prefs.price(perThousand(bestValue))}
+		note="per 1,000 Geekbench points, {bestValue.cpu.displayName.replaceAll(' ', '\u00a0')}"
+		tone="signal"
+	/>
+	<Readout
+		label="Fastest"
+		value={fastest.score.toLocaleString('en-US')}
+		note={fastest.cpu.displayName}
+	/>
+	<Readout label="Cheapest" value={prefs.price(lowest.price, true)} note={lowest.cpu.displayName} />
+	<Readout
+		label="CPU models"
+		value={data.cpus.length}
+		note={groups.map((g) => `${g.cpus.length} ${g.vendor}`).join(' · ')}
+	/>
+{/snippet}
 
-	{#if total === 0}
-		<div class="rounded-lg border border-dashed border-gray-200 bg-white/50 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-400">
-			No CPU data available yet. Check back once the next auction snapshot is imported.
-		</div>
+<ConsoleHeader
+	title="Hetzner servers by CPU"
+	lede="One page per CPU model with the current cheapest price, common configurations and 90 days of price history."
+	{status}
+/>
+
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	{#if rows.length}
+		<ReadoutBar label="The best CPUs for the money" class="mt-6">{@render figures()}</ReadoutBar>
+		<Panel title="Price against performance" class="mt-8">
+			<p class="mb-4 max-w-[75ch] text-label text-ink-2">
+				Each CPU model at its cheapest listing right now, per month {prefs.vatLabel}. The orange
+				steps join the CPUs that are fastest at their price: no cheaper CPU scores higher. Pick a
+				dot for the CPU's page.
+			</p>
+			<CpuMap {points} formatPrice={(eur, whole) => prefs.price(eur, whole)} />
+		</Panel>
 	{/if}
-</main>
+	{#if groups.length === 0}
+		<div class="mt-8">
+			<EmptyState title="No CPU data yet">
+				CPU pages appear once the engine has published a snapshot of the auction.
+			</EmptyState>
+		</div>
+	{:else}
+		{#each groups as group (group.vendor)}
+			<Panel flush title={group.vendor} class="mt-8" aria-label="{group.vendor} CPUs">
+				<div class="overflow-x-auto">
+					<!-- Fixed column widths, so the AMD and Intel tables line up. -->
+					<table class="table-ui sm:table-fixed">
+						<thead>
+							<tr>
+								<th scope="col">CPU</th>
+								<th scope="col" class="hidden sm:table-cell sm:w-36">Cores / threads</th>
+								<th scope="col" class="text-right sm:w-48">
+									Geekbench<span class="max-sm:hidden">&nbsp;5 multicore</span>
+								</th>
+								<th scope="col" class="hidden text-right sm:table-cell sm:w-24">Listed</th>
+								<th scope="col" class="text-right sm:w-36">
+									From<span class="max-sm:hidden">, monthly</span>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each group.cpus as cpu (cpu.slug)}
+								{@const cheapest = cheapestListing(cpu.listings, cost)}
+								<tr>
+									<td>
+										<a class="link font-medium text-ink" href="/servers/cpu/{cpu.slug}">
+											{cpu.displayName}
+										</a>
+										{#if best.has(cpu.slug)}
+											<span class="ml-2 text-label whitespace-nowrap text-accent">
+												Fastest at its price
+											</span>
+										{/if}
+									</td>
+									<td class="hidden text-ink-2 sm:table-cell">
+										{cpu.cores ?? '—'} / {cpu.threads ?? '—'}
+									</td>
+									<td class="figure text-right text-ink">
+										{cpu.multicoreScore?.toLocaleString('en-US') ?? '—'}
+									</td>
+									<td class="figure hidden text-right text-ink-2 sm:table-cell"
+										>{cpu.listings.length}</td
+									>
+									<td class="figure text-right text-ink">
+										{cheapest ? prefs.price(cost(cheapest)) : '—'}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</Panel>
+		{/each}
+	{/if}
+</div>

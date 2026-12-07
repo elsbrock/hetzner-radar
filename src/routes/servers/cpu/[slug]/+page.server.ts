@@ -1,32 +1,20 @@
-import { error } from "@sveltejs/kit";
-import type { PageServerLoad } from "./$types";
-import { loadCpuPageData } from "$lib/api/shared/cpu-pages";
+import { error } from '@sveltejs/kit';
+import { cpuBySlug, eligibleCpus, groupByCpu, relatedCpus } from '$lib/cpu-pages';
+import { getSnapshot } from '$lib/server/data';
+import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({
-  params,
-  platform,
-  setHeaders,
-}) => {
-  const db = platform?.env?.DB;
-  if (!db) {
-    error(503, "Database unavailable");
-  }
+export const load: PageServerLoad = async ({ params, platform, setHeaders }) => {
+	setHeaders({ 'cache-control': 'public, max-age=300' });
+	const { snapshot, state } = await getSnapshot(platform?.env?.DATA);
+	if (!snapshot) error(503, 'Data unavailable');
 
-  setHeaders({
-    "cache-control":
-      "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
-  });
+	const cpu = cpuBySlug(snapshot.listings, params.slug);
+	if (!cpu) error(404, 'We don’t track that CPU');
 
-  let data;
-  try {
-    data = await loadCpuPageData(db, params.slug);
-  } catch (err) {
-    console.error("Failed to load CPU page data:", err);
-    error(404, "CPU not found");
-  }
-  if (!data) {
-    error(404, "CPU not found");
-  }
-
-  return data;
+	return {
+		cpu,
+		related: relatedCpus(eligibleCpus(groupByCpu(snapshot.listings)), cpu),
+		generatedAt: snapshot.generated_at,
+		state
+	};
 };

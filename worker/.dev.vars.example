@@ -1,31 +1,22 @@
-# Local secrets for `wrangler dev` in this directory.
+# Local secrets for the engine. `npm run dev` needs none of them: in
+# development the engine reads fixture feeds, simulates cloud availability and
+# keeps its history in memory. Copy to `.dev.vars` (gitignored) only to try a
+# production code path locally.
 #
-# Copy to `.dev.vars` (gitignored) and fill in what you need:
-#     task setup
-#
-# The worker boots without any of these — each missing value just disables the
-# feature noted below, so you can fill in only what you're working on.
+# In production these are Worker secrets: `npx wrangler secret put <NAME>`.
 
-# --- Cloud availability (/cloud-status) -------------------------------------
-# Required for polling Hetzner Cloud availability. Without it the poll throws
-# ("HETZNER_API_TOKEN is not configured") and /cloud-status has no live data.
-# Create a read-only token in the Hetzner Cloud console.
+# Hetzner Cloud API token (read-only) for the cloud availability poll.
 HETZNER_API_TOKEN=
 
-# --- Availability history (the /cloud-status heatmap) -----------------------
-# The history query hits the Analytics Engine SQL API, which is not reachable
-# through the worker binding, so it needs real account credentials. Without
-# these the endpoint returns an empty result set and the heatmap renders as
-# "No availability data found" — it is NOT a frontend bug.
-# Token needs the "Account Analytics: Read" permission.
+# Analytics Engine SQL API, for the cloud availability history.
+# The token needs "Account Analytics: Read".
 CF_ACCOUNT_ID=
 CF_BEARER_TOKEN=
 
-# --- Notifications ----------------------------------------------------------
-# Internal key used when the worker calls back into the app.
-API_KEY=
+# Optional: an ntfy topic for operational alerts (a stalled import, ...).
+OPS_NTFY_URL=
+OPS_NTFY_TOKEN=
 
-# --- Tracing (optional) -----------------------------------------------------
-# OpenTelemetry export. Unset = tracing disabled, which is fine locally.
+# Optional: OpenTelemetry export.
 OTLP_ENDPOINT=
 OTLP_AUTH_TOKEN=

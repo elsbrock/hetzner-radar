@@ -1,87 +1,149 @@
 /**
- * Reader for the auction snapshot published by the worker.
+ * The auction as the MCP tools see it: the engine's snapshot, cut to auction
+ * listings and shaped as the tools' public result format.
  *
- * The producer is `worker/src/auction-snapshot.ts`. The payload shape itself
- * lives in `@server-radar/filter-spec/snapshot` and is imported by both sides —
- * it used to be hand-mirrored here, from a time when the repo could not share
- * code across the worker/app workspace boundary. Re-exported below so existing
- * `$lib/server/mcp/snapshot` importers keep working unchanged.
+ * That format (`SnapshotAuction`) is a contract with MCP clients and predates
+ * the v2 snapshot, so it is kept field for field: drive counts and totals
+ * alongside the per-drive sizes, and prices grouped under `pricing`.
  */
+import { hdd, nvme, sata, type Listing } from '@server-radar/core';
+import { getSnapshot as readSnapshot, type DataNamespace } from '$lib/server/data';
 
-import {
-  SNAPSHOT_KEY,
-  SNAPSHOT_VERSION,
-  type AuctionSnapshot,
-  type SnapshotAuction,
-  type SnapshotPricing,
-} from "@server-radar/filter-spec/snapshot";
+export interface SnapshotPricing {
+	currency: 'EUR';
+	/** Monthly server price, net of VAT and excluding the IPv4 address. */
+	monthly_net: number;
+	/** Monthly cost of the included IPv4 address, net of VAT. */
+	ipv4_monthly: number;
+	/** One-off setup fee, net of VAT. */
+	setup_net: number;
+	/** monthly_net + ipv4_monthly. Still net: VAT is applied by the caller. */
+	total_monthly_net: number;
+	/** Always false. Stated explicitly so a model cannot assume otherwise. */
+	vat_included: false;
+	/** Fixed-price servers do not drop further. */
+	fixed_price: boolean;
+	/** When the price next drops, ISO 8601. Null for fixed-price servers. */
+	next_reduce_at: string | null;
+}
 
-export { SNAPSHOT_KEY, SNAPSHOT_VERSION };
-export type { AuctionSnapshot, SnapshotAuction, SnapshotPricing };
+export interface SnapshotAuction {
+	id: number;
+	datacenter: string;
+	location: string;
+	cpu: string;
+	cpu_vendor: string;
+	cpu_count: number;
+	cpu_cores: number | null;
+	cpu_threads: number | null;
+	cpu_generation: string | null;
+	cpu_score: number | null;
+	cpu_multicore_score: number | null;
+	is_highio: boolean;
+	ram_size: number;
+	is_ecc: boolean;
+	nvme_count: number;
+	nvme_drives: number[];
+	nvme_size: number;
+	sata_count: number;
+	sata_drives: number[];
+	sata_size: number;
+	hdd_count: number;
+	hdd_drives: number[];
+	hdd_size: number;
+	with_inic: boolean;
+	with_hwr: boolean;
+	with_gpu: boolean;
+	with_rps: boolean;
+	traffic: string;
+	bandwidth: number;
+	information: string[];
+	seen: string;
+	pricing: SnapshotPricing;
+}
 
-/** How long a fetched snapshot is reused within an isolate. */
-const CACHE_TTL_MS = 5 * 60 * 1000;
+export interface AuctionSnapshot {
+	generated_at: string;
+	count: number;
+	auctions: SnapshotAuction[];
+}
 
-/**
- * Module-scope cache. Isolates are reused across requests on Workers, so in
- * practice this means one KV read per isolate per 5 minutes rather than one per
- * request. It is intentionally not a `Map` keyed by binding: an isolate only
- * ever sees one SNAPSHOT namespace.
- */
-let cached: { snapshot: AuctionSnapshot; fetchedAt: number } | null = null;
+/** Two decimals, so float sums read as prices. */
+const cents = (n: number) => Math.round(n * 100) / 100;
 
-/** Test seam — resets the isolate cache. */
-export function __resetSnapshotCache(): void {
-  cached = null;
+export function toAuction(listing: Listing): SnapshotAuction {
+	const n = nvme(listing);
+	const s = sata(listing);
+	const h = hdd(listing);
+	return {
+		id: listing.id,
+		datacenter: listing.datacenter,
+		location: listing.location,
+		cpu: listing.cpu,
+		cpu_vendor: listing.cpu_vendor,
+		cpu_count: listing.cpu_count,
+		cpu_cores: listing.cpu_cores,
+		cpu_threads: listing.cpu_threads,
+		cpu_generation: listing.cpu_generation,
+		cpu_score: listing.cpu_score,
+		cpu_multicore_score: listing.cpu_multicore_score,
+		is_highio: listing.is_highio,
+		ram_size: listing.ram_size,
+		is_ecc: listing.is_ecc,
+		nvme_count: n.count,
+		nvme_drives: listing.nvme_drives,
+		nvme_size: n.size,
+		sata_count: s.count,
+		sata_drives: listing.sata_drives,
+		sata_size: s.size,
+		hdd_count: h.count,
+		hdd_drives: listing.hdd_drives,
+		hdd_size: h.size,
+		with_inic: listing.with_inic,
+		with_hwr: listing.with_hwr,
+		with_gpu: listing.with_gpu,
+		with_rps: listing.with_rps,
+		traffic: listing.traffic,
+		bandwidth: listing.bandwidth,
+		information: listing.information,
+		seen: listing.seen,
+		pricing: {
+			currency: 'EUR',
+			monthly_net: listing.price,
+			ipv4_monthly: listing.ipv4_price,
+			setup_net: listing.setup_price,
+			total_monthly_net: cents(listing.price + listing.ipv4_price),
+			vat_included: false,
+			fixed_price: listing.fixed_price,
+			next_reduce_at: listing.next_reduce_at
+		}
+	};
 }
 
 export class SnapshotUnavailableError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "SnapshotUnavailableError";
-  }
+	constructor(message: string) {
+		super(message);
+		this.name = 'SnapshotUnavailableError';
+	}
 }
 
+/** The mapped auction, reused until the engine publishes a new snapshot. */
+let mapped: AuctionSnapshot | null = null;
+
 /**
- * Returns the current snapshot, reading from KV at most once per CACHE_TTL_MS.
- *
- * Throws SnapshotUnavailableError when there is nothing to serve — callers turn
- * that into an MCP error rather than pretending the auction list is empty,
- * which would read to a model as "no servers available".
+ * The current auction. Throws SnapshotUnavailableError when there is nothing
+ * to serve: callers turn that into an MCP error rather than an empty list,
+ * which a model would read as "no servers available".
  */
-export async function getSnapshot(
-  kv: SnapshotNamespace | undefined,
-  now: number = Date.now(),
-): Promise<AuctionSnapshot> {
-  if (cached && now - cached.fetchedAt < CACHE_TTL_MS) {
-    return cached.snapshot;
-  }
-
-  if (!kv) {
-    throw new SnapshotUnavailableError(
-      "Auction snapshot storage is not configured.",
-    );
-  }
-
-  const raw = await kv.get(SNAPSHOT_KEY, "json");
-
-  if (!raw) {
-    // Prefer a stale snapshot over failing outright: five-minute-old data is
-    // far more useful than an error, and the feed only refreshes that often.
-    if (cached) return cached.snapshot;
-    throw new SnapshotUnavailableError(
-      "Auction snapshot has not been published yet.",
-    );
-  }
-
-  const snapshot = raw as AuctionSnapshot;
-
-  if (snapshot.version !== SNAPSHOT_VERSION) {
-    console.warn(
-      `[mcp] snapshot version mismatch: got ${snapshot.version}, expected ${SNAPSHOT_VERSION}`,
-    );
-  }
-
-  cached = { snapshot, fetchedAt: now };
-  return snapshot;
+export async function getSnapshot(kv: DataNamespace | undefined): Promise<AuctionSnapshot> {
+	if (!kv) throw new SnapshotUnavailableError('Auction data is not configured.');
+	const { snapshot } = await readSnapshot(kv);
+	if (!snapshot) {
+		throw new SnapshotUnavailableError('Auction data has not been published yet.');
+	}
+	if (mapped?.generated_at !== snapshot.generated_at) {
+		const auctions = snapshot.listings.filter((l) => l.server_type === 'auction').map(toAuction);
+		mapped = { generated_at: snapshot.generated_at, count: auctions.length, auctions };
+	}
+	return mapped;
 }

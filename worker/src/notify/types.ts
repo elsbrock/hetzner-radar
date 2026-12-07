@@ -1,0 +1,51 @@
+/** Who gets a notification, and which channels the user enabled for it. */
+
+export type ChannelName = 'email' | 'discord' | 'webhook';
+
+export interface Recipient {
+	email: string | null;
+	discordWebhookUrl: string | null;
+	webhookUrl: string | null;
+}
+
+export interface ChannelPrefs {
+	email: boolean;
+	discord: boolean;
+	webhook: boolean;
+}
+
+export interface PriceAlertEvent {
+	alertId: number;
+	alertName: string;
+	/** Target price in the alert's own price view. */
+	targetPrice: number;
+	vatRate: number;
+	includesIpv4: boolean;
+	triggerPrice: number;
+	/** Net price of the cheapest matched listing. */
+	lowestAuctionPrice: number;
+	matches: Array<{ id: number; price: number; seen: string }>;
+}
+
+export interface CloudChange {
+	serverTypeId: number;
+	serverTypeName: string;
+	locationId: number;
+	locationName: string;
+	eventType: 'available' | 'unavailable';
+}
+
+export interface CloudMatch {
+	alert: { id: string; name: string; notify: ChannelPrefs };
+	change: CloudChange;
+}
+
+export type Notification =
+	| { kind: 'price-alert'; recipient: Recipient; channels: ChannelPrefs; alert: PriceAlertEvent }
+	| { kind: 'cloud-availability'; recipient: Recipient; channels: ChannelPrefs; matches: CloudMatch[] };
+
+export interface ChannelResult {
+	channel: ChannelName;
+	success: boolean;
+	error?: string;
+}

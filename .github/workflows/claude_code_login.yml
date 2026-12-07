@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       code:
-        description: "Authorization code (leave empty for step 1)"
+        description: 'Authorization code (leave empty for step 1)'
         required: false
 
 permissions:

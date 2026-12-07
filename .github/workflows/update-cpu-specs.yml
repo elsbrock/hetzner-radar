@@ -2,7 +2,7 @@ name: Update CPU Specs
 
 on:
   schedule:
-    - cron: "0 3 * * 0" # Weekly, Sunday 03:00 UTC
+    - cron: '0 3 * * 0' # Weekly, Sunday 03:00 UTC
   workflow_dispatch:
 
 permissions:
@@ -16,20 +16,19 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
 
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          python-version: "3.14"
+          node-version: 24
 
+      # The script has no dependencies. Every CPU seen in the last 90 days
+      # comes from the public dataset, so new models are matched too.
       - name: Generate CPU specs
-        run: |
-          python scripts/generate_cpu_specs.py
-          cp data/cpu-specs.json worker/src/cpu-specs.json
+        run: node scripts/update-cpu-specs.ts --names-from https://radar.iodev.org/data/history.json
 
       - name: Check for changes
         id: diff
         run: |
-          if git diff --quiet data/cpu-specs.json; then
+          if git diff --quiet packages/core/data/cpu-specs.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -44,21 +43,17 @@ jobs:
           git checkout -b "$BRANCH"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cpu-specs.json worker/src/cpu-specs.json
+          git add packages/core/data/cpu-specs.json
           git commit -m "chore: update CPU specs from Geekbench"
           git push -u origin "$BRANCH"
-          gh pr create \
-            --title "chore: update CPU specs from Geekbench" \
-            --body "$(cat <<'EOF'
-          ## Summary
-          - Weekly automated update of `data/cpu-specs.json` from Geekbench data
-          - Changes may include new CPU models, updated scores, or new architecture families
-
-          ```diff
-          $(git diff HEAD~1 -- data/cpu-specs.json | head -100)
-          ```
-          EOF
-          )"
+          {
+            echo "Weekly update of \`packages/core/data/cpu-specs.json\` from Geekbench data."
+            echo
+            echo '```diff'
+            git diff HEAD~1 -- packages/core/data/cpu-specs.json | head -100
+            echo '```'
+          } > pr-body.md
+          gh pr create --title "chore: update CPU specs from Geekbench" --body-file pr-body.md
 
       - name: Check for unmatched CPUs
-        run: python scripts/generate_cpu_specs.py --check
+        run: node scripts/update-cpu-specs.ts --check --names-from https://radar.iodev.org/data/history.json

@@ -8,13 +8,13 @@
  * and reports that it could not register with the sign-in service.
  */
 
-import { getAuth } from "$lib/server/auth";
-import { error, type RequestEvent } from "@sveltejs/kit";
+import { getAuth } from '$lib/server/auth';
+import { error, type RequestEvent } from '@sveltejs/kit';
 
 export const WELL_KNOWN_CORS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+	'Access-Control-Allow-Origin': '*',
+	'Access-Control-Allow-Methods': 'GET, OPTIONS',
+	'Access-Control-Allow-Headers': 'Content-Type, Authorization'
 };
 
 type MetadataHandler = (request: Request) => Promise<Response>;
@@ -25,21 +25,21 @@ type MetadataHandler = (request: Request) => Promise<Response>;
  * response is useless to them.
  */
 export async function serveMetadata(
-  event: RequestEvent,
-  build: (auth: ReturnType<typeof getAuth>) => MetadataHandler,
+	event: RequestEvent,
+	build: (auth: ReturnType<typeof getAuth>) => MetadataHandler
 ): Promise<Response> {
-  const env = event.platform?.env;
-  if (!env?.DB) error(503, "Auth service unavailable.");
+	const env = event.platform?.env;
+	if (!env?.DB) error(503, 'Auth service unavailable.');
 
-  const response = await build(getAuth(env))(event.request);
+	const response = await build(getAuth(env))(event.request);
 
-  const headers = new Headers(response.headers);
-  for (const [key, value] of Object.entries(WELL_KNOWN_CORS)) {
-    headers.set(key, value);
-  }
+	const headers = new Headers(response.headers);
+	for (const [key, value] of Object.entries(WELL_KNOWN_CORS)) {
+		headers.set(key, value);
+	}
 
-  return new Response(response.body, { status: response.status, headers });
+	return new Response(response.body, { status: response.status, headers });
 }
 
 export const preflight = (): Response =>
-  new Response(null, { status: 204, headers: WELL_KNOWN_CORS });
+	new Response(null, { status: 204, headers: WELL_KNOWN_CORS });

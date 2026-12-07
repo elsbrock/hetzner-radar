@@ -1,65 +1,76 @@
-# Cloud Availability Worker Context
+# Engine (worker) context
 
-## Overview
+The engine is the only thing that talks to Hetzner. It is a Cloudflare Worker with two
+Durable Objects. See `docs/specs/v2-architecture.md` for the decisions behind it.
 
-The Cloud Availability Worker is a Cloudflare Worker that manages two separate Durable Objects to track Hetzner server data:
-
-1. **CloudAvailabilityDO**: Monitors Hetzner Cloud server availability every 60 seconds
-2. **AuctionImportDO**: Imports Hetzner dedicated server auction data every 5 minutes
-
-## Technology Stack
-
-- **Runtime**: Cloudflare Workers with TypeScript
-- **Architecture**: Durable Objects for stateful processing
-- **Storage**: Cloudflare KV for minimal state storage
-- **Analytics**: Cloudflare Analytics Engine
-- **Build**: Wrangler CLI
-
-## Key Commands
-
-```bash
-# Development
-npm run dev          # Start development server (wrangler dev)
-npm run start        # Alias for dev
-npm run deploy       # Deploy to Cloudflare (wrangler deploy)
-npm run cf-typegen   # Generate Cloudflare types
-```
-
-## Project Structure
+## Layout
 
 ```
 src/
-├── index.ts                      # Main worker entry point & router
-├── cloud-availability-do.ts      # Cloud server availability DO
-├── auction-import-do.ts          # Auction data import DO
-├── cloud-status-service.ts       # Hetzner Cloud API client
-├── auction-service.ts            # Auction import orchestration
-├── notification-service.ts       # Alerts & analytics reporting
-├── http-router.ts                # HTTP endpoint routing
-├── hetzner-auction-client.ts     # Hetzner auction API client
-├── auction-data-transformer.ts   # Data transformation utilities
-└── auction-db-service.ts         # D1 database operations
+├── index.ts              WorkerEntrypoint: RPC (`EngineRpc` in core) and /dev/* routes
+├── env.ts                Env, the single source for bindings and variables
+├── ops.ts                Reports three consecutive failed imports to OPS_NTFY_URL
+├── auctions/
+│   ├── import-do.ts      AuctionImportDO: alarm loop, failure streak
+│   ├── run-import.ts     One import: fetch, normalise, publish, history cadence, alerts
+│   ├── feed.ts           Fetches the Hetzner feeds (raw shapes)
+│   ├── normalize.ts      Raw records to Listing (pure)
+│   ├── publish.ts        Snapshot to KV, day file to R2, history to KV
+│   └── alerts.ts         Price alerts: select (pure), notify, one-shot D1 batch
+├── cloud/
+│   ├── availability-do.ts  CloudAvailabilityDO: poll, detect changes, record, alert
+│   ├── hetzner-cloud.ts    Hetzner Cloud client, matrices, change detection
+│   ├── history.ts          Analytics Engine write and query; memory in development
+│   └── alerts.ts           Cloud alerts: match, notify per user, disarm
+├── notify/
+│   ├── types.ts            Notification union and recipient/channel types
+│   ├── render.ts           Notification to per-channel messages (contracts live here)
+│   ├── dispatch.ts         Instant channels, then email fallback
+│   ├── test.ts             Settings' test sends, reporting the endpoint's answer
+│   └── email.ts discord.ts webhook.ts   Delivery only
+├── dev/
+│   ├── fixtures.ts         Development feeds with deterministic drift
+│   └── seed.ts             Synthesises day files for local history
+fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 ```
 
-## Architecture
+## Data
 
-### Durable Objects
+- **KV `DATA`**: `snapshot:v2` (every listing now offered), `history:90d`, and `history:all` with
+  its small `history:all:meta` (all derived from the day files, rebuildable).
+- **R2 `ARCHIVE`** (bucket `server-radar`): `history/days/YYYY-MM-DD.json`, one per UTC day,
+  lowest price per listing. The archive; never deleted by the engine.
+- **D1 `DB`**: user data only (users, alerts, alert history, cloud alerts). No listings.
+- **Analytics Engine** `cloud_availability_v2`: availability state changes.
+- **Durable Object storage**: failure streak, last import, history build time, how far the all-time
+  history reaches, cloud matrices.
 
-- **CloudAvailabilityDO**: Singleton DO (`singleton-cloud-availability-v1`) for cloud status
-- **AuctionImportDO**: Singleton DO (`singleton-auction-import-v1`) for auction imports
-- Both use scheduled alarms for periodic execution
+## Import (every `AUCTION_IMPORT_INTERVAL_MS`, default 1 min)
 
-### Service Layer
+1. Fetch the auction feed (required; zero servers is an error) and the standard catalogue
+   (optional; on failure the previous snapshot's standard listings are kept for the tick).
+2. Normalise, publish the snapshot, fold today's day file.
+3. Rebuild the history from the last 90 day files at most hourly, and on the first import of
+   each UTC day. With each rebuild, and on every import while it is behind, extend the all-time
+   history by up to 30 day files from where it left off (`extendAllHistory`). A day file older
+   than its first day (a backfill) makes it start over; a day file it cannot read stops it until
+   fixed. It does not see a rewritten day file behind where it left off: delete `history:all` and
+   it rebuilds from the archive, starting with the next history rebuild. Failures are logged and
+   do not fail the import.
+4. Match price alerts with `packages/core` (`matchesFilter`, `meetsTarget`). Each alert is
+   notified, then recorded and deleted in one D1 batch. `ALERTS_MODE=dry-run` only logs.
 
-- **CloudStatusService**: Fetches Hetzner Cloud availability via API
-- **AuctionService**: Orchestrates auction data import process
-- **NotificationService**: Handles change notifications and analytics
-- **HttpRouter**: Routes HTTP requests to appropriate handlers
+Alerts are one-shot. The IPv4 cost is each listing's own `ipv4_price`, not a fixed figure.
+
+## Cloud availability (every `FETCH_INTERVAL_MS`, default 60 s)
+
+Change detection compares the stored matrices with the new poll. Changes go to Analytics
+Engine and to cloud alerts, which are disarmed after they fire.
 
 ### Which Hetzner endpoints are authoritative
 
-`CloudStatusService` reads cloud availability from **`GET /v1/server_types`**, using
-`server_type.locations[]` — `available` for the availability matrix, and mere presence in the list
+`hetzner-cloud.ts` reads cloud availability from **`GET /v1/server_types`**, using
+`server_type.locations[]`: `available` for the availability matrix, and mere presence in the list
 for the supported matrix. Location metadata (city, country, coordinates) comes from
 **`GET /v1/locations`**.
 
@@ -76,149 +87,47 @@ Note that even the current field is a hint: Hetzner describes it as "only an ind
 resources are currently available and is no guarantee". A creation attempt returning `412
 resource_unavailable` is the only ground truth, and we do not make one.
 
+`AVAILABILITY_ALGORITHM_VERSION` is bumped whenever this source or algorithm changes shape, so the
+switch itself is not reported as availability changes.
+
 ## Configuration
 
-### Environment Variables (wrangler.jsonc)
+Variables are in `wrangler.jsonc`: `ENVIRONMENT`, `ALERTS_MODE`, `FETCH_INTERVAL_MS`,
+`AUCTION_IMPORT_INTERVAL_MS`, `MAIN_APP_URL`, `HETZNER_AUCTION_API_URL`, `HETZNER_STANDARD_API_URL`.
 
-```json
-{
-	"FETCH_INTERVAL_MS": "60000", // Cloud status check interval
-	"AUCTION_IMPORT_INTERVAL_MS": "300000", // Auction import interval (5 min)
-	"MAIN_APP_URL": "https://radar.iodev.org",
-	"HETZNER_AUCTION_API_URL": "https://www.hetzner.com/_resources/app/data/app/live_data_sb.json"
-}
-```
+Secrets (`wrangler secret put`, all optional): `HETZNER_API_TOKEN`, `CF_ACCOUNT_ID`,
+`CF_BEARER_TOKEN` (Analytics Engine SQL API, needed to read cloud history), `OTLP_ENDPOINT`,
+`OTLP_AUTH_TOKEN`, `OPS_NTFY_URL`, `OPS_NTFY_TOKEN`.
 
-### Secrets (via `wrangler secret put`)
+The Durable Object names are fixed: `singleton-cloud-availability-v1` and
+`singleton-auction-import-v1`. Do not change the migrations block.
 
-- **HETZNER_API_TOKEN**: Token for Hetzner Cloud API access
-- **API_KEY**: Authentication key for main app notifications
+## Development
 
-### Bindings
+`npm run dev` at the repo root runs the whole stack (`scripts/dev.mjs`): it applies the D1
+migrations, starts this worker, imports and seeds on first run, then starts the app. Here,
+`npm run dev` runs only `wrangler dev` with `ENVIRONMENT=development` and state in
+`../.wrangler/state`. In development:
 
-- **KV**: KV namespace for minimal state storage
-- **DB**: Main D1 database (shared with backend) for data persistence
-- **ANALYTICS_ENGINE**: Analytics dataset for statistics and monitoring
-- **CLOUD_STATUS_DO**: CloudAvailabilityDO namespace
-- **AUCTION_IMPORT_DO**: AuctionImportDO namespace
+- Hetzner is never called. Auction and catalogue feeds come from `fixtures/` with deterministic
+  drift. Cloud availability flips every few minutes.
+- Cloud history is kept in memory instead of Analytics Engine.
+- Email without an `EMAIL` binding is printed to the console. This is also where login codes show up.
+- `/dev/*` routes are the only HTTP surface. Every other request, and every request in production, is a 404:
+  - `POST /dev/import` runs one import now.
+  - `POST /dev/seed?days=N` writes N day files ending yesterday and rebuilds both histories (N up to 730).
+  - `POST /dev/cloud/tick` runs one cloud poll now.
+  - `GET /dev/state` returns the snapshot, history, and import status.
 
-## API Interaction
+## Checks
 
-### Production (RPC Style)
+- `npm run check`: `tsc --noEmit` over the whole worker, tests included.
+- `npm test`: vitest. Tests cover normalisation (including fixtures), alert selection, publish and
+  history, notification contracts, dispatch fallback, cloud change detection and dev seed determinism.
+- `npm run lint`: prettier and eslint.
 
-By default, the worker is accessed via RPC-style interactions from the backend:
+## Conventions
 
-- `getStatus()` - RPC method to get current cloud server availability
-- Direct Durable Object method calls from parent workers/applications
-- No HTTP endpoints exposed in production
-
-### Development Only (HTTP Routes)
-
-HTTP endpoints are **ONLY** enabled when `NODE_ENV=development`:
-
-#### Cloud Availability
-
-- `GET /status` or `GET /cloud/status` - Current cloud server availability
-- `POST /cloud/trigger` - Manual cloud status update
-- `GET /cloud/debug` - Cloud availability debug info
-
-#### Auction Import
-
-- `POST /auction/import` - Manual auction import trigger
-- `GET /auction/debug` - Auction import debug info
-- `GET /auction/stats` - Auction database statistics
-
-#### Combined
-
-- `GET /debug` - Combined debug info for both DOs
-
-## Data Storage
-
-### KV Storage (Minimal State)
-
-- **Principle**: Keep as little state as possible in the worker
-- **Usage**: Store only essential configuration and temporary state
-- **Examples**: Last fetch timestamps, cached status data, configuration overrides
-
-### D1 Database (Data Persistence)
-
-- **Shared Backend DB**: Access to main application's D1 database
-- **Usage**: Store auction data, server availability history, persistent records
-- **Tables**: `auctions`, `current_auctions`, and other shared backend tables
-
-### Analytics Engine (Statistics Only)
-
-- **Purpose**: Statistical and analytical data only
-- **Metrics**: Processing statistics, success/failure rates, performance metrics
-- **Benefits**: Built-in analytics capabilities, dashboard integration
-
-## Key Features
-
-### Change Detection
-
-- Tracks changes in cloud server availability
-- Monitors auction listing updates (new, removed, price changes)
-- Sends notifications to main app via webhook
-
-### Analytics Integration
-
-- **Statistics Only**: Analytics Engine for performance and operational metrics
-- **Metrics**: Fetch success/failure rates, processing times, operation counts
-- **Monitoring**: Worker performance, API response times, error rates
-- **Historical Data**: Stored in main D1 database, not Analytics Engine
-
-### Error Handling
-
-- Comprehensive error logging with DO identifiers
-- Graceful degradation on API failures
-- Retry logic for transient failures
-
-## Development Notes
-
-### Architecture Principles
-
-- **Single Responsibility**: Each service handles one concern
-- **Dependency Injection**: Services accept dependencies in constructors
-- **Minimal State**: Keep as little state as possible in workers
-- **KV Storage**: Use KV for essential state only
-- **Analytics for Stats**: Use Analytics Engine for statistics only, D1 for data persistence
-- **Modular Design**: Clear separation between data fetching, processing, and notification
-
-### Testing Strategy
-
-- Unit test individual services in isolation
-- Mock external APIs (Hetzner Cloud/Auction)
-- Integration test service interactions
-- E2E test HTTP endpoints
-
-### Deployment
-
-- Use `npm run deploy` to deploy to Cloudflare
-- Migrations defined in wrangler.jsonc for DO schema changes
-- Environment-specific configuration via wrangler environments
-- Production uses RPC-only interaction (no HTTP endpoints)
-
-## Important Conventions
-
-1. **TypeScript**: Strict mode with proper type definitions
-2. **Error Handling**: Always log errors with DO context
-3. **Logging**: Include DO ID in all log statements
-4. **State Management**: Minimize state, prefer KV for essential data only
-5. **Data Persistence**: Use main D1 database for data storage, Analytics Engine for statistics only
-6. **HTTP Responses**: Return proper status codes and JSON responses
-7. **Scheduling**: Use `ctx.storage.setAlarm()` for periodic execution
-
-## Monitoring
-
-### Debug Access
-
-- **Development**: Use HTTP `/debug` endpoints to inspect DO state
-- **Production**: Use RPC methods for status and debugging
-- Check alarm scheduling and last execution times
-- Verify API token presence, KV storage, and D1 database connectivity
-
-### Analytics
-
-- Monitor fetch success rates via Analytics Engine
-- Track processing times and error patterns
-- Review data import volumes and trends
+- Import listing types and the snapshot, history and day-file formats from `@server-radar/core`. Do not re-implement them.
+- Keep pure logic out of files that import `cloudflare:workers`, so it can be tested under node.
+- Log with a prefix naming the module. Never let the ops reporter throw.

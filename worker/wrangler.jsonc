@@ -58,6 +58,11 @@
 			"enabled": false,
 		},
 	},
+	// Watchdog only: arms the Durable Object alarms if they are not armed. The
+	// imports themselves run on those alarms.
+	"triggers": {
+		"crons": ["*/15 * * * *"],
+	},
 	"analytics_engine_datasets": [
 		{
 			"binding": "ANALYTICS_ENGINE",
@@ -65,11 +70,22 @@
 		},
 	],
 	"vars": {
+		"ENVIRONMENT": "production",
+		"ALERTS_MODE": "live",
 		"FETCH_INTERVAL_MS": "60000",
 		"MAIN_APP_URL": "https://radar.iodev.org",
-		"AUCTION_IMPORT_INTERVAL_MS": "300000", // 5 minutes
+		"AUCTION_IMPORT_INTERVAL_MS": "60000", // 1 minute
 		"HETZNER_AUCTION_API_URL": "https://www.hetzner.com/_resources/app/data/app/live_data_sb.json",
+		"HETZNER_STANDARD_API_URL": "https://www.hetzner.com/_resources/app/data/app/live_data_en_EUR.json",
 	},
+	"r2_buckets": [
+		{
+			"binding": "ARCHIVE",
+			"bucket_name": "server-radar",
+			// The bucket lives in the EU jurisdiction; without this the binding finds no bucket.
+			"jurisdiction": "eu",
+		},
+	],
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -79,13 +95,12 @@
 		},
 	],
 	/**
-	 * Auction snapshot for the public MCP server. Written here after each
-	 * import; read by the SvelteKit app's /mcp endpoint so MCP reads never
-	 * touch D1.
+	 * Snapshot and history written by the engine after each import; read by the
+	 * SvelteKit app, which caches the parsed values per isolate.
 	 */
 	"kv_namespaces": [
 		{
-			"binding": "SNAPSHOT",
+			"binding": "DATA",
 			"id": "aa8acd635f004b6fa19b2037bf6fc4f1",
 		},
 	],

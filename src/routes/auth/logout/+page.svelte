@@ -1,22 +1,35 @@
 <script lang="ts">
-	import { faHandPeace } from '@fortawesome/free-solid-svg-icons';
-	import { FontAwesomeIcon } from '@fortawesome/svelte-fontawesome';
-	import { Button } from 'flowbite-svelte';
+	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import Button from '$lib/ui/Button.svelte';
+
+	let { data } = $props();
 </script>
 
-<div class="flex items-center justify-center px-3 py-10">
-	<div class="w-[450px] space-y-6 rounded-lg bg-white p-6 shadow-md dark:bg-gray-800">
-		<h2 class="text-2xl font-semibold text-gray-800 dark:text-white">Goodbye.</h2>
-		<div class="text-center">
-			<FontAwesomeIcon
-				class="mb-8 h-24
-            w-24 text-8xl text-gray-400 dark:text-gray-500"
-				icon={faHandPeace}
-			/>
-			<p class="text-gray-500 dark:text-gray-400">You have been successfully logged out.</p>
+<svelte:head>
+	<title>Signed out — Server Radar</title>
+</svelte:head>
+
+<!-- The site container, so the page lines up under the logo like every other page. -->
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	{#if data.signedIn}
+		<PageHeader
+			title="Sign out?"
+			lede="Your alerts keep watching while you are signed out."
+			rule={false}
+		/>
+		<form method="POST" class="flex flex-wrap gap-2">
+			<Button type="submit" variant="primary">Sign out</Button>
+			<Button variant="secondary" href="/">Cancel</Button>
+		</form>
+	{:else}
+		<PageHeader
+			title="You’re signed out."
+			lede="Your alerts keep watching, and you hear from them as before."
+			rule={false}
+		/>
+		<div class="flex flex-wrap gap-2">
+			<Button variant="primary" href="/">Go home</Button>
+			<Button variant="secondary" href="/auth/login">Sign in again</Button>
 		</div>
-		<div class="flex w-full justify-center">
-			<Button href="/" size="sm">Go Home</Button>
-		</div>
-	</div>
+	{/if}
 </div>

@@ -1,0 +1,136 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Smoke tests over the whole local stack (`npm run dev`: fixture feeds, seeded
+ * history). They check that every page renders and that the main paths work,
+ * not the layout or the numbers.
+ */
+
+const PAGES = [
+	'/',
+	'/analyze',
+	'/configurations',
+	'/statistics',
+	'/servers/cpu',
+	'/cloud-status',
+	'/guide',
+	'/about',
+	'/changelog',
+	'/contact',
+	'/privacy',
+	'/terms',
+	'/auth/login'
+];
+
+/** Fails the test on any uncaught error in the page. */
+function collectErrors(page: Page): string[] {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	return errors;
+}
+
+for (const path of PAGES) {
+	test(`${path} renders`, async ({ page }) => {
+		const errors = collectErrors(page);
+		const response = await page.goto(path);
+		expect(response?.status()).toBe(200);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		expect(errors).toEqual([]);
+	});
+}
+
+test('no page scrolls sideways on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	for (const path of PAGES) {
+		await page.goto(path);
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+		expect(overflow, path).toBeLessThanOrEqual(0);
+	}
+});
+
+test('a CPU page opens from the index', async ({ page }) => {
+	await page.goto('/servers/cpu');
+	const first = page.locator('main a[href^="/servers/cpu/"]').first();
+	const href = await first.getAttribute('href');
+	await first.click();
+	await expect(page).toHaveURL(href!);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test('an unknown CPU is a 404', async ({ page }) => {
+	const response = await page.goto('/servers/cpu/no-such-cpu');
+	expect(response?.status()).toBe(404);
+});
+
+test('an unreadable shared filter falls back to all servers', async ({ page }) => {
+	await page.goto('/analyze?filter=garbage');
+	await expect(page.getByText('could not be read')).toBeVisible();
+});
+
+test('account pages ask to sign in and come back', async ({ page }) => {
+	await page.goto('/alerts');
+	await expect(page).toHaveURL(/\/auth\/login\?destination=%2Falerts$/);
+	await page.goto('/settings');
+	await expect(page).toHaveURL(/\/auth\/login\?destination=%2Fsettings$/);
+});
+
+test('the cloud history opens from the matrix', async ({ page }) => {
+	// The matrix buttons work once the app has started.
+	await page.goto('/cloud-status', { waitUntil: 'networkidle' });
+	await page.locator('table tbody th button').first().click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(page).toHaveURL(/hist=/);
+});
+
+test('the sitemap lists the pages and the CPUs', async ({ request }) => {
+	const body = await (await request.get('/sitemap.xml')).text();
+	expect(body).toContain('/analyze</loc>');
+	expect(body).toMatch(/\/servers\/cpu\/[a-z0-9-]+<\/loc>/);
+	expect(body).not.toContain('/design</loc>');
+});
+
+test('the dataset is public and cacheable', async ({ request }) => {
+	const response = await request.get('/data/history.json');
+	expect(response.status()).toBe(200);
+	expect(response.headers()['access-control-allow-origin']).toBe('*');
+	const data = await response.json();
+	expect(data.listings.length).toBeGreaterThan(0);
+	expect(data.days.length).toBeGreaterThanOrEqual(30);
+});
+
+test('similar servers narrows the search, and Back restores it', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await page.evaluate(() => localStorage.clear());
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const rows = page.locator('tr.cursor-pointer');
+	const all = await rows.count();
+	await rows.first().click();
+	const sheet = page.getByRole('dialog');
+	await sheet.getByRole('link', { name: /Similar servers/ }).click();
+	await expect(sheet).toBeHidden();
+	await expect(page).toHaveURL(/filter=/);
+	await expect.poll(() => rows.count()).toBeLessThan(all);
+	await page.goBack();
+	await expect.poll(() => rows.count()).toBe(all);
+});
+
+test('the price history and statistics show longer ranges', async ({ page }) => {
+	// npm run dev seeds 400 days, so the history offers 1 year and All.
+	const errors = collectErrors(page);
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const ranges = page.getByRole('radiogroup', { name: 'Price history range' });
+	await expect(ranges).toBeVisible();
+	const all = page.waitForResponse(
+		(r) => r.url().includes('/api/history') && r.url().includes('range=all')
+	);
+	await ranges.getByText('All', { exact: true }).click();
+	expect((await all).status()).toBe(200);
+
+	await page.goto('/statistics?range=1y', { waitUntil: 'networkidle' });
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+		'The auction over the last year'
+	);
+	expect(errors).toEqual([]);
+});

@@ -1,7 +1,8 @@
-# flake.nix
+# `nix develop`: Node 24 in an FHS environment, so the prebuilt binaries npm
+# installs (workerd, esbuild, Playwright's browser) run on NixOS too.
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
@@ -9,9 +10,9 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
-        fhs = pkgs.buildFHSUserEnv {
-          name = "fhs-shell";
-          targetPkgs = pkgs: [pkgs.gcc pkgs.libtool pkgs.python311 pkgs.duckdb pkgs.nodejs_22];
+        fhs = pkgs.buildFHSEnv {
+          name = "server-radar";
+          targetPkgs = pkgs: [ pkgs.nodejs_24 ];
         };
       in
       {

@@ -1,0 +1,21 @@
+{
+	/*
+	 * Self-contained on purpose: this package is consumed by both the SvelteKit
+	 * app and the engine and must not depend on either one's setup. Without a
+	 * tsconfig here, a transform of these files walks up to the root tsconfig,
+	 * which extends a file `svelte-kit sync` generates.
+	 */
+	"compilerOptions": {
+		"target": "es2022",
+		"lib": ["es2022"],
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"isolatedModules": true,
+		"strict": true,
+		"noEmit": true,
+		"skipLibCheck": true,
+		"forceConsistentCasingInFileNames": true,
+		"resolveJsonModule": true
+	},
+	"include": ["src/**/*.ts", "data/*.json"]
+}
