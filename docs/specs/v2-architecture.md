@@ -1,0 +1,127 @@
+# Server Radar v2 architecture
+
+**Status:** accepted, 2026-12
+**Scope:** how listing data enters, is stored, matched and served; the UI stack;
+the contracts that must survive the relaunch.
+
+## Why
+
+v1 grew two of everything. Two pipelines imported the same Hetzner feed: a
+GitHub Action ran Python every 15 minutes to rebuild a DuckDB file for the
+browser, and the worker imported into D1 every 5 minutes for alerts. Four
+places answered "does this server match this filter?": DuckDB SQL in the
+browser, SQLite SQL for alerts, an in-memory matcher for MCP, and an encoder.
+A conformance harness kept them in agreement after they had already drifted
+and silently broken alerts. There were two notification families with one
+interface between them, and a UI library that kept forcing migrations.
+
+The live dataset is small: about 230 listings at a time, about 30,000
+listing-days over 90 days. Nothing here needs an analytical database.
+
+## Decisions
+
+### One ingest: the engine
+
+`worker/` (the "engine") is the only thing that talks to Hetzner. Every 5
+minutes `AuctionImportDO`:
+
+1. fetches the auction feed and the fixed-price ("standard") catalogue,
+2. normalises both into `Listing` records (`packages/core`),
+3. writes the **snapshot** to KV (`snapshot:v2`),
+4. folds the listings into today's **day file** in R2
+   (`history/days/YYYY-MM-DD.json`, lowest price per listing that UTC day),
+5. at most once an hour, rebuilds the **90-day history** from the day files
+   and writes it to KV (`history:90d`),
+6. matches price alerts (below).
+
+`CloudAvailabilityDO` polls the Hetzner Cloud API every 60 seconds, writes
+state changes to Analytics Engine and matches cloud alerts.
+
+D1 holds only user data: users, sessions, OAuth, alerts and alert history. It
+no longer stores listings. The v1 tables `auctions`, `current_auctions`,
+`latest_batch` and `email_verification_code` are dropped after cutover.
+
+R2 day files are the archive. They are append-only per day, readable by hand,
+and kept beyond 90 days (storage is negligible). The KV history blob is a
+derived cache and can be rebuilt from them at any time.
+
+### One matcher: `packages/core`
+
+`@server-radar/core` holds the domain model: `ServerFilter` (the stored filter
+format), `Listing`, the snapshot and history formats, constants, pricing and
+the CPU spec table. It exports one predicate:
+
+```ts
+matchesFilter(filter: ServerFilter, listing: Listing): boolean
+```
+
+The browser, the alert engine and MCP all call it. There is no SQL matcher.
+Its semantics are the v1 DuckDB matcher's (the reference implementation), and
+it was proven equal to both v1 SQL matchers over the conformance cross-product
+before they were deleted.
+
+Alert matching runs every import: all active alerts × all current listings,
+in TypeScript. With hundreds of listings and thousands of alerts this is a
+loop of a few million cheap comparisons, well inside a DO alarm's CPU budget.
+Alerts stay one-shot: on a match the engine notifies, records history and the
+matched listings, and deletes the alert, in one D1 batch.
+
+### The app reads, never writes, listing data
+
+The SvelteKit app reads the snapshot and the history from KV (`DATA`
+binding), caches the parsed values per isolate, and computes everything —
+filtering, price series, statistics, CPU pages — with `packages/core`, on the
+server. The browser receives the current listings (tens of KB) and filters
+them locally for instant feedback. History aggregates come from small JSON
+endpoints with edge caching. There is no WASM and no client-side database.
+
+The 90-day history is published as a dataset at `/data/history.json`. It
+replaces both the in-browser SQL console and the public `sb.duckdb` file.
+
+### One notification layer
+
+One `NotificationChannel` interface with email, Discord and webhook (ntfy is a
+webhook format) implementations. Price alerts and cloud alerts are two event
+types sent through the same channels.
+
+### UI stack
+
+SvelteKit 5 (runes only) and Tailwind 4, with no component library. The
+design system is in-house: tokens in `src/app.css`, primitives in
+`src/lib/ui/`, SVG charts in `src/lib/charts/`, built on native elements
+(`<dialog>`, `<details>`, popover, form controls). Icons from `@lucide/svelte`,
+fonts self-hosted (IBM Plex Sans and Mono).
+
+### Local development
+
+`npm install && npm run dev` runs the engine and the app with seeded local
+data and no secrets. With `ENVIRONMENT=development` the engine reads bundled
+fixtures instead of Hetzner and exposes `/dev/*` routes (seed history, run an
+import). Production never takes those paths.
+
+## Contracts that must not break
+
+- **Stored filter JSON** (`price_alert.filter`, `ServerFilter`, version 1):
+  field names, units (RAM as log2 GB, disk sizes in 500 GB units) and the
+  defaults for missing fields (`per-disk`, `and`, `showStandard: false`).
+- **Shared URLs**: `?filter=` holds an lz-string-compressed `ServerFilter`
+  and keeps decoding. Public page URLs stay the same.
+- **Alert price rule**: an alert fires when
+  `target ≥ (price + IPv4 if included) × (1 + VAT)`, prices net of VAT.
+- **MCP tool names and result shapes**, and the OAuth endpoints.
+- **Snapshot and history formats** carry a `version`. A reader rejects a
+  version it does not know rather than misreading it.
+
+## Rejected
+
+- **DuckDB in the worker.** 7 MB of WASM to filter a few hundred rows.
+- **Keeping DuckDB in the browser.** It is the reason for the second
+  pipeline and the second matcher, costs a 7 MB download, and cannot render
+  on the server.
+- **Listing history in D1.** Every history view would read tens of thousands
+  of rows per request; a 90-day blob read once per isolate costs nothing.
+- **A UI component library** (Flowbite, bits-ui). We need about twenty
+  primitives. Native elements cover the hard accessibility parts, and an
+  in-house set does not force migrations on us.
+- **Chart.js.** It draws on canvas, so charts cannot render on the server or
+  follow CSS theme tokens. Our four chart types are small SVG components.
