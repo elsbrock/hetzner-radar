@@ -134,6 +134,70 @@
 	});
 
 	const current = $derived(points.find((p) => p.slug === active) ?? null);
+
+	let tipWidth = $state(180);
+	let tipHeight = $state(130);
+	/** The steps as straight segments, to keep the tooltip off them. */
+	const segments = $derived(
+		best.slice(1).flatMap((p, i) => {
+			const [x0, y0] = [x(best[i].price), y(best[i].score)];
+			const [x1, y1] = [x(p.price), y(p.score)];
+			return [
+				{ x0, x1, y0, y1: y0 },
+				{ x0: x1, x1, y0: y1, y1: y0 }
+			];
+		})
+	);
+
+	/** How much of the steps a box at this spot would hide, in pixels of line. */
+	function hidden(left: number, top: number): number {
+		const [right, bottom] = [left + tipWidth, top + tipHeight];
+		let length = 0;
+		for (const s of segments) {
+			const [xa, xb] = [Math.min(s.x0, s.x1), Math.max(s.x0, s.x1)];
+			const [ya, yb] = [Math.min(s.y0, s.y1), Math.max(s.y0, s.y1)];
+			if (xa > right || xb < left || ya > bottom || yb < top) continue;
+			length += Math.min(xb, right) - Math.max(xa, left) + Math.min(yb, bottom) - Math.max(ya, top);
+		}
+		return length;
+	}
+
+	/**
+	 * Where the tooltip goes: the corner beside the point that hides least of
+	 * the steps, within the chart's width. The steps only rise to the right, so
+	 * above-left of a step point is empty (a CPU there would be cheaper and
+	 * faster) and below-right of any point they run at or above its level. Those
+	 * are tried first; another corner wins only by hiding less, as when the chart
+	 * is too narrow for them. Spilling over the legend or the axis is fine.
+	 */
+	const tip = $derived.by(() => {
+		if (!current) return null;
+		const cx = x(current.price);
+		const cy = y(current.score);
+		const gap = 12;
+		const [toLeft, toRight] = [cx - gap - tipWidth, cx + gap];
+		const [above, below] = [cy - gap - tipHeight, cy + gap];
+		const corners = current.best
+			? [
+					[toLeft, above],
+					[toRight, below],
+					[toRight, above],
+					[toLeft, below]
+				]
+			: [
+					[toRight, below],
+					[toLeft, below],
+					[toRight, above],
+					[toLeft, above]
+				];
+		let pick = { left: 0, top: 0, hides: Infinity };
+		for (const [l, top] of corners) {
+			const left = Math.min(Math.max(0, l), width - tipWidth);
+			const hides = hidden(left, top);
+			if (hides < pick.hides) pick = { left, top, hides };
+		}
+		return pick;
+	});
 	const perThousand = (p: MapPoint) => formatPrice((p.price / p.score) * 1000);
 </script>
 
@@ -252,17 +316,13 @@
 				{/each}
 			</svg>
 
-			{#if current}
-				{@const cx = x(current.price)}
-				{@const cy = y(current.score)}
+			{#if current && tip}
 				<div
 					class="pointer-events-none absolute z-10 min-w-44 rounded-md border border-line bg-bg px-3 py-2 text-label shadow-(--shadow-overlay)"
-					style:left="{cx}px"
-					style:top="{cy}px"
-					style:transform="translate({cx > width / 2 ? 'calc(-100% - 14px)' : '14px'}, {cy >
-					height / 2
-						? 'calc(-100% + 8px)'
-						: '-8px'})"
+					style:left="{tip.left}px"
+					style:top="{tip.top}px"
+					bind:offsetWidth={tipWidth}
+					bind:offsetHeight={tipHeight}
 				>
 					<p class="font-medium whitespace-nowrap text-ink">{current.name}</p>
 					<p class="mt-1 text-ink-2">
