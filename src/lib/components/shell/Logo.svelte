@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
-	 * The radar scope: a dark disc with range rings, a sweep and three blips,
-	 * as on the first site. The sweep turns while the surrounding `.brand`
+	 * The radar scope: a disc with range rings, a sweep and three blips, as on
+	 * the first site, in the theme's scope colours. The sweep turns while the surrounding `.brand`
 	 * link is hovered or focused (and stays put under reduced motion).
 	 */
 	let { class: className = 'size-7' }: { class?: string } = $props();
@@ -16,7 +16,7 @@
 			<stop offset="1" stop-color="var(--signal)" stop-opacity="0" />
 		</linearGradient>
 	</defs>
-	<circle cx="16" cy="16" r="15" fill="var(--scope)" />
+	<circle cx="16" cy="16" r="14.5" fill="var(--scope)" stroke="var(--scope-line)" />
 	<g fill="none" stroke="var(--scope-line)" stroke-width="1">
 		<circle cx="16" cy="16" r="10" />
 		<circle cx="16" cy="16" r="5" />

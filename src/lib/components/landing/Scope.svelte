@@ -87,8 +87,8 @@
 		<title id="scope-title">
 			The {contacts.length} cheapest server models in Hetzner’s auction right now, by price and location
 		</title>
-		<circle cx={CX} cy={CY} r={R} fill="var(--radar)" />
-		<g fill="none" stroke="var(--radar-line)">
+		<circle cx={CX} cy={CY} r={R} fill="var(--scope)" />
+		<g fill="none" stroke="var(--scope-line)">
 			{#each rings as ring (ring.r)}
 				<circle
 					cx={CX}
@@ -176,7 +176,7 @@
 	.ring-labels text {
 		font-family: var(--font-mono);
 		font-size: 12px;
-		fill: var(--radar-label);
+		fill: var(--scope-label);
 	}
 	.sector-labels text {
 		font-family: var(--font-mono);
