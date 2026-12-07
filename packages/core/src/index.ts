@@ -6,3 +6,4 @@ export * from './pricing';
 export * from './snapshot';
 export * from './history';
 export * from './cpu';
+export * from './cloud';

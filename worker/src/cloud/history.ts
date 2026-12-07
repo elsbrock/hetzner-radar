@@ -6,24 +6,9 @@
 
 import type { AvailabilityChange, ServerTypeInfo } from './hetzner-cloud';
 
-export interface HistoryQuery {
-	startDate: string;
-	endDate: string;
-	serverTypeId?: number;
-	locationId?: number;
-}
+import type { AvailabilityDataPoint, CloudHistoryQuery as HistoryQuery } from '@server-radar/core';
 
-export interface AvailabilityDataPoint {
-	timestamp: string;
-	serverTypeId: number;
-	locationId: number;
-	serverTypeName: string;
-	locationName: string;
-	available: boolean;
-	availabilityRate?: number;
-	/** The state in effect at the window start. Seeds the step function. */
-	seed?: boolean;
-}
+export type { AvailabilityDataPoint, HistoryQuery };
 
 export interface AvailabilityHistory {
 	record(changes: AvailabilityChange[], serverTypes: ServerTypeInfo[]): void;

@@ -52,44 +52,17 @@ export interface CatalogueSource {
 	fetchCatalogue(now: Date): Promise<CloudCatalogue>;
 }
 
-export interface LocationInfo {
-	id: number;
-	name: string;
-	city: string;
-	country: string;
-	latitude: number;
-	longitude: number;
-}
+import type {
+	AvailabilityMatrix,
+	CloudStatusData,
+	LastSeenMatrix,
+	LocationInfo,
+	ServerTypeInfo,
+	SupportMatrix,
+} from '@server-radar/core';
 
-export interface ServerTypeInfo {
-	id: number;
-	name: string;
-	description: string;
-	cores: number;
-	memory: number;
-	disk: number;
-	cpu_type: 'shared' | 'dedicated';
-	architecture: string;
-	category: string;
-	storageType: 'local' | 'network';
-	isDeprecated: boolean;
-	deprecated: boolean;
-}
-
-/** location id to server type ids available there now. */
-export type AvailabilityMatrix = Record<number, number[]>;
-/** location id to server type ids Hetzner lists for that location. */
-export type SupportMatrix = Record<number, number[]>;
-export type LastSeenMatrix = Record<string, string>;
-
-export interface CloudStatusData {
-	serverTypes: ServerTypeInfo[];
-	locations: LocationInfo[];
-	availability: AvailabilityMatrix;
-	supported: SupportMatrix;
-	lastUpdated: string | null;
-	lastSeenAvailable?: LastSeenMatrix;
-}
+// Shared with the app through core; re-exported for the engine's own modules.
+export type { AvailabilityMatrix, CloudStatusData, LastSeenMatrix, LocationInfo, ServerTypeInfo, SupportMatrix };
 
 export interface AvailabilityChange {
 	serverTypeId: number;
