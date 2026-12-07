@@ -1,256 +1,173 @@
+import { error, fail, type Actions } from '@sveltejs/kit';
+import type { CloudStatusData } from '@server-radar/core';
 import {
-  createAlert,
-  deleteAlert,
-  getAlertsForUser,
-  isBelowMaxAlerts,
-  MAX_NAME_LENGTH,
-  updateAlert,
-} from "$lib/api/backend/alerts";
-import {
-  DEFAULT_NOTIFICATION_PREFERENCES,
-  getUser,
-} from "$lib/api/backend/user";
-import { getCloudAlertsForUser } from "$lib/api/backend/cloud-alerts";
-import { MAX_PRICE, MIN_PRICE } from "$lib/constants";
-import { convertPrice, type CurrencyCode } from "$lib/currency";
-import {
-  error,
-  fail,
-  type Actions,
-  type ServerLoad,
-  type RequestEvent,
-  type ServerLoadEvent,
-} from "@sveltejs/kit";
+	createAlert,
+	deleteAlert,
+	getAlertsForUser,
+	isBelowMaxAlerts,
+	MAX_ALERTS,
+	MAX_NAME_LENGTH,
+	updateAlert
+} from '$lib/api/backend/alerts';
+import { getCloudAlertsForUser, MAX_CLOUD_ALERTS } from '$lib/api/backend/cloud-alerts';
+import { getUser } from '$lib/api/backend/user';
+import { MAX_PRICE, MIN_PRICE } from '$lib/constants';
+import { parseFilter } from '@server-radar/core';
+import { USD_PER_EUR } from '$lib/format';
+import type { PageServerLoad } from './$types';
 
-/** @type {import('./$types').PageServerLoad} */
-export const load: ServerLoad = async (event: ServerLoadEvent) => {
-  const env = event.platform?.env;
-  const db = env?.DB;
+/** Cloud availability from the engine; null when it can't be reached. */
+async function cloudStatusOf(
+	env: NonNullable<App.Platform['env']>
+): Promise<CloudStatusData | null> {
+	if (!env.RADAR_WORKER) return null;
+	try {
+		return (await env.RADAR_WORKER.getStatus()) as CloudStatusData;
+	} catch (e) {
+		console.error('cloud status unavailable', e);
+		return null;
+	}
+}
 
-  if (!db) {
-    throw error(500, "Database binding is not configured");
-  }
+export const load: PageServerLoad = async ({ platform, locals }) => {
+	const env = platform?.env;
+	if (!env?.DB) error(500, 'Database binding is not configured');
+	const userId = locals.user!.id.toString();
 
-  // Fetch cloud status data for server types and locations
-  let cloudStatusData = null;
-  try {
-    const radarWorker = env?.RADAR_WORKER;
-    if (radarWorker) {
-      cloudStatusData = await radarWorker.getStatus();
-    }
-  } catch (error) {
-    console.error("Failed to fetch cloud status data:", error);
-  }
+	const [alerts, cloudAlerts, user, cloudStatus] = await Promise.all([
+		getAlertsForUser(env.DB, userId),
+		getCloudAlertsForUser(env.DB, userId),
+		getUser(env.DB, userId),
+		cloudStatusOf(env)
+	]);
 
-  const [alertResults, user, cloudAlerts] = await Promise.all([
-    getAlertsForUser(db, event.locals.user!.id.toString()),
-    getUser(db, event.locals.user!.id.toString()),
-    getCloudAlertsForUser(db, event.locals.user!.id.toString()),
-  ]);
-
-  return {
-    alerts: {
-      active: alertResults.activeResults,
-      triggered: alertResults.triggeredResults,
-    },
-    cloudAlerts,
-    cloudStatusData,
-    user: {
-      discord_webhook_url: user?.discord_webhook_url,
-      webhook_url: user?.webhook_url,
-      notification_preferences:
-        user?.notification_preferences || DEFAULT_NOTIFICATION_PREFERENCES,
-    },
-  };
+	return {
+		alerts: { active: alerts.activeResults, triggered: alerts.triggeredResults },
+		cloudAlerts: { active: cloudAlerts.activeAlerts, triggered: cloudAlerts.triggeredAlerts },
+		cloudStatus,
+		channels: { discord: Boolean(user?.discord_webhook_url), webhook: Boolean(user?.webhook_url) },
+		limits: { price: MAX_ALERTS, cloud: MAX_CLOUD_ALERTS }
+	};
 };
 
-function validateAlert(name: string, price: string, filter?: string) {
-  const errors: Record<string, string> = {};
+type Channels = { email: boolean; discord: boolean; webhook: boolean };
 
-  // Validate name
-  if (!name || name.trim() === "") {
-    errors.name = "Name is required.";
-  } else if (name.length > MAX_NAME_LENGTH) {
-    errors.name = `Name must be at most ${MAX_NAME_LENGTH} characters.`;
-  }
+function readChannels(form: FormData): Channels {
+	return {
+		email: form.get('emailNotifications') === 'true',
+		discord: form.get('discordNotifications') === 'true',
+		webhook: form.get('webhookNotifications') === 'true'
+	};
+}
 
-  // Validate price
-  if (!price || price.trim() === "") {
-    errors.price = "Price is required.";
-  } else {
-    const priceNumber = Number(price);
-    if (!Number.isInteger(priceNumber)) {
-      errors.price = "Price must be an integer.";
-    } else if (priceNumber < MIN_PRICE || priceNumber > MAX_PRICE) {
-      errors.price = `Price must be between ${MIN_PRICE} and ${MAX_PRICE}.`;
-    }
-  }
+/** The target in whole euros; entered in EUR or USD. */
+function readPrice(form: FormData): number {
+	const value = Number(form.get('price'));
+	const eur = form.get('currency') === 'USD' ? value / USD_PER_EUR : value;
+	return Math.round(eur);
+}
 
-  return {
-    isValid: Object.keys(errors).length === 0,
-    errors,
-  };
+function validate(name: string, price: number, channels: Channels): Record<string, string> {
+	const errors: Record<string, string> = {};
+	if (!name.trim()) errors.name = 'Give the alert a name.';
+	else if (name.length > MAX_NAME_LENGTH)
+		errors.name = `Keep the name under ${MAX_NAME_LENGTH} characters.`;
+	if (!Number.isFinite(price) || price < MIN_PRICE || price > MAX_PRICE)
+		errors.price = `Pick a price between €${MIN_PRICE} and €${MAX_PRICE}.`;
+	if (!channels.email && !channels.discord && !channels.webhook)
+		errors.channels = 'Pick at least one way to be notified.';
+	return errors;
 }
 
 export const actions: Actions = {
-  add: async (event: RequestEvent) => {
-    const env = event.platform?.env;
-    const db = env?.DB;
+	add: async ({ request, platform, locals }) => {
+		const db = platform?.env?.DB;
+		if (!db) return fail(500, { error: 'Database binding is not configured.' });
+		const userId = locals.user!.id.toString();
+		const form = await request.formData();
 
-    if (!db) {
-      return fail(500, {
-        success: false,
-        error: "Database binding is not configured.",
-      });
-    }
-    const formData = await event.request.formData();
-    const name = formData.get("name") as string;
-    const filter = formData.get("filter") as string;
-    const priceInput = formData.get("price") as string;
-    const currency = (formData.get("currency") as CurrencyCode) || "EUR";
-    const vatRateStr = formData.get("vatRate") as string;
-    const emailNotifications = formData.get("emailNotifications") === "true";
-    const discordNotifications =
-      formData.get("discordNotifications") === "true";
-    const webhookNotifications =
-      formData.get("webhookNotifications") === "true";
+		const name = String(form.get('name') ?? '');
+		const price = readPrice(form);
+		const channels = readChannels(form);
+		const vatRate = Number(form.get('vatRate'));
+		const includesIpv4 = form.get('includesIpv4') !== 'false';
+		const filter = parseFilter(String(form.get('filter') ?? ''));
 
-    // Convert price to EUR if entered in different currency
-    const priceInEur = convertPrice(Number(priceInput), currency, "EUR");
-    const price = Math.round(priceInEur).toString();
+		const errors = validate(name, price, channels);
+		if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate >= 100)
+			errors.vatRate = 'Invalid VAT rate.';
+		if (!filter) errors.filter = 'The filter could not be read.';
+		if (Object.keys(errors).length) return fail(400, { errors });
 
-    // Validate that at least one notification method is selected
-    if (!emailNotifications && !discordNotifications && !webhookNotifications) {
-      return fail(400, {
-        success: false,
-        error: "At least one notification method must be selected.",
-      });
-    }
+		if (!(await isBelowMaxAlerts(db, userId))) {
+			return fail(400, {
+				error: `You already have ${MAX_ALERTS} price alerts. Delete one to add another.`
+			});
+		}
 
-    // Validate vatRate
-    const vatRateNum = parseFloat(vatRateStr);
-    if (isNaN(vatRateNum)) {
-      // Return specific error for vatRate if it's invalid
-      return fail(400, {
-        success: false,
-        errors: { vatRate: "VAT Rate must be a valid number." },
-      });
-    }
-    const { isValid, errors } = validateAlert(name, price, filter);
+		try {
+			await createAlert(
+				db,
+				userId,
+				name.trim(),
+				JSON.stringify(filter),
+				String(price),
+				vatRate,
+				channels.email,
+				channels.discord,
+				channels.webhook,
+				includesIpv4
+			);
+		} catch (e) {
+			console.error(e);
+			return fail(500, { error: 'Could not create the alert. Please try again.' });
+		}
+		return { success: true };
+	},
 
-    if (!isValid) {
-      return fail(400, { success: false, errors });
-    }
+	edit: async ({ request, platform, locals }) => {
+		const db = platform?.env?.DB;
+		if (!db) return fail(500, { error: 'Database binding is not configured.' });
+		const form = await request.formData();
 
-    // verify user is below the limit
-    const isBelow = await isBelowMaxAlerts(
-      db,
-      event.locals.user!.id.toString(),
-    );
-    if (!isBelow) {
-      return fail(400, { success: false, error: "Maximum alerts reached" });
-    }
+		const alertId = String(form.get('alertId') ?? '');
+		const name = String(form.get('name') ?? '');
+		const price = readPrice(form);
+		const channels = readChannels(form);
 
-    try {
-      await createAlert(
-        db,
-        event.locals.user!.id.toString(),
-        name,
-        filter,
-        price,
-        vatRateNum,
-        emailNotifications,
-        discordNotifications,
-        webhookNotifications,
-      );
-    } catch (error) {
-      console.error(error);
-      return fail(500, { success: false, error: "Failed to create alert" });
-    }
+		const errors = validate(name, price, channels);
+		if (!alertId) errors.alertId = 'Missing alert.';
+		if (Object.keys(errors).length) return fail(400, { errors });
 
-    return { success: true };
-  },
-  edit: async (event: RequestEvent) => {
-    const env = event.platform?.env;
-    const db = env?.DB;
+		try {
+			await updateAlert(
+				db,
+				locals.user!.id.toString(),
+				alertId,
+				name.trim(),
+				String(price),
+				channels.email,
+				channels.discord,
+				channels.webhook
+			);
+		} catch (e) {
+			console.error(e);
+			return fail(500, { error: 'Could not save the alert. Please try again.' });
+		}
+		return { success: true };
+	},
 
-    if (!db) {
-      return fail(500, {
-        success: false,
-        error: "Database binding is not configured.",
-      });
-    }
-    const formData = await event.request.formData();
-    const name = formData.get("name") as string;
-    const priceInput = formData.get("price") as string;
-    const currency = (formData.get("currency") as CurrencyCode) || "EUR";
-    const alertId = formData.get("alertId") as string;
-    const emailNotifications = formData.get("emailNotifications") === "true";
-    const discordNotifications =
-      formData.get("discordNotifications") === "true";
-    const webhookNotifications =
-      formData.get("webhookNotifications") === "true";
-
-    // Convert price to EUR if entered in different currency
-    const priceInEur = convertPrice(Number(priceInput), currency, "EUR");
-    const price = Math.round(priceInEur).toString();
-
-    // Validate that at least one notification method is selected
-    if (!emailNotifications && !discordNotifications && !webhookNotifications) {
-      return fail(400, {
-        success: false,
-        error: "At least one notification method must be selected.",
-      });
-    }
-
-    const { isValid, errors } = validateAlert(name, price);
-
-    if (!isValid) {
-      return fail(400, { success: false, errors });
-    }
-
-    try {
-      await updateAlert(
-        db,
-        event.locals.user!.id.toString(),
-        alertId,
-        name,
-        price,
-        emailNotifications,
-        discordNotifications,
-        webhookNotifications,
-      );
-    } catch (error) {
-      console.error(error);
-      return fail(500, { success: false, error: "Failed to update alert" });
-    }
-
-    return { success: true };
-  },
-  delete: async (event: RequestEvent) => {
-    const env = event.platform?.env;
-    const db = env?.DB;
-
-    if (!db) {
-      return fail(500, {
-        success: false,
-        error: "Database binding is not configured.",
-      });
-    }
-    const formData = await event.request.formData();
-    const alertId = formData.get("alertId") as string;
-
-    if (!alertId) {
-      return fail(400, { success: false, error: "Alert ID is required." });
-    }
-
-    try {
-      await deleteAlert(db, alertId, event.locals.user!.id.toString());
-    } catch (error) {
-      console.error(error);
-      return fail(500, { success: false, error: "Failed to delete alert" });
-    }
-
-    return { success: true };
-  },
+	delete: async ({ request, platform, locals }) => {
+		const db = platform?.env?.DB;
+		if (!db) return fail(500, { error: 'Database binding is not configured.' });
+		const alertId = String((await request.formData()).get('alertId') ?? '');
+		if (!alertId) return fail(400, { error: 'Missing alert.' });
+		try {
+			await deleteAlert(db, alertId, locals.user!.id.toString());
+		} catch (e) {
+			console.error(e);
+			return fail(500, { error: 'Could not delete the alert. Please try again.' });
+		}
+		return { success: true };
+	}
 };

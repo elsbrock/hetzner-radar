@@ -1,97 +1,62 @@
-import { error, json } from "@sveltejs/kit";
-import type { RequestEvent } from "@sveltejs/kit";
+import { error, json } from '@sveltejs/kit';
+import type { Listing } from '@server-radar/core';
+import { getHistory, getSnapshot } from '$lib/server/data';
+import type { RequestHandler } from './$types';
 
 /**
- * GET handler for fetching auctions that matched a specific alert
- *
- * This endpoint retrieves auction matches for a triggered alert from the alert_auction_matches table,
- * joined with the auctions table to get full auction details.
+ * The servers a fired price alert matched, for `/alerts?view=<id>` (the link
+ * in alert emails). Matches come from D1; their details from the current
+ * snapshot when still offered, else from the 90-day history.
  */
-export async function GET({ params, locals, platform }: RequestEvent) {
-  // Ensure user is authenticated
-  if (!locals.user) {
-    throw error(401, "Unauthorized");
-  }
 
-  const { alertId } = params;
-  if (!alertId) {
-    throw error(400, "Alert ID is required");
-  }
+type HistoryRow = {
+	id: string;
+	name: string;
+	filter: string;
+	price: number;
+	vat_rate: number;
+	trigger_price: number;
+	triggered_at: string;
+};
 
-  const env = platform?.env;
-  const db = env?.DB;
-  if (!db) {
-    throw error(500, "Database connection failed");
-  }
+type MatchRow = { auction_id: number; match_price: number; matched_at: string };
 
-  try {
-    // First verify that the alert belongs to the current user
-    type AlertHistorySummary = {
-      id: string;
-      name: string;
-    };
+export const GET: RequestHandler = async ({ params, locals, platform }) => {
+	if (!locals.user) error(401, 'Unauthorized');
+	const env = platform?.env;
+	if (!env?.DB) error(500, 'Database binding is not configured');
 
-    const alertHistoryResult = await db
-      .prepare(
-        `
-      SELECT id, name 
-      FROM price_alert_history
-      WHERE id = ? and user_id = ?
-    `,
-      )
-      .bind(alertId, locals.user.id)
-      .all<AlertHistorySummary>();
+	const alert = await env.DB.prepare(
+		`SELECT id, name, filter, price, vat_rate, trigger_price, triggered_at
+		 FROM price_alert_history WHERE id = ? AND user_id = ?`
+	)
+		.bind(params.alertId, locals.user.id)
+		.first<HistoryRow>();
+	if (!alert) error(404, 'Alert not found');
 
-    // Check if we found the alert in history
-    if (alertHistoryResult.results.length > 0) {
-      const alertHistory = alertHistoryResult.results[0];
+	const [{ results }, { snapshot }, { history }] = await Promise.all([
+		env.DB.prepare(
+			`SELECT auction_id, match_price, matched_at FROM alert_auction_matches
+			 WHERE alert_history_id = ? ORDER BY match_price ASC`
+		)
+			.bind(alert.id)
+			.all<MatchRow>(),
+		getSnapshot(env.DATA),
+		getHistory(env.DATA)
+	]);
 
-      // Fetch auction matches with auction details
-      const matchesResult = await db
-        .prepare(
-          `
-        SELECT
-          aam.alert_history_id,
-          aam.auction_id,
-          aam.auction_seen_at,
-          aam.match_price,
-          aam.matched_at,
-          a.cpu,
-          a.ram,
-          a.datacenter,
-          a.location,
-          a.price,
-          a.seen
-        FROM
-          alert_auction_matches aam
-        INNER JOIN
-          auctions a ON aam.auction_id = a.id AND aam.auction_seen_at = a.seen
-        WHERE
-          aam.alert_history_id = ?
-          AND aam.auction_id IS NOT NULL
-        ORDER BY
-          aam.match_price ASC
-      `,
-        )
-        .bind(alertId)
-        .all();
+	const current = new Map<number, Listing>(snapshot?.listings.map((l) => [l.id, l]) ?? []);
+	const past = new Map<number, Listing>(history?.listings.map((l) => [l.id, l]) ?? []);
 
-      return json({
-        alertName: alertHistory.name,
-        auctions: matchesResult.results,
-      });
-    }
-
-    throw error(404, "Alert not found");
-  } catch (err) {
-    console.error(`Error fetching auction matches for alert ${alertId}:`, err);
-
-    // If the error is already a SvelteKit error response, rethrow it
-    if (err && typeof err === "object" && "status" in err) {
-      throw err;
-    }
-
-    // Otherwise, throw a generic 500 error
-    throw error(500, "Failed to fetch auction matches");
-  }
-}
+	return json({
+		alert,
+		matches: results.map((m) => ({
+			id: m.auction_id,
+			/** Net price when matched. */
+			price: m.match_price,
+			matched_at: m.matched_at,
+			available: current.has(m.auction_id),
+			listing: current.get(m.auction_id) ?? past.get(m.auction_id) ?? null
+		}))
+	});
+};

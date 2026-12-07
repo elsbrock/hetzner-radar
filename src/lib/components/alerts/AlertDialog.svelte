@@ -1,3 +1,18 @@
+<script lang="ts" module>
+	/** What the dialog needs of a stored alert to edit it. */
+	export interface EditableAlert {
+		id: string;
+		name: string;
+		/** Whole euros, in the alert's own price view. */
+		price: number;
+		vat_rate: number;
+		includes_ipv4_cost: boolean;
+		email_notifications: boolean;
+		discord_notifications: boolean;
+		webhook_notifications: boolean;
+	}
+</script>
+
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
@@ -9,25 +24,32 @@
 	import Callout from '$lib/ui/Callout.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { prefs } from '$lib/prefs.svelte';
+	import { USD_PER_EUR } from '$lib/format';
 	import type { ServerFilter } from '$lib/filter';
 
 	/**
-	 * Creates a price alert for a filter. The target is compared in the
-	 * visitor's current price view (VAT, IPv4), which the alert keeps.
+	 * Creates a price alert for a filter, or edits one (`alert` given). A new
+	 * alert compares prices in the visitor's current view (VAT, IPv4) and keeps
+	 * it; an edited one keeps the view it was created with.
 	 */
 	let {
 		open = $bindable(false),
-		filter,
-		suggestedPrice,
+		filter = null,
+		alert = null,
+		suggestedPrice = null,
 		signedIn,
-		channels
+		channels,
+		onsaved
 	}: {
 		open?: boolean;
-		filter: ServerFilter;
-		suggestedPrice: number | null;
+		filter?: ServerFilter | null;
+		alert?: EditableAlert | null;
+		/** In the visitor's currency. */
+		suggestedPrice?: number | null;
 		signedIn: boolean;
 		/** Which instant channels the user has set up in settings. */
 		channels: { discord: boolean; webhook: boolean };
+		onsaved?: () => void;
 	} = $props();
 
 	let name = $state('');
@@ -38,13 +60,34 @@
 	let error: string | null = $state(null);
 	let submitting = $state(false);
 
+	const toDisplay = (eur: number) => Math.round(prefs.currency === 'USD' ? eur * USD_PER_EUR : eur);
+
 	$effect(() => {
 		if (!open) return;
-		price = suggestedPrice ? String(suggestedPrice) : '';
-		name = '';
 		error = null;
+		if (alert) {
+			name = alert.name;
+			price = String(toDisplay(alert.price));
+			email = alert.email_notifications;
+			discord = alert.discord_notifications;
+			webhook = alert.webhook_notifications;
+		} else {
+			name = '';
+			price = suggestedPrice ? String(suggestedPrice) : '';
+			email = true;
+			discord = false;
+			webhook = false;
+		}
 	});
 
+	const view = $derived(
+		alert
+			? { vat: alert.vat_rate, ipv4: alert.includes_ipv4_cost }
+			: { vat: prefs.view.vatRate, ipv4: prefs.includeIpv4 }
+	);
+	const viewHint = $derived(
+		`${view.vat > 0 ? `incl. ${view.vat}% VAT` : 'net, without VAT'}, ${view.ipv4 ? 'with' : 'without'} IPv4${prefs.currency === 'USD' ? ', in USD' : ''}. Whole amounts.`
+	);
 	const loginHref = $derived(
 		`/auth/login?destination=${encodeURIComponent(page.url.pathname + page.url.search)}`
 	);
@@ -52,8 +95,10 @@
 
 <Dialog
 	bind:open
-	title="Create price alert"
-	description="We’ll tell you once a server matching this filter is offered at or below your price. Each alert fires once."
+	title={alert ? 'Edit price alert' : 'Create price alert'}
+	description={alert
+		? undefined
+		: 'We’ll tell you once a server matching this filter is offered at or below your price. Each alert fires once.'}
 	size="sm"
 >
 	{#if !signedIn}
@@ -65,7 +110,7 @@
 		<form
 			id="alert-form"
 			method="POST"
-			action="/alerts?/add"
+			action={alert ? '/alerts?/edit' : '/alerts?/add'}
 			class="grid gap-4"
 			use:enhance={() => {
 				submitting = true;
@@ -74,22 +119,30 @@
 					submitting = false;
 					if (result.type === 'success') {
 						open = false;
-						toast('Alert created. You’ll find it under Alerts.', 'success');
+						toast(
+							alert ? 'Alert saved.' : 'Alert created. You’ll find it under Alerts.',
+							'success'
+						);
+						onsaved?.();
 					} else if (result.type === 'failure') {
 						const data = result.data as { error?: string; errors?: Record<string, string> };
 						error =
-							data?.error ?? Object.values(data?.errors ?? {})[0] ?? 'Could not create the alert.';
+							data?.error ?? Object.values(data?.errors ?? {})[0] ?? 'Could not save the alert.';
 					} else if (result.type === 'redirect') {
 						window.location.href = result.location;
 					} else {
-						error = 'Could not create the alert. Please try again.';
+						error = 'Could not save the alert. Please try again.';
 					}
 				};
 			}}
 		>
-			<input type="hidden" name="filter" value={JSON.stringify(filter)} />
-			<input type="hidden" name="vatRate" value={prefs.view.vatRate} />
-			<input type="hidden" name="includesIpv4" value={prefs.includeIpv4 ? 'true' : 'false'} />
+			{#if alert}
+				<input type="hidden" name="alertId" value={alert.id} />
+			{:else}
+				<input type="hidden" name="filter" value={JSON.stringify(filter)} />
+				<input type="hidden" name="vatRate" value={prefs.view.vatRate} />
+				<input type="hidden" name="includesIpv4" value={prefs.includeIpv4 ? 'true' : 'false'} />
+			{/if}
 			<input type="hidden" name="currency" value={prefs.currency} />
 			<input type="hidden" name="emailNotifications" value={email ? 'true' : 'false'} />
 			<input type="hidden" name="discordNotifications" value={discord ? 'true' : 'false'} />
@@ -108,12 +161,7 @@
 					/>
 				{/snippet}
 			</Field>
-			<Field
-				label="Target price per month"
-				hint="{prefs.vatLabel}{prefs.includeIpv4
-					? ', with IPv4'
-					: ', without IPv4'}{prefs.currency === 'USD' ? ', in USD' : ''}. Whole amounts."
-			>
+			<Field label="Target price per month" hint={viewHint}>
 				{#snippet children({ id, describedby })}
 					<Input
 						{id}
@@ -132,13 +180,13 @@
 				<Checkbox bind:checked={email} label="Email" />
 				<Checkbox
 					bind:checked={discord}
-					disabled={!channels.discord}
+					disabled={!channels.discord && !discord}
 					label="Discord"
 					aside={channels.discord ? undefined : 'set up in Settings'}
 				/>
 				<Checkbox
 					bind:checked={webhook}
-					disabled={!channels.webhook}
+					disabled={!channels.webhook && !webhook}
 					label="Webhook / ntfy"
 					aside={channels.webhook ? undefined : 'set up in Settings'}
 				/>
@@ -156,7 +204,7 @@
 				loading={submitting}
 				disabled={!email && !discord && !webhook}
 			>
-				Create alert
+				{alert ? 'Save' : 'Create alert'}
 			</Button>
 		{:else}
 			<Button variant="primary" href={loginHref}>Sign in</Button>

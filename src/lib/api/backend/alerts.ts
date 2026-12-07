@@ -1,3 +1,4 @@
+import { toDate } from "$lib/format";
 export const MAX_NAME_LENGTH = 100;
 export const MAX_ALERTS = 5;
 
@@ -7,7 +8,9 @@ export interface PriceAlert {
   name: string;
   filter: string;
   price: number;
-  vat_rate: number; // Added VAT rate
+  vat_rate: number;
+  /** Whether the target price includes the IPv4 address. */
+  includes_ipv4_cost: boolean;
   email_notifications: boolean;
   discord_notifications: boolean;
   webhook_notifications: boolean;
@@ -41,6 +44,7 @@ type PriceAlertRow = {
   filter: string;
   price: number;
   vat_rate: number;
+  includes_ipv4_cost: number | boolean | null;
   email_notifications: number | boolean;
   discord_notifications: number | boolean;
   webhook_notifications: number | boolean;
@@ -65,10 +69,12 @@ type PriceAlertHistoryRow = {
 function parsePriceAlert(raw: PriceAlertRow): PriceAlert {
   return {
     ...raw,
+    // NULL predates the column; the column default is true.
+    includes_ipv4_cost: raw.includes_ipv4_cost !== 0 && raw.includes_ipv4_cost !== false,
     email_notifications: Boolean(raw.email_notifications),
     discord_notifications: Boolean(raw.discord_notifications),
     webhook_notifications: Boolean(raw.webhook_notifications),
-    created_at: new Date(raw.created_at),
+    created_at: toDate(raw.created_at),
   };
 }
 
@@ -78,7 +84,7 @@ function parsePriceAlertHistory(raw: PriceAlertHistoryRow): PriceAlertHistory {
     email_notifications: Boolean(raw.email_notifications),
     discord_notifications: Boolean(raw.discord_notifications),
     webhook_notifications: Boolean(raw.webhook_notifications),
-    triggered_at: new Date(raw.triggered_at),
+    triggered_at: toDate(raw.triggered_at),
   };
 }
 
@@ -151,9 +157,10 @@ export async function createAlert(
   emailNotifications: boolean = true,
   discordNotifications: boolean = false,
   webhookNotifications: boolean = false,
+  includesIpv4: boolean = true,
 ): Promise<void> {
   try {
-    // Convert price from string to integer (cents)
+    // Whole euros.
     const priceInt = parseInt(price, 10);
     if (isNaN(priceInt)) {
       throw new Error("Invalid price value");
@@ -169,7 +176,7 @@ export async function createAlert(
         filter,
         priceInt,
         vatRate,
-        true, // includes_ipv4_cost defaults to true for new alerts
+        includesIpv4 ? 1 : 0,
         emailNotifications,
         discordNotifications,
         webhookNotifications,
