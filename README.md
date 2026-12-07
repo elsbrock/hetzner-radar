@@ -47,28 +47,42 @@ Open http://localhost:5173. `npm run dev` runs the whole stack:
 4. It starts the app.
 
 To sign in, use any made-up address, such as `you@example.test`. No mail is sent in development:
-the sign-in code is printed in the terminal.
+the email, sign-in code included, is printed in the terminal.
 
 All local state (D1, KV, R2) lives in `.wrangler/state`. Delete that folder to start from scratch.
 
 `PORT` and `ENGINE_PORT` choose other ports, and arguments after `--` go to Vite, for example
-`npm run dev -- --host 0.0.0.0`. Run one stack at a time: two checkouts running `npm run dev`
-register the same engine name with Wrangler and take each other's place.
+`npm run dev -- --host 0.0.0.0`. Run one stack at a time: a second `npm run dev` reuses an engine
+already running on `ENGINE_PORT`, and on another port both engines register under the same name
+with Wrangler, so either app may end up talking to the other checkout's engine.
 
 On NixOS, `nix develop` gives a shell in which the binaries that npm installs can run.
+
+When something fails:
+
+- **"the migrations failed"**: the local database comes from an older checkout. Stop
+  `npm run dev`, delete `.wrangler/state` and start again.
+- **"the engine did not come up within 90 s"**: the lines starting with `[engine]` above it say
+  why; often the port is taken, which `ENGINE_PORT` changes.
+- **The app's port is in use**: start with another one, for example `PORT=5174 npm run dev`.
 
 ### Checks
 
 ```sh
-npm run lint              # prettier and eslint
-npm run check             # svelte-check
-npx vitest run            # unit tests: app and packages/core
-npm test -w worker -- --run   # unit tests: the engine
-npx playwright test       # smoke tests against npm run dev
+npm run lint                  # prettier and eslint (npm run format fixes the formatting)
+npm run check                 # svelte-check
+npx vitest run                # unit tests: app and packages/core
+npm run lint -w worker        # the engine: prettier and eslint
+npm run check -w worker       # the engine: types
+npm test -w worker -- --run   # the engine: unit tests
+npx playwright test           # smoke tests against npm run dev
 ```
 
-The smoke tests start their own stack on port 5187 unless one is already running there. Where
-Playwright's own browser does not run, set `PLAYWRIGHT_CHROMIUM` to the path of a system Chromium.
+CI runs the same commands. Before the first smoke test run, install Playwright's browser with
+`npx playwright install chromium` (add `--with-deps` on a fresh Linux machine). Where that browser
+does not run, as on NixOS, set `PLAYWRIGHT_CHROMIUM` to the path of a system Chromium instead. The
+smoke tests start their own stack on port 5187 (`PLAYWRIGHT_PORT`) unless one is already running
+there.
 
 Other scripts: `npm run dev:app` starts only the app; `npm run db:migrate` and
 `npm run db:query -- "select count(*) from user"` work on the local database.
