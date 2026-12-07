@@ -1,47 +1,27 @@
-import { getAlertForUser } from "$lib/api/backend/alerts";
-import {
-  DEFAULT_NOTIFICATION_PREFERENCES,
-  getUser,
-} from "$lib/api/backend/user";
-import { decodeFilterString } from "$lib/filter";
-import type { PageServerLoad } from "./$types";
+import { getUser } from '$lib/api/backend/user';
+import { decodeFilterString } from '$lib/filter';
+import { getSnapshot } from '$lib/server/data';
+import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async (event) => {
-  let alert = null;
-  let user = null;
+export const load: PageServerLoad = async ({ url, platform, locals }) => {
+	const env = platform?.env;
+	const { snapshot, state } = await getSnapshot(env?.DATA);
+	const encoded = url.searchParams.get('filter');
 
-  if (!event.locals.session) {
-    return { alert, user };
-  }
+	let channels = { discord: false, webhook: false };
+	if (locals.user && env?.DB) {
+		const user = await getUser(env.DB, locals.user.id.toString());
+		channels = { discord: Boolean(user?.discord_webhook_url), webhook: Boolean(user?.webhook_url) };
+	}
 
-  const env = event.platform?.env;
-  const db = env?.DB;
-  const filterString = event.url.searchParams.get("filter");
-
-  if (db && event.locals.user) {
-    // Load user data for notification preferences
-    const userRecord = await getUser(db, event.locals.user.id.toString());
-    user = {
-      discord_webhook_url: userRecord?.discord_webhook_url,
-      webhook_url: userRecord?.webhook_url,
-      notification_preferences:
-        userRecord?.notification_preferences ||
-        DEFAULT_NOTIFICATION_PREFERENCES,
-    };
-
-    // Load alert data if filter is provided
-    if (filterString) {
-      const filter = decodeFilterString(filterString);
-      alert = await getAlertForUser(
-        db,
-        event.locals.user.id.toString(),
-        JSON.stringify(filter),
-      );
-    }
-  }
-
-  return {
-    alert,
-    user,
-  };
+	return {
+		listings: snapshot?.listings ?? [],
+		generatedAt: snapshot?.generated_at ?? null,
+		state,
+		/** From a shared link; null when absent or unreadable (then local or default). */
+		urlFilter: encoded ? decodeFilterString(encoded) : null,
+		invalidFilter: Boolean(encoded) && !decodeFilterString(encoded!),
+		signedIn: Boolean(locals.user),
+		channels
+	};
 };

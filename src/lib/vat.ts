@@ -45,6 +45,11 @@ export function vatRate(country: string): number {
 	return VAT_RATES[country]?.rate ?? VAT_RATES[DEFAULT_VAT_COUNTRY].rate;
 }
 
+/** VAT in percent, the unit PriceView and stored alerts use: "DE" → 19. */
+export function vatPercent(country: string): number {
+	return Math.round(vatRate(country) * 1000) / 10;
+}
+
 export const VAT_OPTIONS = Object.entries(VAT_RATES)
 	.map(([code, { name, rate }]) => ({
 		value: code,

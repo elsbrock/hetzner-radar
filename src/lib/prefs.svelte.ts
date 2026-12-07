@@ -1,7 +1,7 @@
 import { browser } from '$app/environment';
 import type { PriceView } from '@server-radar/core';
 import { formatPrice, type Currency } from './format';
-import { DEFAULT_VAT_COUNTRY, VAT_RATES, vatRate } from './vat';
+import { DEFAULT_VAT_COUNTRY, VAT_RATES, vatPercent } from './vat';
 
 /**
  * Per-browser preferences, persisted in localStorage under `sr-settings`
@@ -53,13 +53,11 @@ class Prefs {
 
 	/** How prices are shown everywhere: the visitor's VAT, IPv4 included or not. */
 	get view(): PriceView {
-		return { vatRate: vatRate(this.vatCountry), includeIpv4: this.includeIpv4 };
+		return { vatRate: vatPercent(this.vatCountry), includeIpv4: this.includeIpv4 };
 	}
 
 	get vatLabel(): string {
-		return this.vatCountry === 'NET'
-			? 'excl. VAT'
-			: `incl. ${Math.round(vatRate(this.vatCountry) * 1000) / 10}% VAT`;
+		return this.vatCountry === 'NET' ? 'excl. VAT' : `incl. ${vatPercent(this.vatCountry)}% VAT`;
 	}
 
 	save() {

@@ -5,8 +5,13 @@
 	import Info from '@lucide/svelte/icons/info';
 	import { toasts, dismissToast } from './toast.svelte';
 
-	const icons = { info: Info, success: CircleCheck, danger: CircleAlert };
-	const iconTone = { info: 'text-ink-2', success: 'text-accent', danger: 'text-danger' };
+	const icons = { info: Info, success: CircleCheck, warn: CircleAlert, danger: CircleAlert };
+	const iconTone = {
+		info: 'text-ink-2',
+		success: 'text-accent',
+		warn: 'text-warn',
+		danger: 'text-danger'
+	};
 </script>
 
 <div

@@ -1,53 +1,54 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'vitest';
+import { createDefaultFilter, matchesFilter, type Listing } from '@server-radar/core';
+import { decodeFilterString, encodeFilter, filterForListing } from './filter';
 
-import {
-  createDefaultFilter,
-  decodeFilterString,
-  defaultFilter,
-  encodeFilter,
-  parseStoredFilter,
-} from "./filter";
+const listing = {
+	id: 1,
+	server_type: 'auction',
+	datacenter: 'HEL1-DC2',
+	location: 'Finland',
+	cpu: 'AMD Ryzen 9 5950X',
+	cpu_vendor: 'AMD',
+	cpu_count: 1,
+	cpu_cores: 16,
+	cpu_threads: 32,
+	ram_size: 128,
+	is_ecc: false,
+	nvme_drives: [3840, 3840],
+	sata_drives: [],
+	hdd_drives: [],
+	with_inic: false,
+	with_gpu: false,
+	with_hwr: false,
+	with_rps: false
+} as unknown as Listing;
 
-describe("filter helpers", () => {
-  it("creates a deep copy for the default filter", () => {
-    const copy = createDefaultFilter();
+describe('filter encoding', () => {
+	it('round-trips through the URL form', () => {
+		const filter = createDefaultFilter();
+		filter.selectedCpuModels = ['AMD Ryzen 9 5950X'];
+		expect(decodeFilterString(encodeFilter(filter))).toEqual(filter);
+	});
 
-    expect(copy).not.toBe(defaultFilter);
-    expect(copy.ramInternalSize).not.toBe(defaultFilter.ramInternalSize);
-    expect(copy.ssdNvmeCount).not.toBe(defaultFilter.ssdNvmeCount);
-    expect(copy.selectedCpuModels).not.toBe(defaultFilter.selectedCpuModels);
-  });
+	it('rejects garbage', () => {
+		expect(decodeFilterString('not-a-filter')).toBeNull();
+	});
 
-  it("merges stored filter data with defaults", () => {
-    const stored = JSON.stringify({
-      cpuCount: 4,
-      selectedCpuModels: ["Intel Core i5-12500"],
-    });
+	it('fills fields missing from old URLs with defaults', () => {
+		const old = { ...createDefaultFilter() } as Record<string, unknown>;
+		delete old.diskMode;
+		const decoded = decodeFilterString(encodeFilter(old as never));
+		expect(decoded?.diskMode).toBe('and');
+	});
+});
 
-    const parsed = parseStoredFilter(stored);
+describe('filterForListing', () => {
+	it('matches the listing it was built from', () => {
+		expect(matchesFilter(filterForListing(listing), listing)).toBe(true);
+	});
 
-    expect(parsed).not.toBeNull();
-    expect(parsed?.cpuCount).toBe(4);
-    expect(parsed?.selectedCpuModels).toEqual(["Intel Core i5-12500"]);
-    expect(parsed?.extrasHWR).toBe(null); // inherited from default
-  });
-
-  it("returns null when stored filter is missing or malformed", () => {
-    expect(parseStoredFilter(null)).toBeNull();
-    expect(parseStoredFilter("null")).toBeNull();
-    expect(parseStoredFilter("{")).toBeNull();
-  });
-
-  it("round-trips filters through encode/decode", () => {
-    const filter = {
-      ...createDefaultFilter(),
-      cpuCount: 2,
-      selectedCpuModels: ["AMD Ryzen 9"],
-    };
-
-    const encoded = encodeFilter(filter);
-    const decoded = decodeFilterString(encoded);
-
-    expect(decoded).toEqual(filter);
-  });
+	it('does not match a different drive setup', () => {
+		const other = { ...listing, nvme_drives: [512, 512] };
+		expect(matchesFilter(filterForListing(listing), other)).toBe(false);
+	});
 });

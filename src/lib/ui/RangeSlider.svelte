@@ -29,11 +29,13 @@
 	const hi = $derived(Math.max(min, Math.min(value[1], max)));
 	const pct = (v: number) => ((v - min) / (max - min || 1)) * 100;
 
+	// Moving one thumb leaves the other's stored value untouched, so a value
+	// outside the slider's range (e.g. "no upper limit") survives.
 	function setLo(v: number) {
-		value = [Math.min(v, hi), hi];
+		value = [Math.min(v, hi), value[1]];
 	}
 	function setHi(v: number) {
-		value = [lo, Math.max(v, lo)];
+		value = [value[0], Math.max(v, lo)];
 	}
 </script>
 

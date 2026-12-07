@@ -10,6 +10,7 @@
 		options,
 		label,
 		size = 'md',
+		onchange,
 		class: className = ''
 	}: {
 		value: T;
@@ -17,6 +18,8 @@
 		/** Accessible name for the group. */
 		label: string;
 		size?: 'sm' | 'md';
+		/** Called with the picked value, after `value` is updated. */
+		onchange?: (value: T) => void;
 		class?: string;
 	} = $props();
 
@@ -42,7 +45,10 @@
 				{name}
 				class="sr-only"
 				checked={value === option.value}
-				onchange={() => (value = option.value)}
+				onchange={() => {
+					value = option.value;
+					onchange?.(option.value);
+				}}
 			/>
 			{option.label}
 		</label>

@@ -1,4 +1,4 @@
-export type ToastTone = 'info' | 'success' | 'danger';
+export type ToastTone = 'info' | 'success' | 'warn' | 'danger';
 
 export interface Toast {
 	id: number;
