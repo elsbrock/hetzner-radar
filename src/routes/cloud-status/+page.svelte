@@ -24,7 +24,7 @@
 	import Callout from '$lib/ui/Callout.svelte';
 	import EmptyState from '$lib/ui/EmptyState.svelte';
 	import Skeleton from '$lib/ui/Skeleton.svelte';
-	import { relativeTime } from '$lib/format';
+	import { formatDate, relativeTime } from '$lib/format';
 	import { refreshEvery } from '$lib/live';
 	import { scrollFade } from '$lib/ui/scroll-fade';
 	import { SUPPORTED_VS_AVAILABLE_NOTE } from '$lib/cloud-insights';
@@ -206,10 +206,8 @@
 		return () => controller.abort();
 	});
 
-	const timeOf = (t: number) =>
-		new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-	const dayOf = (t: number) =>
-		new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+	const timeOf = (t: number) => formatDate(t, { hour: '2-digit', minute: '2-digit' });
+	const dayOf = (t: number) => formatDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 
 	/** A bucket's whole span, for the tooltip and table: "Mon 1 Dec, 14:00–16:00". */
 	function bucketLabel(from: number, to: number, span: number): string {
@@ -235,8 +233,8 @@
 			if ((crossed - 1) % every !== 0) return null;
 			const boundary = t - (local(t) % step);
 			if (hours < 24) return timeOf(boundary);
-			return new Date(boundary).toLocaleDateString(
-				'en-GB',
+			return formatDate(
+				boundary,
 				span > HISTORY_RANGES['7d'] ? { day: 'numeric', month: 'short' } : { weekday: 'short' }
 			);
 		});
@@ -244,7 +242,7 @@
 
 	const windowLabel = $derived.by(() => {
 		const fmt = (t: number) =>
-			new Date(t).toLocaleString('en-GB', {
+			formatDate(t, {
 				day: 'numeric',
 				month: 'short',
 				...(range === '30d' ? {} : { hour: '2-digit', minute: '2-digit' })

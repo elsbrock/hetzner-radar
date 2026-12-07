@@ -8,7 +8,7 @@
 		timeTicks,
 		compactNumber
 	} from './scale';
-	import { formatDay } from '$lib/format';
+	import { formatDate, formatDay } from '$lib/format';
 	import { seriesColor, type LineSeries } from './types';
 
 	/**
@@ -85,7 +85,7 @@
 	const formatTick = $derived(
 		xKind === 'time' && areMonthTicks(xTicks)
 			? (t: number) =>
-					new Date(t).toLocaleDateString('en-GB', {
+					formatDate(t, {
 						month: 'short',
 						year: 'numeric',
 						timeZone: 'UTC'

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Listing } from '@server-radar/core';
 import {
 	datacenterName,
+	formatDate,
 	formatDrives,
 	formatPrice,
 	formatSize,
@@ -45,5 +46,23 @@ describe('format', () => {
 	it('names datacenters', () => {
 		expect(datacenterName('FSN1-DC14')).toBe('Falkenstein · DC14');
 		expect(datacenterName('HEL1')).toBe('Helsinki');
+	});
+});
+
+describe('formatDate', () => {
+	it('writes every short month in three letters', () => {
+		const sep = Date.UTC(2026, 8, 24, 14);
+		expect(formatDate(sep, { day: 'numeric', month: 'short', timeZone: 'UTC' })).toBe('24 Sep');
+		expect(formatDate(sep, { month: 'short', year: 'numeric', timeZone: 'UTC' })).toBe('Sep 2026');
+		expect(
+			formatDate(sep, {
+				weekday: 'short',
+				day: 'numeric',
+				month: 'short',
+				hour: '2-digit',
+				minute: '2-digit',
+				timeZone: 'UTC'
+			})
+		).toBe('Thu 24 Sep, 14:00');
 	});
 });

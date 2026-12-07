@@ -83,11 +83,40 @@ export function relativeTime(at: string | number | Date, now: number = Date.now(
 	return rtf.format(Math.round(seconds / 86_400), 'day');
 }
 
+const SHORT_MONTHS = [
+	'Jan',
+	'Feb',
+	'Mar',
+	'Apr',
+	'May',
+	'Jun',
+	'Jul',
+	'Aug',
+	'Sep',
+	'Oct',
+	'Nov',
+	'Dec'
+];
+
+/**
+ * A date as British English writes it ("Mon 7 Dec, 14:00"), with every short
+ * month in three letters: recent ICU writes September as "Sept". Local time
+ * unless the options say `timeZone: 'UTC'`.
+ */
+export function formatDate(t: number | Date, options: Intl.DateTimeFormatOptions): string {
+	const date = typeof t === 'number' ? new Date(t) : t;
+	const month = options.timeZone === 'UTC' ? date.getUTCMonth() : date.getMonth();
+	return new Intl.DateTimeFormat('en-GB', options)
+		.formatToParts(date)
+		.map((p) => (p.type === 'month' && options.month === 'short' ? SHORT_MONTHS[month] : p.value))
+		.join('');
+}
+
 /** "7 Dec" or "7 Dec 2025" when not this year. */
 export function formatDay(day: string | number | Date): string {
 	const date = toDate(day);
 	const sameYear = date.getUTCFullYear() === new Date().getUTCFullYear();
-	return date.toLocaleDateString('en-GB', {
+	return formatDate(date, {
 		day: 'numeric',
 		month: 'short',
 		year: sameYear ? undefined : 'numeric',
