@@ -19,9 +19,9 @@
 	"devDependencies": {
 		"typescript": "6.0.3",
 		"wrangler": "4.171.1",
-		"vitest": "4.1.12",
+		"vitest": "5.1.2",
 		"@cloudflare/workers-types": "5.20261205.1",
-		"@vitest/coverage-v8": "4.1.12",
+		"@vitest/coverage-v8": "5.1.2",
 		"eslint": "10.16.0",
 		"eslint-config-prettier": "10.1.9",
 		"typescript-eslint": "8.75.0",

@@ -35,7 +35,7 @@
 		"prettier": "3.10.2",
 		"prettier-plugin-svelte": "4.2.0",
 		"prettier-plugin-tailwindcss": "0.8.1",
-		"super-sitemap": "1.0.12",
+		"super-sitemap": "2.0.6",
 		"svelte": "5.60.2",
 		"svelte-check": "4.7.9",
 		"tailwindcss": "4.3.5",
@@ -43,7 +43,7 @@
 		"typescript-eslint": "8.75.0",
 		"vite": "8.4.1",
 		"vite-plugin-remove-console": "2.2.0",
-		"vitest": "4.1.12"
+		"vitest": "5.1.2"
 	},
 	"type": "module",
 	"dependencies": {
@@ -55,6 +55,9 @@
 		"better-auth": "~1.6.35"
 	},
 	"overrides": {
-		"esrap": "2.2.13"
+		"esrap": "2.2.13",
+		"better-auth": {
+			"vitest": "$vitest"
+		}
 	}
 }
