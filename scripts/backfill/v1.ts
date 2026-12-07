@@ -15,8 +15,8 @@ import {
 import type { Listing } from '../../packages/core/src/listing';
 
 const DAY_MS = 86_400_000;
-/** v1 stored ram_size in GB, but some rows carry MB: anything this large is MB. */
-const RAM_MB_THRESHOLD = 16_384;
+/** v1 stored ram_size in GB, but some rows carry MB. No auction server has 4 TB, so this much is MB. */
+const RAM_MB_THRESHOLD = 4096;
 
 /** One row of a v1 export, as node:sqlite or the NDJSON gives it. */
 export type V1Row = Record<string, unknown>;

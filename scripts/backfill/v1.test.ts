@@ -158,6 +158,8 @@ describe('fromV1Row', () => {
 		expect(gb.listing.ram_size).toBe(64);
 		expect(gb.ram_converted).toBe(false);
 		expect(mustMap(ndjsonRow({ ram_size: 16384 })).listing.ram_size).toBe(16);
+		expect(mustMap(ndjsonRow({ ram_size: 8192 })).listing.ram_size).toBe(8);
+		expect(mustMap(ndjsonRow({ ram_size: 2048 })).listing.ram_size).toBe(2048);
 	});
 
 	it('skips rows without id, datacenter, cpu, a positive price, a readable time or ram', () => {
