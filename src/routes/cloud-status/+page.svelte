@@ -468,7 +468,7 @@
 								>
 									<button
 										type="button"
-										class="w-full rounded-sm px-1 py-0.5 hover:text-ink max-sm:px-0"
+										class="w-full cursor-pointer rounded-sm px-1 py-0.5 hover:text-ink max-sm:px-0"
 										title="{location.city} · history"
 										onclick={() => openHistory({ kind: 'location', locationId: location.id })}
 									>
@@ -512,7 +512,7 @@
 									>
 										<button
 											type="button"
-											class="flex flex-col items-start text-left"
+											class="flex cursor-pointer flex-col items-start text-left"
 											title="{type.name.toUpperCase()} · history"
 											onclick={() => openHistory({ kind: 'serverType', serverTypeId: type.id })}
 										>
@@ -559,9 +559,11 @@
 														})}
 												>
 													<span class="dot" data-state={state} aria-hidden="true"></span>
-													<span class="figure text-[11px] text-ink-3">
-														{state === 'available' ? '\u00a0' : seen ? shortAge(seen) : 'never'}
-													</span>
+													{#if state !== 'available'}
+														<span class="figure text-[11px] text-ink-3">
+															{seen ? shortAge(seen) : 'never'}
+														</span>
+													{/if}
 												</button>
 											{/if}
 										</td>
@@ -724,11 +726,10 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 0.125rem;
+		vertical-align: middle;
 		border-radius: 0.25rem;
 		padding: 0.375rem 0.25rem;
-	}
-	.cell:hover {
-		background: var(--surface-2);
+		cursor: pointer;
 	}
 	.dot {
 		display: inline-block;
