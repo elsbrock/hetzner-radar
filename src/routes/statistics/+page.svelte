@@ -15,6 +15,7 @@
 	import { prefs } from '$lib/prefs.svelte';
 	import { datacenterName, formatDay, relativeTime } from '$lib/format';
 	import { HISTORY_RANGE_LABELS } from '$lib/constants';
+	import { DATASET_TERMS } from '$lib/dataset';
 
 	let { data } = $props();
 
@@ -279,8 +280,13 @@
 			and are left out. Want a figure for your own search? <a class="link" href="/analyze">
 				Search
 			</a>
-			shows the price history for any filter. The daily prices behind this page are an open dataset:
-			<a class="link" href="/data/history.json">history.json</a>.
+			shows the price history for any filter. The daily prices of the last 90 days are an open dataset:
+			<a class="link" href="/data/history.json" download>history.json</a>.
 		</p>
+		<ul class="mt-2 max-w-prose list-disc pl-4 text-label text-ink-3" aria-label="Dataset terms">
+			{#each DATASET_TERMS as term (term)}
+				<li>{term}</li>
+			{/each}
+		</ul>
 	{/if}
 </div>

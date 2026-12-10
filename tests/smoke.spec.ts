@@ -91,11 +91,13 @@ test('the sitemap lists the pages and the CPUs', async ({ request }) => {
 	expect(body).not.toContain('/design</loc>');
 });
 
-test('the dataset is public and cacheable', async ({ request }) => {
+test('the dataset is a download with its terms', async ({ request }) => {
 	const response = await request.get('/data/history.json');
 	expect(response.status()).toBe(200);
-	expect(response.headers()['access-control-allow-origin']).toBe('*');
+	expect(response.headers()['content-disposition']).toMatch(/^attachment;/);
+	expect(response.headers()['access-control-allow-origin']).toBeUndefined();
 	const data = await response.json();
+	expect(data.terms.length).toBeGreaterThan(0);
 	expect(data.listings.length).toBeGreaterThan(0);
 	expect(data.days.length).toBeGreaterThanOrEqual(30);
 });

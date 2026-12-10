@@ -125,8 +125,10 @@ only what they need of each point. No request holds the whole range. A range
 that is not available falls back to 90 days rather than an empty chart.
 
 The 90-day history is published as a dataset at `/data/history.json`: the
-history format with a description and its source, open to any origin, cached
-for 15 minutes by clients and an hour at the edge. It replaces both the
+history format with a description, its source and the fair-use terms, served
+as a download, cached for 15 minutes by clients and an hour at the edge. It
+sends no CORS header, so other sites cannot load it from the browser; it is
+for scripts and downloads, which credit the site. It replaces both the
 in-browser SQL console and the public `sb.duckdb` file on
 static.radar.iodev.org, which is no longer updated and stays served there as
 a frozen snapshot.
