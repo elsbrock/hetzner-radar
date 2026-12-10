@@ -114,6 +114,9 @@ declare global {
 			errorId?: string;
 		}
 	}
+
+	/** `git describe` of the build (vite.config.ts), shown in the footer. */
+	const __APP_VERSION__: string;
 }
 
 export {};

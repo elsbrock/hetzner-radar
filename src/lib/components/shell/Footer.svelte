@@ -56,8 +56,11 @@
 		</div>
 	</div>
 	<div class="border-t border-line">
-		<p class="mx-auto max-w-7xl px-4 py-4 text-label text-ink-3 sm:px-6">
-			An independent, open-source project. Not affiliated with Hetzner Online GmbH.
-		</p>
+		<div
+			class="mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-4 text-label text-ink-3 sm:px-6"
+		>
+			<p>An independent, open-source project. Not affiliated with Hetzner Online GmbH.</p>
+			<p class="figure" title="Version">{__APP_VERSION__}</p>
+		</div>
 	</div>
 </footer>
