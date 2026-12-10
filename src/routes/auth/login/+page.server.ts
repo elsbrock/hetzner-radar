@@ -1,4 +1,6 @@
+import { dev } from '$app/environment';
 import { getAuth } from '$lib/server/auth';
+import { domainAcceptsMail } from '$lib/server/mail-domain';
 import { rateLimit } from '$lib/session';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -145,6 +147,23 @@ export const actions: Actions = {
 				return fail(400, {
 					error: 'Invalid email format.'
 				});
+			}
+
+			// Bounces hurt the delivery of every other mail, so a code goes out
+			// only to a domain that takes mail, and at most once a minute per
+			// address however many networks ask. Development skips both.
+			if (!dev) {
+				if (!(await domainAcceptsMail(email.slice(email.lastIndexOf('@') + 1)))) {
+					return fail(400, {
+						error: 'That email domain does not receive mail. Please check the address for typos.'
+					});
+				}
+				const perAddress = env.OTP_ADDRESS_LIMIT;
+				if (perAddress && !(await perAddress.limit({ key: `otp:${email}` })).success) {
+					return fail(429, {
+						error: 'A code was just sent to this address. Please wait a minute before asking again.'
+					});
+				}
 			}
 
 			// Better Auth generates and stores the OTP, then hands it to the

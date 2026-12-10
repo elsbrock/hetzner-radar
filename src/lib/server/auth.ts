@@ -67,6 +67,19 @@ function createAuth(env: PlatformEnv) {
 		emailAndPassword: { enabled: false },
 
 		/**
+		 * The email-otp plugin's routes that send mail. The app never calls them
+		 * over HTTP: the login form sends codes through `auth.api` behind its own
+		 * limits (src/routes/auth/login). Left open, they would mail a code to
+		 * any address with no limit we control. Server-side calls are unaffected.
+		 */
+		disabledPaths: [
+			'/email-otp/send-verification-otp',
+			'/email-otp/request-password-reset',
+			'/email-otp/request-email-change',
+			'/forget-password/email-otp'
+		],
+
+		/**
 		 * Column mapping. Better Auth defaults to camelCase columns; this schema is
 		 * snake_case throughout. The `database.casing` option is declared in Better
 		 * Auth's types but never read at runtime (verified in 1.6.25), so the

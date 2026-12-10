@@ -1,5 +1,5 @@
 import { dev } from '$app/environment';
-import type { RequestEvent } from '@sveltejs/kit';
+import { fail, type RequestEvent } from '@sveltejs/kit';
 
 type ActionHandler<R> = (event: RequestEvent) => Promise<R>;
 
@@ -26,22 +26,44 @@ export function rateLimit<R>(handler: ActionHandler<R>, action: string = 'defaul
 			return handler(event);
 		}
 
-		return {
+		// A failure, so forms show the message rather than an unexpected result.
+		return fail(429, {
 			success: false,
-			error: 'Rate limited, please try again later'
-		};
+			error: 'Too many attempts. Please wait a minute and try again.'
+		});
 	};
 }
 
+/**
+ * The client network, as rate limits should see it: an IPv4 address, or an
+ * IPv6 /64, which one machine usually controls whole. Headers a client sets
+ * (user agent, language) would let it pick a fresh limit with every request.
+ */
+export function networkKey(ip: string): string {
+	// IPv4, including IPv4-mapped IPv6 (::ffff:192.0.2.1).
+	const v4 = ip.match(/(\d{1,3}(?:\.\d{1,3}){3})$/);
+	if (v4) return v4[1];
+	if (!ip.includes(':')) return ip;
+	const [head, tail = ''] = ip.toLowerCase().split('::');
+	const left = head ? head.split(':') : [];
+	const right = tail ? tail.split(':') : [];
+	const groups = ip.includes('::')
+		? [...left, ...Array(8 - left.length - right.length).fill('0'), ...right]
+		: left;
+	return `${groups
+		.slice(0, 4)
+		.map((g) => g.replace(/^0+(?=.)/, ''))
+		.join(':')}::/64`;
+}
+
 async function createRequestFingerprint(event: RequestEvent): Promise<string> {
-	const headers = event.request.headers;
-	const userAgent = headers.get('user-agent') || '';
-	const acceptLanguage = headers.get('accept-language') || '';
-
-	// Incorporate the session ID if available
-	const sessionId = event.locals.session?.id || '';
-
-	const rawFingerprint = `${userAgent}-${acceptLanguage}-${sessionId}`;
+	let ip = '';
+	try {
+		ip = event.getClientAddress();
+	} catch {
+		// No address (some test and build contexts): one shared limit.
+	}
+	const rawFingerprint = networkKey(ip);
 
 	// Generate a hash from the combined string (SHA256)
 	const encoder = new TextEncoder();

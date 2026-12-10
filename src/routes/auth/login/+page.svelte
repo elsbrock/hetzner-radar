@@ -25,7 +25,8 @@
 
 	let currentStep = $state(IDENTIFY);
 
-	const RESEND_SECONDS = 30;
+	/** Matches the server's limit of one code per address a minute. */
+	const RESEND_SECONDS = 60;
 	let resendIn = $state(0);
 
 	$effect(() => {
