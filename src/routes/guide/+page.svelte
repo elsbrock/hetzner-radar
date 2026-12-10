@@ -92,7 +92,12 @@
 			<ul class="space-y-1">
 				{#each sections as section (section.id)}
 					<li>
-						<a href="#{section.id}" class="text-sm text-ink-2 hover:text-accent">{section.label}</a>
+						<a
+							href="#{section.id}"
+							class="text-sm text-ink-2 underline-offset-2 hover:text-ink hover:underline"
+						>
+							{section.label}
+						</a>
 					</li>
 				{/each}
 			</ul>

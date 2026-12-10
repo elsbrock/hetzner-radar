@@ -230,7 +230,7 @@
 					{#each board as l (l.id)}
 						{@const left = Date.parse(l.next_reduce_at ?? '') - at}
 						<li
-							class="relative grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-line py-2.5 transition-colors hover:bg-surface sm:grid-cols-[7rem_minmax(0,1fr)_auto]"
+							class="relative grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-line py-2.5 transition-colors hover:bg-surface-2 sm:grid-cols-[7rem_minmax(0,1fr)_auto]"
 						>
 							<span
 								class="readout text-xl sm:text-2xl {left < 60_000 ? 'text-signal' : 'text-accent'}"
@@ -287,7 +287,7 @@
 						<a
 							href="/analyze?filter={encodeFilter(filterForListing(l))}"
 							onclick={(e) => openFrom(e, l)}
-							class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 border-b border-line py-3 transition-colors hover:bg-surface data-active:bg-accent-soft md:grid-cols-[minmax(0,2fr)_5rem_minmax(0,2fr)_minmax(0,1.4fr)_7rem] md:py-2.5"
+							class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 border-b border-line py-3 transition-colors hover:bg-surface-2 data-active:bg-accent-soft md:grid-cols-[minmax(0,2fr)_5rem_minmax(0,2fr)_minmax(0,1.4fr)_7rem] md:py-2.5"
 							data-active={active === l.id || undefined}
 							onpointerenter={() => (active = l.id)}
 							onpointerleave={() => (active = null)}

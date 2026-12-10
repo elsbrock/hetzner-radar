@@ -45,7 +45,7 @@
 		<ul class="border-t border-line-strong">
 			{#each channels as c (c.name)}
 				<li
-					class="relative grid grid-cols-[1.25rem_minmax(0,1fr)] items-baseline gap-x-3 border-b border-line py-4 transition-colors hover:bg-surface sm:grid-cols-[1.25rem_9rem_minmax(0,1fr)]"
+					class="relative grid grid-cols-[1.25rem_minmax(0,1fr)] items-baseline gap-x-3 border-b border-line py-4 transition-colors hover:bg-surface-2 sm:grid-cols-[1.25rem_9rem_minmax(0,1fr)]"
 				>
 					<span class="self-center text-ink-3" aria-hidden="true"><c.icon class="size-4" /></span>
 					<a

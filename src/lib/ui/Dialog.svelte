@@ -76,7 +76,7 @@
 		</div>
 		<button
 			type="button"
-			class="-mt-1 -mr-2 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-2 hover:bg-surface hover:text-ink"
+			class="-mt-1 -mr-2 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink"
 			aria-label="Close"
 			onclick={() => dialog?.close()}
 		>

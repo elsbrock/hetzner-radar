@@ -96,7 +96,7 @@
 			aria-selected={state === 'all'}
 		>
 			<div
-				class="flex min-h-8 items-center gap-1 rounded pr-1 hover:bg-surface"
+				class="flex min-h-8 items-center gap-1 rounded pr-1 hover:bg-surface-2"
 				style:padding-left="{depth * 1.25}rem"
 			>
 				{#if hasChildren}

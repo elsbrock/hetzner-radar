@@ -13,8 +13,8 @@
 
 	const variants: Record<ButtonVariant, string> = {
 		primary: 'bg-signal text-signal-ink hover:bg-signal-strong',
-		secondary: 'border border-line-strong bg-bg text-ink hover:bg-surface',
-		ghost: 'text-ink-2 hover:bg-surface hover:text-ink',
+		secondary: 'border border-line-strong bg-bg text-ink hover:bg-surface-2',
+		ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
 		danger: 'bg-danger-fill text-white hover:opacity-90'
 	};
 

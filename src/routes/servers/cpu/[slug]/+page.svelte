@@ -228,7 +228,7 @@
 			<ul class="border-t border-line">
 				{#each variants as v (`${v.ramSize}-${v.isEcc}-${v.nvme.count}-${v.nvme.size}-${v.sata.size}-${v.hdd.size}`)}
 					<li
-						class="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-line py-3 transition-colors hover:bg-surface md:grid-cols-[8rem_minmax(0,1fr)_6rem_10rem_7rem] md:items-baseline"
+						class="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-line py-3 transition-colors hover:bg-surface-2 md:grid-cols-[8rem_minmax(0,1fr)_6rem_10rem_7rem] md:items-baseline"
 					>
 						<a
 							href={variantHref(v)}
@@ -262,7 +262,7 @@
 				{#each related as r (r.slug)}
 					{@const from = cheapestListing(r.listings, cost)}
 					<li
-						class="relative flex items-baseline justify-between gap-4 border-b border-line py-3 transition-colors hover:bg-surface"
+						class="relative flex items-baseline justify-between gap-4 border-b border-line py-3 transition-colors hover:bg-surface-2"
 					>
 						<div class="min-w-0">
 							<a

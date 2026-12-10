@@ -8,7 +8,7 @@
 
 <button
 	type="button"
-	class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-label text-ink-3 transition-colors hover:bg-surface hover:text-ink"
+	class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-label text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
 	aria-pressed={table}
 	onclick={() => (table = !table)}
 >

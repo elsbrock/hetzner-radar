@@ -64,7 +64,7 @@
 	{@const l = group.listings[0]}
 	<button
 		type="button"
-		class="text-left font-medium text-ink hover:text-accent focus-visible:text-accent"
+		class="text-left font-medium text-ink underline-offset-2 hover:underline focus-visible:underline"
 		onclick={(e) => {
 			e.stopPropagation();
 			onselect(group);

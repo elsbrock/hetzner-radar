@@ -38,7 +38,7 @@
 				<li class="shrink-0 snap-start lg:min-w-0">
 					<button
 						type="button"
-						class="rounded-md border border-line-strong px-3 py-2 text-left whitespace-nowrap hover:border-ink-3 hover:bg-surface lg:flex lg:size-full lg:flex-col lg:whitespace-normal"
+						class="rounded-md border border-line-strong px-3 py-2 text-left whitespace-nowrap hover:border-ink-3 hover:bg-surface-2 lg:flex lg:size-full lg:flex-col lg:whitespace-normal"
 						onclick={() => onpick(setup.filter())}
 						aria-label="{setup.label}: {setup.detail}. {servers(setup.count)} from {prefs.price(
 							setup.from,

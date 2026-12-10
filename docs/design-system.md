@@ -61,7 +61,7 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
 
 | Token                                                                        | Use                                                                                                                    |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `bg`, `surface`, `surface-2`                                                 | Page, hover and quiet fills, and one step more                                                                         |
+| `bg`, `surface`, `surface-2`                                                 | Page, quiet fills, and one step more: hover and selected fills                                                         |
 | `line`, `line-strong`                                                        | Rules: `line` between rows, `line-strong` opens a section                                                              |
 | `ink`, `ink-2`, `ink-3`                                                      | Text: primary, secondary, metadata                                                                                     |
 | `signal`                                                                     | The brand orange as a fill: the one primary action, the live mark, the figure that matters. Text on it is `signal-ink` |
@@ -115,6 +115,12 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
    phone only as a last resort, with `scroll-fade`.
 6. **Every page works from 360px wide**, in both themes.
 7. **No component libraries.** A missing primitive goes in `src/lib/ui` and on `/design`.
+8. **Everything clickable shows it.** Links, buttons, `summary`, form controls and the
+   interactive roles get the pointer cursor from the base styles; anything else made clickable
+   adds `cursor-pointer`. On hover, a control or row with a shape fills `surface-2` and its text
+   turns `ink`, and the primary button deepens to `signal-strong`. A segment or tab, whose
+   current one is already marked, only turns its text `ink`. A `.link` makes its underline
+   solid; other clickable text turns `ink` and underlines.
 
 ## Components
 

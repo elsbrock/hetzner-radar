@@ -47,7 +47,7 @@
 		{@const more = chip.gain === 1 ? '1 more server' : `${chip.gain} more servers`}
 		<button
 			type="button"
-			class="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-line-strong pr-2 pl-3 text-label text-ink hover:border-ink-3 hover:bg-surface"
+			class="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-line-strong pr-2 pl-3 text-label text-ink hover:border-ink-3 hover:bg-surface-2"
 			onclick={() => remove(i)}
 			title={chip.gain > 0 ? `Without this: ${more}` : undefined}
 			aria-label="Remove {chip.label}{chip.gain > 0 ? `, which shows ${more}` : ''}"

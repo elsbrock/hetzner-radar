@@ -26,7 +26,7 @@
 	{#each rows as row (row.key)}
 		<li class="grid grid-cols-[minmax(6rem,38%)_1fr] items-center gap-3 text-sm">
 			<span class="min-w-0 truncate text-ink" title={row.note ?? row.label}>
-				{#if row.href}<a href={row.href} class="hover:underline">
+				{#if row.href}<a href={row.href} class="underline-offset-2 hover:underline">
 						{row.label}
 					</a>{:else}{row.label}{/if}
 			</span>

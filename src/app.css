@@ -192,6 +192,29 @@
 		color: inherit;
 	}
 
+	/*
+	 * Everything clickable shows the pointer. Zero specificity, so a
+	 * component's own cursor (a slider thumb's grab) still wins.
+	 */
+	:where(
+		a[href],
+		button,
+		summary,
+		select,
+		[role='button'],
+		[role='tab'],
+		[role='option'],
+		[role='menuitem'],
+		[role='switch'],
+		input:is([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='submit']),
+		label:has(input:is([type='checkbox'], [type='radio']))
+	) {
+		cursor: pointer;
+	}
+	:where(:disabled, [aria-disabled='true'], label:has(input:disabled)) {
+		cursor: not-allowed;
+	}
+
 	h1,
 	h2,
 	h3 {
@@ -327,7 +350,7 @@
 		vertical-align: top;
 	}
 	.table-ui :where(tbody tr:hover) {
-		background: var(--surface);
+		background: var(--surface-2);
 	}
 	/* A chart's table view: it lists every point, so rows and cells are tighter. */
 	.table-ui.table-dense :where(th, td) {

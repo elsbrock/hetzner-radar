@@ -80,7 +80,7 @@
 			<ul class="border-t border-line-strong">
 				{#each places as place (place.href)}
 					<li
-						class="relative grid gap-x-4 border-b border-line py-3 transition-colors hover:bg-surface sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline"
+						class="relative grid gap-x-4 border-b border-line py-3 transition-colors hover:bg-surface-2 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline"
 					>
 						<a
 							href={place.href}

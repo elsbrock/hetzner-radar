@@ -25,7 +25,7 @@
 
 	const classes = $derived(
 		cn(
-			'inline-flex shrink-0 items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-50',
+			'inline-flex shrink-0 items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:pointer-events-none disabled:opacity-50',
 			size === 'sm' ? 'size-8' : 'size-10 sm:size-9',
 			className
 		)

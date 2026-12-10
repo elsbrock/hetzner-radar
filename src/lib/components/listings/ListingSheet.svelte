@@ -239,7 +239,7 @@
 									<td>
 										<button
 											type="button"
-											class="text-left hover:text-accent"
+											class="text-left underline-offset-2 hover:underline"
 											onclick={() => (activeId = offer.id)}
 										>
 											{datacenterName(offer.datacenter)}

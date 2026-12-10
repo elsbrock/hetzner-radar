@@ -103,7 +103,7 @@
 		{#each DEAL_CATEGORIES as c (c.id)}
 			<a
 				href="#{c.anchor}"
-				class="shrink-0 rounded-md border border-line px-2.5 py-1 text-label text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+				class="shrink-0 rounded-md border border-line px-2.5 py-1 text-label text-ink-2 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink"
 			>
 				{c.title}
 			</a>
@@ -138,7 +138,7 @@
 							{@const unit = perUnit(category, l)}
 							{@const price = prefs.price(monthlyPrice(l, prefs.view))}
 							<li
-								class="relative grid grid-cols-[1.75rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-3 border-b border-line py-3 transition-colors hover:bg-surface"
+								class="relative grid grid-cols-[1.75rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-3 border-b border-line py-3 transition-colors hover:bg-surface-2"
 							>
 								<span class="figure text-label text-ink-3">{String(i + 1).padStart(2, '0')}</span>
 								<div class="min-w-0">

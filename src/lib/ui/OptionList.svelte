@@ -62,7 +62,7 @@
 				</p>
 			{/if}
 			<label
-				class="flex min-h-8 cursor-pointer items-center gap-2.5 rounded px-1 text-sm text-ink select-none hover:bg-surface"
+				class="flex min-h-8 cursor-pointer items-center gap-2.5 rounded px-1 text-sm text-ink select-none hover:bg-surface-2"
 			>
 				<input
 					type="checkbox"
