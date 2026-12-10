@@ -131,20 +131,15 @@ function createAuth(env: PlatformEnv) {
 							email: 'no-reply@radar.iodev.org'
 						},
 						to: email,
-						subject: 'Your Magic Sign-In Code',
-						text: `Greetings!
-
-You've requested to sign in to Server Radar. Here's your magic code:
+						subject: `${otp} is your Server Radar sign-in code`,
+						text: `Your sign-in code for Server Radar:
 
   ${otp}
 
-You've got 15 minutes to use it before it expires. If you didn't request
-this, just ignore this email – no action needed on your part.
+It expires in 15 minutes. If you didn't try to sign in, ignore this email: without the code, nothing happens.
 
-Cheers,
-Server Radar
 --
-https://radar.iodev.org/`
+Server Radar · https://radar.iodev.org/`
 					});
 				}
 			}),

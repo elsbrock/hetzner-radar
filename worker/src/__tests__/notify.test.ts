@@ -23,6 +23,20 @@ const priceAlert = (
 			{ id: 3122274, price: 79.5, seen: '2026-12-07T10:00:00.000Z' },
 			{ id: 3122275, price: 81, seen: '2026-12-07T10:00:00.000Z' },
 		],
+		servers: [
+			{
+				id: 3122274,
+				price: 96.42,
+				spec: 'Intel Core i7-6700 · 64 GB · 2 × 512 GB NVMe · FSN1-DC14',
+				url: 'https://www.hetzner.com/sb/?freetext=3122274',
+			},
+			{
+				id: 3122275,
+				price: 98.2,
+				spec: 'Intel Xeon E3-1275 v6 · 64 GB ECC · 2 × 480 GB SATA · NBG1-DC3',
+				url: 'https://www.hetzner.com/sb/?freetext=3122275',
+			},
+		],
 	},
 	...overrides,
 });
@@ -119,11 +133,61 @@ describe('email text', () => {
 		}
 	});
 
-	it('states the price-alert target and trigger', () => {
+	it('names the price alert, its target and the matched servers', () => {
 		const { subject, text } = renderEmail(priceAlert(), APP);
-		expect(subject).toBe('Price Alert: Target Price Reached');
-		expect(text).toContain('Target Price: 100.00 EUR (incl. 19% VAT)');
-		expect(text).toContain('Trigger Price: 96.42 EUR (incl. 19% VAT and IPv4 cost)');
+		expect(subject).toBe('Price alert "Cheap AX42": 2 servers from €96.42');
+		expect(text).toContain('found 2 servers at or below €100.00 a month (incl. 19% VAT and IPv4).');
+		expect(text).toContain(
+			'  €96.42  Intel Core i7-6700 · 64 GB · 2 × 512 GB NVMe · FSN1-DC14\n          https://www.hetzner.com/sb/?freetext=3122274',
+		);
+		expect(text).toContain(`${APP}/alerts?view=7`);
+		expect(text).toContain('This alert has fired and is now closed.');
+	});
+
+	it('writes net prices as excl. VAT', () => {
+		const base = priceAlert().alert;
+		const { text } = renderEmail(priceAlert({ alert: { ...base, vatRate: 0, includesIpv4: false } }), APP);
+		expect(text).toContain('(excl. VAT).');
+	});
+
+	it('lists at most ten servers and counts the rest', () => {
+		const base = priceAlert().alert;
+		const servers = Array.from({ length: 13 }, (_, i) => ({ id: i, price: 90 + i, spec: `Server ${i}`, url: `https://h/${i}` }));
+		const { subject, text } = renderEmail(priceAlert({ alert: { ...base, servers } }), APP);
+		expect(subject).toBe('Price alert "Cheap AX42": 13 servers from €96.42');
+		expect(text).toContain('Server 9');
+		expect(text).not.toContain('Server 10');
+		expect(text).toContain('…and 3 more');
+	});
+
+	it('names one cloud change in the subject and links to the Console when in stock', () => {
+		const { subject, text } = renderEmail(cloudAlert({ email: true, discord: false, webhook: false }), APP);
+		expect(subject).toBe('CAX11 is in stock in FSN1');
+		expect(text).toContain('  In stock   CAX11 in FSN1 (alert "CAX")');
+		expect(text).toContain('Create it: https://console.hetzner.com/create/server?type=cax11&');
+		expect(text).toContain('This alert has fired and is paused. Re-arm it for the next change:');
+	});
+
+	it('reports a sold-out type without good news or a Console link', () => {
+		const notification = cloudAlert({ email: true, discord: false, webhook: false });
+		notification.matches[0].change.eventType = 'unavailable';
+		const { subject, text } = renderEmail(notification, APP);
+		expect(subject).toBe('CAX11 is sold out in FSN1');
+		expect(text).toContain('  Sold out   CAX11 in FSN1 (alert "CAX")');
+		expect(text).not.toContain('console.hetzner.com');
+		expect(text.toLowerCase()).not.toContain('good news');
+	});
+
+	it('counts several cloud changes in the subject', () => {
+		const notification = cloudAlert({ email: true, discord: false, webhook: false });
+		const first = notification.matches[0];
+		notification.matches.push({
+			alert: { ...first.alert, id: 'c2', name: 'Arm' },
+			change: { ...first.change, locationId: 2, locationName: 'hel1' },
+		});
+		const { subject, text } = renderEmail(notification, APP);
+		expect(subject).toBe('Hetzner Cloud: 2 availability changes');
+		expect(text).toContain('These alerts have fired and are paused.');
 	});
 });
 
@@ -153,7 +217,10 @@ describe('dispatch', () => {
 			{ channel: 'webhook', success: false, error: 'boom' },
 			{ channel: 'email', success: true },
 		]);
-		expect(d.email).toHaveBeenCalledWith('a@example.com', expect.objectContaining({ subject: 'Price Alert: Target Price Reached' }));
+		expect(d.email).toHaveBeenCalledWith(
+			'a@example.com',
+			expect.objectContaining({ subject: 'Price alert "Cheap AX42": 2 servers from €96.42' }),
+		);
 	});
 
 	it('does nothing for channels the user has not enabled', async () => {

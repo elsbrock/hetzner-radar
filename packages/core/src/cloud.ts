@@ -61,3 +61,8 @@ export interface AvailabilityDataPoint {
 	/** The state in effect at the window start. Seeds the step function. */
 	seed?: boolean;
 }
+
+/** Same URL shape as the Create buttons on hetzner.com's own pricing pages. */
+export function consoleCreateUrl(type: string, location: string): string {
+	return `https://console.hetzner.com/create/server?type=${type}&useIPv4=true&useIPv6=false&usePrivateNet=false&location=${location}`;
+}

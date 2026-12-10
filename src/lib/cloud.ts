@@ -64,10 +64,7 @@ export function lastSeenAt(
 	return status.lastSeenAvailable?.[`${locationId}-${typeId}`] ?? null;
 }
 
-/** Same URL shape as the Create buttons on hetzner.com's own pricing pages. */
-export function consoleCreateUrl(type: string, location: string): string {
-	return `https://console.hetzner.com/create/server?type=${type}&useIPv4=true&useIPv6=false&usePrivateNet=false&location=${location}`;
-}
+export { consoleCreateUrl } from '@server-radar/core';
 
 /** The engine polls every minute; five without an update means it is behind. */
 const STATUS_STALE_AFTER_MS = 5 * 60_000;

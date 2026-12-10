@@ -25,6 +25,18 @@ export interface PriceAlertEvent {
 	/** Net price of the cheapest matched listing. */
 	lowestAuctionPrice: number;
 	matches: Array<{ id: number; price: number; seen: string }>;
+	/** The matches as the email lists them: cheapest first, priced in the alert's own view. */
+	servers: MatchedServer[];
+}
+
+export interface MatchedServer {
+	id: number;
+	/** Monthly, in the alert's price view. */
+	price: number;
+	/** "Intel Core i7-6700 · 64 GB · 2 × 512 GB NVMe · FSN1-DC14" */
+	spec: string;
+	/** Where to buy it on hetzner.com. */
+	url: string;
 }
 
 export interface CloudChange {

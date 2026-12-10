@@ -2,10 +2,19 @@
  * Price alerts: select the alerts a snapshot satisfies, notify, and retire them.
  */
 
-import { matchesFilter, meetsTarget, monthlyPrice, parseFilter, type Listing, type PriceView, type ServerFilter } from '@server-radar/core';
+import {
+	hetznerUrl,
+	matchesFilter,
+	meetsTarget,
+	monthlyPrice,
+	parseFilter,
+	type Listing,
+	type PriceView,
+	type ServerFilter,
+} from '@server-radar/core';
 import type { Env } from '../env';
 import { dispatch, type Deliverers } from '../notify/dispatch';
-import type { Notification } from '../notify/types';
+import type { MatchedServer, Notification } from '../notify/types';
 
 /** One `price_alert` row joined with its user. Booleans arrive as 0/1 from D1. */
 export interface AlertRow {
@@ -105,8 +114,40 @@ function notificationFor(t: TriggeredAlert): Notification {
 			triggerPrice: t.triggerPrice,
 			lowestAuctionPrice: t.lowest.price,
 			matches: t.matches.map((l) => ({ id: l.id, price: l.price, seen: l.seen })),
+			servers: matchedServers(t.matches, viewOf(alert)),
 		},
 	};
+}
+
+/** "1 TB", "512 GB", as the site writes drive sizes. */
+function formatSize(gb: number): string {
+	if (gb < 1000) return `${gb} GB`;
+	const tb = gb / 1000;
+	return `${Number.isInteger(tb) ? tb : Number(tb.toFixed(2))} TB`;
+}
+
+/** "2 × 512 GB" for equal drives, "512 GB + 1 TB" otherwise. */
+function formatDrives(sizes: number[]): string {
+	if (sizes.every((s) => s === sizes[0])) {
+		return sizes.length === 1 ? formatSize(sizes[0]) : `${sizes.length} × ${formatSize(sizes[0])}`;
+	}
+	return sizes.map(formatSize).join(' + ');
+}
+
+/** "Intel Core i7-6700 · 64 GB · 2 × 512 GB NVMe · FSN1-DC14" */
+export function specLine(l: Listing): string {
+	const parts = [l.cpu_count > 1 ? `${l.cpu_count} × ${l.cpu}` : l.cpu, `${l.ram_size} GB${l.is_ecc ? ' ECC' : ''}`];
+	if (l.nvme_drives.length) parts.push(`${formatDrives(l.nvme_drives)} NVMe`);
+	if (l.sata_drives.length) parts.push(`${formatDrives(l.sata_drives)} SATA`);
+	if (l.hdd_drives.length) parts.push(`${formatDrives(l.hdd_drives)} HDD`);
+	parts.push(l.datacenter);
+	return parts.join(' · ');
+}
+
+function matchedServers(listings: Listing[], view: PriceView): MatchedServer[] {
+	return listings
+		.map((l) => ({ id: l.id, price: monthlyPrice(l, view), spec: specLine(l), url: hetznerUrl(l, 'alert email') }))
+		.sort((a, b) => a.price - b.price);
 }
 
 /** Notifies, then records history and matches and deletes the alert, in one batch. */

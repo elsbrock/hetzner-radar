@@ -6,6 +6,7 @@
  * `cloud_alert.triggered`, version 1): keep field names and order.
  */
 
+import { consoleCreateUrl } from '@server-radar/core';
 import type { CloudMatch, Notification, PriceAlertEvent } from './types';
 
 export interface EmailMessage {
@@ -94,74 +95,92 @@ function describeAction(eventType: 'available' | 'unavailable'): string {
 	return eventType === 'available' ? 'is now available' : 'is no longer available';
 }
 
+/*
+ * Email is plain text. Paragraphs are single lines, so mail clients wrap them
+ * to the screen; only lists are laid out by hand. No line may end in
+ * whitespace (DKIM body hash).
+ */
+
+/** The most servers a price alert email lists; the rest are on the site. */
+const EMAIL_MAX_SERVERS = 10;
+
+const euro = (value: number) => `€${value.toFixed(2)}`;
+
+/** What an alert's prices include: "incl. 19% VAT and IPv4", "excl. VAT". */
+function priceTerms(vatRate: number, includesIpv4: boolean): string {
+	if (vatRate > 0) return `incl. ${vatRate}% VAT${includesIpv4 ? ' and IPv4' : ''}`;
+	return includesIpv4 ? 'excl. VAT, incl. IPv4' : 'excl. VAT';
+}
+
+function signature(appUrl: string): string[] {
+	return ['', '--', `Server Radar · ${appUrl}/`];
+}
+
 function priceAlertEmail(alert: PriceAlertEvent, appUrl: string): EmailMessage {
-	const ipv4 = alert.includesIpv4 ? ' and IPv4 cost' : '';
-	const text = [
-		'Hi there,',
+	const count = alert.servers.length;
+	const listed = alert.servers.slice(0, EMAIL_MAX_SERVERS);
+	const width = Math.max(0, ...listed.map((s) => euro(s.price).length));
+	const indent = ' '.repeat(2 + width + 2);
+
+	const lines = [
+		`Your price alert "${alert.alertName}" found ${count === 1 ? '1 server' : `${count} servers`} at or below ${euro(alert.targetPrice)} a month (${priceTerms(alert.vatRate, alert.includesIpv4)}).`,
 		'',
-		'good news! The target price for one of your alerts has been reached.',
+	];
+	for (const server of listed) {
+		lines.push(`  ${euro(server.price).padStart(width)}  ${server.spec}`, `${indent}${server.url}`);
+	}
+	if (count > listed.length) lines.push(`  …and ${count - listed.length} more`);
+	lines.push(
 		'',
-		`         Filter: ${alert.alertName}`,
-		`   Target Price: ${alert.targetPrice.toFixed(2)} EUR (incl. ${alert.vatRate}% VAT)`,
-		`  Trigger Price: ${alert.triggerPrice.toFixed(2)} EUR (incl. ${alert.vatRate}% VAT${ipv4})`,
-		'',
-		'View the matched auctions directly:',
-		'',
+		'All matches on Server Radar:',
 		`  ${alertLink(appUrl, alert.alertId)}`,
 		'',
-		'Please note that Server Radar may notice prices with a delay of up to 5',
-		'minutes and the server you are looking for may not be available anymore.',
+		'Server Radar checks the auction every minute, but auctions move fast: a server may already be sold.',
 		'',
-		'Fingers crossed!',
-		'',
-		'Cheers,',
-		'Server Radar',
-		'--',
-		`${appUrl}/`,
-	];
-	return { subject: 'Price Alert: Target Price Reached', text: text.join('\n') };
+		`This alert has fired and is now closed. To keep watching, set up a new one at ${appUrl}/alerts`,
+		...signature(appUrl),
+	);
+	return {
+		subject: `Price alert "${alert.alertName}": ${count === 1 ? '1 server' : `${count} servers`} from ${euro(alert.triggerPrice)}`,
+		text: lines.join('\n'),
+	};
 }
 
 function cloudEmail(matches: CloudMatch[], appUrl: string): EmailMessage {
-	const plural = matches.length > 1;
-	const count = matches.length;
-	const lines = [
-		'Hi there,',
-		'',
-		`good news! The availability for ${plural ? 'some of your cloud alerts has' : 'one of your cloud alerts has'} changed.`,
-		'',
-	];
+	const label = (state: 'available' | 'unavailable') => (state === 'available' ? 'In stock' : 'Sold out');
+	const indent = ' '.repeat(2 + 'In stock'.length + 3);
+
+	const lines = ['Hetzner Cloud availability changed:', ''];
 	for (const { alert, change } of matches) {
-		lines.push(
-			`         Alert: ${alert.name}`,
-			`    Server Type: ${change.serverTypeName}`,
-			`      Location: ${change.locationName}`,
-			`        Status: ${describeAction(change.eventType)}`,
-			'',
-		);
+		const type = change.serverTypeName.toUpperCase();
+		const location = change.locationName.toUpperCase();
+		lines.push(`  ${label(change.eventType)}   ${type} in ${location} (alert "${alert.name}")`);
+		if (change.eventType === 'available') {
+			lines.push(`${indent}Create it: ${consoleCreateUrl(change.serverTypeName, change.locationName)}`);
+		}
 	}
+
+	const alerts = new Set(matches.map((m) => m.alert.id)).size;
 	lines.push(
-		'View current availability status directly:',
 		'',
-		`  ${appUrl}/cloud-status`,
+		"Hetzner's stock report is a hint, not a guarantee, so a type can be gone again by the time you try. Server Radar checks once a minute.",
 		'',
-		'Please note that Server Radar may notice availability changes with a delay',
-		'of up to 2 minutes and the server you are looking for may not be available',
-		'anymore when you check.',
+		`Current availability: ${appUrl}/cloud-status`,
 		'',
-		'Fingers crossed!',
-		'',
-		'Cheers,',
-		'Server Radar',
-		'--',
-		'',
-		'You are receiving this because you have set up cloud alerts.',
-		`To manage your alerts, visit: ${appUrl}/alerts`,
+		alerts === 1
+			? 'This alert has fired and is paused. Re-arm it for the next change:'
+			: 'These alerts have fired and are paused. Re-arm them for the next change:',
+		`  ${cloudStatusLink(appUrl)}`,
+		...signature(appUrl),
 	);
-	return {
-		subject: `Cloud Alert - ${count} Change${plural ? 's' : ''}`,
-		text: lines.join('\n'),
-	};
+
+	let subject = `Hetzner Cloud: ${matches.length} availability changes`;
+	if (matches.length === 1) {
+		const { change } = matches[0];
+		const state = change.eventType === 'available' ? 'in stock' : 'sold out';
+		subject = `${change.serverTypeName.toUpperCase()} is ${state} in ${change.locationName.toUpperCase()}`;
+	}
+	return { subject, text: lines.join('\n') };
 }
 
 export function renderEmail(notification: Notification, appUrl: string): EmailMessage {

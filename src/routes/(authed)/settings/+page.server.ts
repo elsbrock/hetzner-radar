@@ -304,17 +304,13 @@ export const actions: Actions = {
 				email: 'mail@radar.iodev.org'
 			},
 			to: userEmail,
-			subject: 'Account Deleted',
-			text: `Greetings!
+			subject: 'Your Server Radar account has been deleted',
+			text: `Your Server Radar account has been deleted, together with your alerts, alert history and notification settings.
 
-This is to notify you that your account on Server Radar has been successfully deleted.
+If you have a minute, tell us why: reply to this email, or write via https://radar.iodev.org/contact
 
-We're sad to see you go and hope you'll come back soon. If you have any feedback, we'd love to hear it.
-
-Cheers,
-Server Radar
 --
-https://radar.iodev.org/`
+Server Radar · https://radar.iodev.org/`
 		});
 
 		throw redirect(302, '/');
