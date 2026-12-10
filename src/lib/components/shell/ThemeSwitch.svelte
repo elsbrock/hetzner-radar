@@ -19,7 +19,11 @@
 	}
 </script>
 
-<IconButton label="{labels[prefs.theme]} (click to change)" onclick={cycle}>
+<IconButton
+	label="{labels[prefs.theme]} (click to change)"
+	class="hover:bg-surface-2"
+	onclick={cycle}
+>
 	{#if prefs.theme === 'light'}
 		<Sun class="size-4" />
 	{:else if prefs.theme === 'dark'}

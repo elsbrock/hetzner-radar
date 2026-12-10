@@ -43,7 +43,7 @@
 				<a
 					href={item.href}
 					aria-current={active(item.href) ? 'page' : undefined}
-					class="relative rounded-md px-2.5 py-1.5 text-sm text-ink-2 transition-colors after:absolute after:inset-x-2.5 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-signal after:opacity-0 after:transition-opacity hover:bg-surface hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:after:opacity-100"
+					class="relative rounded-md px-2.5 py-1.5 text-sm text-ink-2 transition-colors after:absolute after:inset-x-2.5 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-signal after:opacity-0 after:transition-opacity hover:bg-surface-2 hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:after:opacity-100"
 				>
 					{item.label}
 				</a>
@@ -54,7 +54,7 @@
 			<button
 				type="button"
 				onclick={() => (pricesOpen = true)}
-				class="hidden h-9 items-center gap-1.5 rounded-md px-2.5 text-label text-ink-2 hover:bg-surface hover:text-ink sm:inline-flex"
+				class="hidden h-9 items-center gap-1.5 rounded-md px-2.5 text-label text-ink-2 hover:bg-surface-2 hover:text-ink sm:inline-flex"
 				title="Change how prices are shown"
 			>
 				<span class="sr-only">Prices: </span>
@@ -63,14 +63,24 @@
 			</button>
 			<ThemeSwitch />
 			{#if signedIn}
-				<IconButton label="Alerts" href="/alerts"><Bell class="size-4" /></IconButton>
-				<IconButton label="Account settings" href="/settings" class="hidden sm:inline-flex">
+				<IconButton label="Alerts" href="/alerts" class="hover:bg-surface-2">
+					<Bell class="size-4" />
+				</IconButton>
+				<IconButton
+					label="Account settings"
+					href="/settings"
+					class="hidden hover:bg-surface-2 sm:inline-flex"
+				>
 					<Settings class="size-4" />
 				</IconButton>
 			{:else}
 				<Button size="sm" href="/auth/login" class="ml-1">Sign in</Button>
 			{/if}
-			<IconButton label="Menu" class="lg:hidden" onclick={() => (menuOpen = true)}>
+			<IconButton
+				label="Menu"
+				class="hover:bg-surface-2 lg:hidden"
+				onclick={() => (menuOpen = true)}
+			>
 				<Menu class="size-5" />
 			</IconButton>
 		</div>
@@ -87,18 +97,18 @@
 			<a
 				href={item.href}
 				aria-current={active(item.href) ? 'page' : undefined}
-				class="rounded-md px-2 py-2.5 text-ink hover:bg-surface aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent"
+				class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent"
 			>
 				{item.label}
 			</a>
 		{/each}
 		{#if signedIn}
-			<a href="/alerts" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface">Alerts</a>
-			<a href="/settings" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface">Settings</a>
+			<a href="/alerts" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2">Alerts</a>
+			<a href="/settings" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2">Settings</a>
 			<form method="POST" action="/auth/logout">
 				<button
 					type="submit"
-					class="w-full rounded-md px-2 py-2.5 text-left text-ink hover:bg-surface"
+					class="w-full rounded-md px-2 py-2.5 text-left text-ink hover:bg-surface-2"
 				>
 					Sign out
 				</button>
