@@ -28,7 +28,7 @@
 		"@tailwindcss/vite": "4.3.5",
 		"@types/node": "24.19.4",
 		"eslint": "10.16.0",
-		"eslint-config-prettier": "10.1.9",
+		"eslint-config-prettier": "10.2.0",
 		"eslint-plugin-svelte": "3.24.1",
 		"globals": "17.15.0",
 		"lz-string": "1.5.0",
@@ -41,7 +41,7 @@
 		"tailwindcss": "4.3.5",
 		"typescript": "6.0.3",
 		"typescript-eslint": "8.75.0",
-		"vite": "8.4.1",
+		"vite": "8.4.2",
 		"vite-plugin-remove-console": "2.2.0",
 		"vitest": "5.1.2"
 	},
@@ -51,11 +51,11 @@
 		"@fontsource-variable/doto": "5.3.1",
 		"@fontsource/ibm-plex-mono": "5.3.2",
 		"@fontsource/ibm-plex-sans": "5.3.1",
-		"@lucide/svelte": "1.88.0",
+		"@lucide/svelte": "1.89.0",
 		"better-auth": "~1.6.35"
 	},
 	"overrides": {
-		"esrap": "2.2.13",
+		"esrap": "2.4.2",
 		"better-auth": {
 			"vitest": "$vitest"
 		}
