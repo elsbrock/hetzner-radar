@@ -24,6 +24,8 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - run: npx vitest run
+      # Renovate automerges into main, which deploys; catch a broken build here.
+      - run: npm run build
       - name: Engine
         working-directory: worker
         run: |
