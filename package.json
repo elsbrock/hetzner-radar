@@ -22,7 +22,7 @@
 	},
 	"devDependencies": {
 		"@playwright/test": "1.65.2",
-		"@sveltejs/adapter-cloudflare": "7.2.10",
+		"@sveltejs/adapter-cloudflare": "8.0.4",
 		"@sveltejs/kit": "2.70.4",
 		"@sveltejs/vite-plugin-svelte": "7.3.3",
 		"@tailwindcss/vite": "4.3.5",
