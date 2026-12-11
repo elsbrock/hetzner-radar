@@ -1,28 +1,25 @@
 {
-	"extends": ["config:best-practices", ":separateMultipleMajorReleases"],
+	"extends": ["config:best-practices"],
 	"packageRules": [
 		{
-			"description": "Group all GitHub Actions digest updates",
-			"groupName": "github-actions",
-			"matchManagers": ["github-actions"],
-			"matchUpdateTypes": ["digest", "pin", "minor", "patch"],
+			"description": "Group and automerge non-major updates",
+			"groupName": "all-minor-patch",
+			"matchUpdateTypes": ["minor", "patch", "digest", "pin"],
+			"matchPackageNames": ["!better-auth", "!@better-auth/**"],
 			"automerge": true
 		},
 		{
-			"description": "Automerge minor and patch updates",
-			"groupName": "all-minor-patch",
-			"matchUpdateTypes": ["minor", "patch", "digest", "pin"],
-			"automerge": true,
-			"matchPackageNames": ["*"]
+			"description": "better-auth breaks APIs in minor releases",
+			"matchPackageNames": ["better-auth", "@better-auth/**"],
+			"automerge": false
 		},
 		{
 			"description": "Major updates need manual review",
-			"groupName": "major",
 			"matchUpdateTypes": ["major"],
-			"assignees": ["elsbrock"],
-			"matchPackageNames": ["*"]
+			"assignees": ["elsbrock"]
 		}
 	],
+	"lockFileMaintenance": { "automerge": true },
 	"prCreation": "not-pending",
 	"rebaseWhen": "behind-base-branch"
 }
