@@ -154,7 +154,7 @@ types sent through the same channels.
 
 ### UI stack
 
-SvelteKit 5 (runes only) and Tailwind 4, with no component library. The
+SvelteKit 3 with Svelte 5 (runes only) and Tailwind 4, with no component library. The
 design system is in-house: tokens in `src/app.css`, primitives in
 `src/lib/ui/`, SVG charts in `src/lib/charts/`, built on native elements
 (`<dialog>`, `<details>`, popover, form controls). Icons from `@lucide/svelte`,
