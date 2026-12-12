@@ -1,9 +1,9 @@
 <script lang="ts">
 	import '../app.css';
-	import Header from '$lib/components/shell/Header.svelte';
-	import Footer from '$lib/components/shell/Footer.svelte';
-	import DataStatus from '$lib/components/shell/DataStatus.svelte';
-	import Toaster from '$lib/ui/Toaster.svelte';
+	import Header from '#lib/components/shell/Header.svelte';
+	import Footer from '#lib/components/shell/Footer.svelte';
+	import DataStatus from '#lib/components/shell/DataStatus.svelte';
+	import Toaster from '#lib/ui/Toaster.svelte';
 
 	let { data, children } = $props();
 

@@ -1,13 +1,13 @@
+import { env } from 'cloudflare:workers';
 import { availableRanges } from '@server-radar/core';
-import { getUser } from '$lib/api/backend/user';
-import { decodeFilterString } from '$lib/filter';
-import { getHistoryMeta, getSnapshot } from '$lib/server/data';
+import { getUser } from '#lib/api/backend/user.ts';
+import { decodeFilterString } from '#lib/filter.ts';
+import { getHistoryMeta, getSnapshot } from '#lib/server/data.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ url, platform, locals, depends }) => {
+export const load: PageServerLoad = async ({ url, locals, depends }) => {
 	// The page re-runs this every minute while it is open.
 	depends('app:listings');
-	const env = platform?.env;
 	const [{ snapshot, state }, historyMeta] = await Promise.all([
 		getSnapshot(env?.DATA),
 		getHistoryMeta(env?.DATA)

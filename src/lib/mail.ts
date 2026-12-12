@@ -1,8 +1,6 @@
 // mailService.ts
 
-import { dev } from '$app/environment';
-
-type PlatformEnv = App.Platform extends { env?: infer E } ? E : Record<string, never>;
+import { dev } from '$app/env';
 
 /** Structural type of the Cloudflare Email Sending `send_email` binding. */
 export interface EmailBinding {

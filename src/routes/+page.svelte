@@ -3,18 +3,18 @@
 	import { monthlyPrice, type Listing } from '@server-radar/core';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bot from '@lucide/svelte/icons/bot';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
-	import Logo from '$lib/components/shell/Logo.svelte';
-	import GitHubMark from '$lib/components/icons/GitHubMark.svelte';
-	import Scope from '$lib/components/landing/Scope.svelte';
-	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
-	import { DISCORD_URL, GITHUB_URL } from '$lib/components/shell/nav';
-	import Button from '$lib/ui/Button.svelte';
-	import { prefs } from '$lib/prefs.svelte';
-	import { refreshEvery } from '$lib/live';
-	import { datacenterName, formatCountdown, formatDate, storageLines } from '$lib/format';
-	import { encodeFilter, filterForListing } from '$lib/filter';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import LiveStatus from '#lib/components/shell/LiveStatus.svelte';
+	import Logo from '#lib/components/shell/Logo.svelte';
+	import GitHubMark from '#lib/components/icons/GitHubMark.svelte';
+	import Scope from '#lib/components/landing/Scope.svelte';
+	import ListingSheet from '#lib/components/listings/ListingSheet.svelte';
+	import { DISCORD_URL, GITHUB_URL } from '#lib/components/shell/nav.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { refreshEvery } from '#lib/live.ts';
+	import { datacenterName, formatCountdown, formatDate, storageLines } from '#lib/format.ts';
+	import { encodeFilter, filterForListing } from '#lib/filter.ts';
 
 	let { data } = $props();
 

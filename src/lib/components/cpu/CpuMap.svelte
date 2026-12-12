@@ -12,7 +12,7 @@
 </script>
 
 <script lang="ts">
-	import { compactNumber, linear, logScale, logTicks, niceTicks } from '$lib/charts/scale';
+	import { compactNumber, linear, logScale, logTicks, niceTicks } from '#lib/charts/scale.ts';
 
 	/**
 	 * Every CPU model as a dot: its cheapest price across, its Geekbench score

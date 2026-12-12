@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import { GITHUB_URL } from '$lib/components/shell/nav';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import { GITHUB_URL } from '#lib/components/shell/nav.ts';
 
 	const places = [
 		{ href: '/analyze', label: 'Search', use: 'Every server in the auction, filtered and sorted.' },

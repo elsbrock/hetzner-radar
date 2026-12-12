@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { SnapshotState } from '@server-radar/core';
-	import { relativeTime } from '$lib/format';
+	import { relativeTime } from '#lib/format.ts';
 
 	/** A thin bar under the header when listing data is old or missing. Silent when fresh. */
 	let { state, generatedAt }: { state: SnapshotState; generatedAt: string | null } = $props();

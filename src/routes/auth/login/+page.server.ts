@@ -1,7 +1,8 @@
-import { dev } from '$app/environment';
-import { getAuth } from '$lib/server/auth';
-import { domainAcceptsMail } from '$lib/server/mail-domain';
-import { rateLimit } from '$lib/session';
+import { env } from 'cloudflare:workers';
+import { dev } from '$app/env';
+import { getAuth } from '#lib/server/auth.ts';
+import { domainAcceptsMail } from '#lib/server/mail-domain.ts';
+import { rateLimit } from '#lib/session.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -79,7 +80,6 @@ export const load: PageServerLoad = async ({ url }) => ({
 export const actions: Actions = {
 	identify: rateLimit(async (event) => {
 		try {
-			const env = event.platform?.env;
 			const db = env?.DB;
 			if (!db) {
 				return fail(500, {
@@ -161,7 +161,6 @@ export const actions: Actions = {
 	authenticate: rateLimit(async (event) => {
 		let destination: string | undefined;
 		try {
-			const env = event.platform?.env;
 			const db = env?.DB;
 			if (!db) {
 				return fail(500, {

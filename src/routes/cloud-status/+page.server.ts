@@ -1,12 +1,12 @@
+import { env } from 'cloudflare:workers';
 import type { CloudStatusData } from '@server-radar/core';
-import { getUser } from '$lib/api/backend/user';
-import { buildCloudStatusInsights } from '$lib/cloud-insights';
+import { getUser } from '#lib/api/backend/user.ts';
+import { buildCloudStatusInsights } from '#lib/cloud-insights.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ platform, locals, depends }) => {
+export const load: PageServerLoad = async ({ locals, depends }) => {
 	// The page re-runs this every minute while it is open.
 	depends('app:cloud-status');
-	const env = platform?.env;
 
 	let status: CloudStatusData | null = null;
 	try {

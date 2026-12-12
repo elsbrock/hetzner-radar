@@ -1,6 +1,7 @@
+import { env } from 'cloudflare:workers';
 import { error, json } from '@sveltejs/kit';
 import type { Listing } from '@server-radar/core';
-import { getHistory, getSnapshot } from '$lib/server/data';
+import { getHistory, getSnapshot } from '#lib/server/data.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -21,9 +22,8 @@ type HistoryRow = {
 
 type MatchRow = { auction_id: number; match_price: number; matched_at: string };
 
-export const GET: RequestHandler = async ({ params, locals, platform }) => {
+export const GET: RequestHandler = async ({ params, locals }) => {
 	if (!locals.user) error(401, 'Unauthorized');
-	const env = platform?.env;
 	if (!env?.DB) error(500, 'Database binding is not configured');
 
 	const alert = await env.DB.prepare(

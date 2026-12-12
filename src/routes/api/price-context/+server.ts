@@ -1,7 +1,8 @@
+import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
-import { configKey } from '$lib/listings';
-import { priceContexts } from '$lib/price-context';
-import { getHistory, getSnapshot } from '$lib/server/data';
+import { configKey } from '#lib/listings.ts';
+import { priceContexts } from '#lib/price-context.ts';
+import { getHistory, getSnapshot } from '#lib/server/data.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -10,8 +11,8 @@ import type { RequestHandler } from './$types';
  * Machines with too little history are left out; with no history, `configs`
  * is empty and the search shows no comparison.
  */
-export const GET: RequestHandler = async ({ platform, setHeaders }) => {
-	const kv = platform?.env?.DATA;
+export const GET: RequestHandler = async ({ setHeaders }) => {
+	const kv = env.DATA;
 	const [{ snapshot }, { history }] = await Promise.all([getSnapshot(kv), getHistory(kv)]);
 	if (!snapshot || !history) return json({ configs: {} });
 

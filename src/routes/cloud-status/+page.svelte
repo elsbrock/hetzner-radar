@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { afterNavigate, replaceState } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { AvailabilityDataPoint, CloudStatusData } from '@server-radar/core';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
@@ -8,27 +8,27 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Search from '@lucide/svelte/icons/search';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
-	import CloudAlertDialog from '$lib/components/alerts/CloudAlertDialog.svelte';
-	import Heatmap from '$lib/charts/Heatmap.svelte';
-	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
-	import Readout from '$lib/ui/Readout.svelte';
-	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
-	import Switch from '$lib/ui/Switch.svelte';
-	import Segmented from '$lib/ui/Segmented.svelte';
-	import Input from '$lib/ui/Input.svelte';
-	import Badge from '$lib/ui/Badge.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import IconButton from '$lib/ui/IconButton.svelte';
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import Callout from '$lib/ui/Callout.svelte';
-	import EmptyState from '$lib/ui/EmptyState.svelte';
-	import Skeleton from '$lib/ui/Skeleton.svelte';
-	import { formatDate, relativeTime } from '$lib/format';
-	import { refreshEvery } from '$lib/live';
-	import { scrollFade } from '$lib/ui/scroll-fade';
-	import { SUPPORTED_VS_AVAILABLE_NOTE } from '$lib/cloud-insights';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import LiveStatus from '#lib/components/shell/LiveStatus.svelte';
+	import CloudAlertDialog from '#lib/components/alerts/CloudAlertDialog.svelte';
+	import Heatmap from '#lib/charts/Heatmap.svelte';
+	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
+	import Readout from '#lib/ui/Readout.svelte';
+	import ReadoutBar from '#lib/ui/ReadoutBar.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Callout from '#lib/ui/Callout.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Skeleton from '#lib/ui/Skeleton.svelte';
+	import { formatDate, relativeTime } from '#lib/format.ts';
+	import { refreshEvery } from '#lib/live.ts';
+	import { scrollFade } from '#lib/ui/scroll-fade.ts';
+	import { SUPPORTED_VS_AVAILABLE_NOTE } from '#lib/cloud-insights.ts';
 	import {
 		HISTORY_RANGES,
 		cellStatus,
@@ -48,14 +48,14 @@
 		type HistScope,
 		type HistoryRange,
 		type HistoryRow
-	} from '$lib/cloud';
+	} from '#lib/cloud.ts';
 
 	let { data } = $props();
 
 	/** Analytics Engine keeps about three months. */
 	const RETENTION_MS = 90 * 86_400_000;
 
-	let view: CloudView = $state(readView(page.url.searchParams));
+	let view: CloudView = $state(readView(new URLSearchParams(page.url.search)));
 	let scope: HistScope | null = $state(parseScope(page.url.searchParams.get('hist')));
 	let historyOpen = $state(page.url.searchParams.has('hist'));
 	let range: HistoryRange = $state('7d');
@@ -66,18 +66,23 @@
 	/** The router can rewrite the URL only once it has started. */
 	let mounted = $state(false);
 
+	/** The address bar's URL: a shallow navigation leaves `page.url` as it was and records the new one in `page.shallow`. */
+	const address = $derived(page.shallow?.url ?? page.url);
+
 	// Keep the view and the open history in the URL, so either can be shared.
 	$effect(() => {
 		if (!mounted) return;
-		const url = new URL(page.url);
+		const url = new URL(address.href);
 		writeView(url.searchParams, view);
 		if (scope && historyOpen) url.searchParams.set('hist', serialiseScope(scope));
 		else url.searchParams.delete('hist');
-		if (url.search !== page.url.search) replaceState(url, page.state);
+		if (url.search !== address.search)
+			goto(url, { shallow: true, replace: true, state: page.state });
 	});
 
 	// Fires after the first load too, once the router is ready.
-	afterNavigate(() => {
+	afterNavigate(({ shallow, type }) => {
+		if (shallow && type === 'goto') return;
 		mounted = true;
 	});
 
@@ -686,7 +691,7 @@
 				{:else}
 					<Button
 						variant="primary"
-						href="/auth/login?destination={encodeURIComponent(page.url.pathname + page.url.search)}"
+						href="/auth/login?destination={encodeURIComponent(address.pathname + address.search)}"
 					>
 						Sign in for alerts
 					</Button>

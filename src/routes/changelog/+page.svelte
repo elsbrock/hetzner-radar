@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	const canonical = 'https://radar.iodev.org/changelog';
 	const ogImage = 'https://radar.iodev.org/og.png';
@@ -362,7 +362,7 @@
 		<div class="mt-12 text-center">
 			<p class="text-sm text-ink-2">
 				Want to suggest a feature or report a bug?
-				<a href={resolve('/contact')} class="link">Get in touch</a>
+				<a href={resolve('contact')} class="link">Get in touch</a>
 			</p>
 		</div>
 	</div>

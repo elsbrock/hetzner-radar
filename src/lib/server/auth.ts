@@ -1,5 +1,5 @@
 import { getRequestEvent } from '$app/server';
-import { sendMail } from '$lib/mail';
+import { sendMail } from '#lib/mail.ts';
 import { mcp } from '@better-auth/mcp';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { emailOTP, jwt } from 'better-auth/plugins';
@@ -193,7 +193,9 @@ Server Radar · https://radar.iodev.org/`
 			 * Signs the MCP access tokens. The issuer is the origin rather than the
 			 * default `<origin>/api/auth`, so the authorization server metadata stays
 			 * at the root `/.well-known/oauth-authorization-server`, where clients
-			 * have always found it (src/routes/.well-known).
+			 * have always found it (src/routes/[x+2e]well-known: the escaped spelling
+			 * of `.well-known`, since Wrangler leaves modules in dot-directories out
+			 * of the deployed Worker).
 			 */
 			jwt({
 				jwt: { issuer: mcpIssuer(env) },

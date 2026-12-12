@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import type { RequestHandler } from './$types';
 import { json } from '@sveltejs/kit';
 import {
@@ -6,10 +7,10 @@ import {
 	deleteCloudAlert,
 	rearmCloudAlert,
 	MAX_NAME_LENGTH
-} from '$lib/api/backend/cloud-alerts';
+} from '#lib/api/backend/cloud-alerts.ts';
 
-export const GET: RequestHandler = async ({ params, locals, platform }) => {
-	if (!platform?.env?.DB) {
+export const GET: RequestHandler = async ({ params, locals }) => {
+	if (!env.DB) {
 		return json({ error: 'Database not available' }, { status: 500 });
 	}
 
@@ -18,11 +19,7 @@ export const GET: RequestHandler = async ({ params, locals, platform }) => {
 	}
 
 	try {
-		const alert = await getCloudAlertById(
-			platform.env.DB,
-			locals.user.id.toString(),
-			params.alertId
-		);
+		const alert = await getCloudAlertById(env.DB, locals.user.id.toString(), params.alertId);
 
 		if (!alert) {
 			return json({ error: 'Alert not found' }, { status: 404 });
@@ -35,8 +32,8 @@ export const GET: RequestHandler = async ({ params, locals, platform }) => {
 	}
 };
 
-export const PATCH: RequestHandler = async ({ params, request, locals, platform }) => {
-	if (!platform?.env?.DB) {
+export const PATCH: RequestHandler = async ({ params, request, locals }) => {
+	if (!env.DB) {
 		return json({ error: 'Database not available' }, { status: 500 });
 	}
 
@@ -47,7 +44,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals, platform 
 	try {
 		// Verify alert exists and belongs to user
 		const existingAlert = await getCloudAlertById(
-			platform.env.DB,
+			env.DB,
 			locals.user.id.toString(),
 			params.alertId
 		);
@@ -115,19 +112,14 @@ export const PATCH: RequestHandler = async ({ params, request, locals, platform 
 
 		// Handle re-arm request
 		if (updates.isArmed === true) {
-			await rearmCloudAlert(platform.env.DB, locals.user.id.toString(), params.alertId);
+			await rearmCloudAlert(env.DB, locals.user.id.toString(), params.alertId);
 			// If only re-arming, return early unless there are other updates
 			if (Object.keys(validUpdates).length === 0) {
 				return json({ success: true });
 			}
 		}
 
-		await updateCloudAlert(
-			platform.env.DB,
-			locals.user.id.toString(),
-			params.alertId,
-			validUpdates
-		);
+		await updateCloudAlert(env.DB, locals.user.id.toString(), params.alertId, validUpdates);
 
 		return json({ success: true });
 	} catch (error) {
@@ -136,8 +128,8 @@ export const PATCH: RequestHandler = async ({ params, request, locals, platform 
 	}
 };
 
-export const DELETE: RequestHandler = async ({ params, locals, platform }) => {
-	if (!platform?.env?.DB) {
+export const DELETE: RequestHandler = async ({ params, locals }) => {
+	if (!env.DB) {
 		return json({ error: 'Database not available' }, { status: 500 });
 	}
 
@@ -148,7 +140,7 @@ export const DELETE: RequestHandler = async ({ params, locals, platform }) => {
 	try {
 		// Verify alert exists and belongs to user
 		const existingAlert = await getCloudAlertById(
-			platform.env.DB,
+			env.DB,
 			locals.user.id.toString(),
 			params.alertId
 		);
@@ -156,7 +148,7 @@ export const DELETE: RequestHandler = async ({ params, locals, platform }) => {
 			return json({ error: 'Alert not found' }, { status: 404 });
 		}
 
-		await deleteCloudAlert(platform.env.DB, locals.user.id.toString(), params.alertId);
+		await deleteCloudAlert(env.DB, locals.user.id.toString(), params.alertId);
 
 		return json({ success: true });
 	} catch (error) {

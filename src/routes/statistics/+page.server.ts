@@ -1,15 +1,16 @@
+import { env } from 'cloudflare:workers';
 import { parseHistoryRange, type HistoryRange } from '@server-radar/core';
-import { getHistoryRange } from '$lib/server/data';
-import { computeStatisticsOver, type Statistics } from '$lib/statistics';
+import { getHistoryRange } from '#lib/server/data.ts';
+import { computeStatisticsOver, type Statistics } from '#lib/statistics.ts';
 import type { PageServerLoad } from './$types';
 
 // The history changes at most hourly; compute once per range and version per isolate, and
 // only once at a time: a long range is read a month at a time, which takes a moment.
 const cache = new Map<HistoryRange, { at: string; stats: Promise<Statistics> }>();
 
-export const load: PageServerLoad = async ({ platform, url }) => {
+export const load: PageServerLoad = async ({ url }) => {
 	const requested = parseHistoryRange(url.searchParams.get('range'));
-	const read = await getHistoryRange(platform?.env?.DATA, requested);
+	const read = await getHistoryRange(env.DATA, requested);
 	const { state, range, ranges, generated_at } = read;
 	if (!generated_at) {
 		return { stats: null, state, generatedAt: null, range, ranges, reconstructedThrough: null };

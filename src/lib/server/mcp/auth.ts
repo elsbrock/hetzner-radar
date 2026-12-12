@@ -10,7 +10,8 @@
  * silently gone.
  */
 
-import { getAuth, mcpIssuer, mcpResource } from '$lib/server/auth';
+import { env } from 'cloudflare:workers';
+import { getAuth, mcpIssuer, mcpResource } from '#lib/server/auth.ts';
 import { createDpopReplayStore, type DpopReplayAuthContext } from 'better-auth/oauth2';
 import { oauthProviderResourceClient } from '@better-auth/oauth-provider/resource-client';
 import type { RequestEvent } from '@sveltejs/kit';
@@ -22,7 +23,6 @@ export async function resolveMcpCaller(event: RequestEvent): Promise<McpCaller> 
 	// No Authorization header at all is the common case: the public surface.
 	if (!event.request.headers.get('authorization')) return { kind: 'anonymous' };
 
-	const env = event.platform?.env;
 	if (!env?.DB) return { kind: 'invalid' };
 
 	try {

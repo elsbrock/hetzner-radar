@@ -9,7 +9,7 @@ Discord or webhook. Who it is for and what it is not: `PRODUCT.md`. Architecture
 
 ## Technology Stack
 
-- **App**: SvelteKit 2 with Svelte 5 (runes) and TypeScript, on Cloudflare (adapter-cloudflare)
+- **App**: SvelteKit 3 with Svelte 5 (runes) and TypeScript, on Cloudflare (adapter-cloudflare)
 - **Engine**: a Cloudflare Worker with two Durable Objects in `worker/` (see `worker/CLAUDE.md`)
 - **Shared code**: `packages/core` (listing types, filter, alert matcher, CPU data, prices)
 - **Data**: KV (current listings, 90-day history), R2 (one file per day), D1 (users and alerts only)
@@ -52,13 +52,14 @@ node scripts/update-cpu-specs.ts   # Regenerate packages/core/data/cpu-specs.jso
 
 1. **TypeScript**: Strict mode enabled, use type annotations
 2. **Svelte 5**: Uses runes syntax (`$state`, `$props`, `$derived`)
-3. **Imports**: Use `$lib/` alias for internal imports; shared logic from `@server-radar/core`
+3. **Imports**: Use `#lib/` subpath imports for internal code; shared logic from `@server-radar/core`.
+   Cloudflare bindings come from `import { env } from 'cloudflare:workers'` (there is no `event.platform`)
 4. **UI**: Build from `src/lib/ui` and the tokens and classes in `src/app.css`, by the rules in
    `docs/design-system.md`: pages of live data open on a console (`ConsoleHeader`, `Readout`),
    everything else is ruled paper, and orange marks only meaning. No component libraries.
 5. **API Routes**: Use `+server.ts` files with proper HTTP method exports
 6. **Error Handling**: Use SvelteKit's error handling patterns
-7. **Listing data**: The app reads the snapshot and history from KV (`$lib/server/data`) and never
+7. **Listing data**: The app reads the snapshot and history from KV (`#lib/server/data.ts`) and never
    writes listing data; only the engine does
 8. **Commit Checklist**: Always run `npm run check` (and address any errors or warnings) before
    committing changes

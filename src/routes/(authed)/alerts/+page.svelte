@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll, replaceState } from '$app/navigation';
+	import { invalidateAll, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { parseFilter } from '@server-radar/core';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -11,25 +11,25 @@
 	import Search from '@lucide/svelte/icons/search';
 	import Server from '@lucide/svelte/icons/server';
 	import Trash from '@lucide/svelte/icons/trash-2';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import AlertDialog, { type EditableAlert } from '$lib/components/alerts/AlertDialog.svelte';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import AlertDialog, { type EditableAlert } from '#lib/components/alerts/AlertDialog.svelte';
 	import CloudAlertDialog, {
 		type EditableCloudAlert
-	} from '$lib/components/alerts/CloudAlertDialog.svelte';
-	import AlertMatchesSheet from '$lib/components/alerts/AlertMatchesSheet.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import Tabs from '$lib/ui/Tabs.svelte';
-	import Badge from '$lib/ui/Badge.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import IconButton from '$lib/ui/IconButton.svelte';
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import EmptyState from '$lib/ui/EmptyState.svelte';
-	import Callout from '$lib/ui/Callout.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { prefs } from '$lib/prefs.svelte';
-	import { formatDay, relativeTime } from '$lib/format';
-	import { describeFilter } from '$lib/filter-summary';
-	import { encodeFilter } from '$lib/filter';
+	} from '#lib/components/alerts/CloudAlertDialog.svelte';
+	import AlertMatchesSheet from '#lib/components/alerts/AlertMatchesSheet.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Tabs from '#lib/ui/Tabs.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Callout from '#lib/ui/Callout.svelte';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { formatDay, relativeTime } from '#lib/format.ts';
+	import { describeFilter } from '#lib/filter-summary.ts';
+	import { encodeFilter } from '#lib/filter.ts';
 
 	let { data } = $props();
 
@@ -37,11 +37,14 @@
 	let tab: Tab = $state(
 		page.url.searchParams.get('tab') === 'cloud-alerts' ? 'cloud-alerts' : 'price-alerts'
 	);
+	/** The address bar's URL: a shallow navigation leaves `page.url` as it was and records the new one in `page.shallow`. */
+	const address = $derived(page.shallow?.url ?? page.url);
 	$effect(() => {
-		const url = new URL(page.url);
+		const url = new URL(address.href);
 		if (tab === 'cloud-alerts') url.searchParams.set('tab', tab);
 		else url.searchParams.delete('tab');
-		if (url.search !== page.url.search) replaceState(url, page.state);
+		if (url.search !== address.search)
+			goto(url, { shallow: true, replace: true, state: page.state });
 	});
 
 	// `?view=<history id>`, the link in alert emails, opens the matched servers.
@@ -50,10 +53,10 @@
 	$effect(() => {
 		if (matchesOpen) return;
 		viewing = null;
-		if (page.url.searchParams.has('view')) {
-			const url = new URL(page.url);
+		if (address.searchParams.has('view')) {
+			const url = new URL(address.href);
 			url.searchParams.delete('view');
-			replaceState(url, page.state);
+			goto(url, { shallow: true, replace: true, state: page.state });
 		}
 	});
 

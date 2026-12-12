@@ -13,16 +13,16 @@
 
 <script lang="ts">
 	import type { CloudStatusData } from '@server-radar/core';
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import Field from '$lib/ui/Field.svelte';
-	import Input from '$lib/ui/Input.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import Checkbox from '$lib/ui/Checkbox.svelte';
-	import Callout from '$lib/ui/Callout.svelte';
-	import OptionList from '$lib/ui/OptionList.svelte';
-	import Segmented from '$lib/ui/Segmented.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { compareTypes, familyOf, typeSpecs } from '$lib/cloud';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Callout from '#lib/ui/Callout.svelte';
+	import OptionList from '#lib/ui/OptionList.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { compareTypes, familyOf, typeSpecs } from '#lib/cloud.ts';
 
 	/**
 	 * Creates or edits a cloud availability alert: which server types, where,

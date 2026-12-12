@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { matchesFilter, monthlyPrice, type Listing, type ServerFilter } from '@server-radar/core';
-	import { prefs } from '$lib/prefs.svelte';
-	import { SETUPS } from '$lib/setups';
-	import { scrollFade } from '$lib/ui/scroll-fade';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { SETUPS } from '#lib/setups.ts';
+	import { scrollFade } from '#lib/ui/scroll-fade.ts';
 
 	/**
 	 * One-click starting points for an unfiltered search, by what the server is

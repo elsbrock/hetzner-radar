@@ -1,4 +1,5 @@
-import { getConnectedApps } from '$lib/api/backend/connected-apps';
+import { env } from 'cloudflare:workers';
+import { getConnectedApps } from '#lib/api/backend/connected-apps.ts';
 import { error, json } from '@sveltejs/kit';
 import type { RequestEvent } from './$types';
 
@@ -13,15 +14,14 @@ import type { RequestEvent } from './$types';
  */
 export async function GET(event: RequestEvent) {
 	if (!event.locals.user) {
-		error(401, { message: 'Authentication required.' });
+		error(401, 'Authentication required.');
 	}
 
-	const env = event.platform?.env;
 	const db = env?.DB;
 
 	if (!db) {
 		console.error('Database connection not available for exportData');
-		error(500, { message: 'Database connection error.' });
+		error(500, 'Database connection error.');
 	}
 
 	const userId = event.locals.user.id;

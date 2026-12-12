@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { createDefaultFilter, hetznerUrl, monthlyPrice, type Listing } from '@server-radar/core';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
-	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
-	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
-	import Readout from '$lib/ui/Readout.svelte';
-	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
-	import Callout from '$lib/ui/Callout.svelte';
-	import { DEAL_CATEGORIES, type DealCategory } from '$lib/deals';
-	import { prefs } from '$lib/prefs.svelte';
-	import { datacenterName, storageLines } from '$lib/format';
-	import { encodeFilter } from '$lib/filter';
-	import { scrollFade } from '$lib/ui/scroll-fade';
-	import { refreshEvery } from '$lib/live';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import LiveStatus from '#lib/components/shell/LiveStatus.svelte';
+	import ListingSheet from '#lib/components/listings/ListingSheet.svelte';
+	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
+	import Readout from '#lib/ui/Readout.svelte';
+	import ReadoutBar from '#lib/ui/ReadoutBar.svelte';
+	import Callout from '#lib/ui/Callout.svelte';
+	import { DEAL_CATEGORIES, type DealCategory } from '#lib/deals.ts';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { datacenterName, storageLines } from '#lib/format.ts';
+	import { encodeFilter } from '#lib/filter.ts';
+	import { scrollFade } from '#lib/ui/scroll-fade.ts';
+	import { refreshEvery } from '#lib/live.ts';
 	import { onMount } from 'svelte';
 
 	let { data } = $props();

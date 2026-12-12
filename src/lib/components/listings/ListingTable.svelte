@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { monthlyPrice, type Listing } from '@server-radar/core';
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
-	import Badge from '$lib/ui/Badge.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import { prefs } from '$lib/prefs.svelte';
-	import { datacenterName, relativeTime, storageLines } from '$lib/format';
-	import { configKey, type ListingGroup } from '$lib/listings';
-	import { priceVerdict, type PriceContext } from '$lib/price-context';
-	import { scrollFade } from '$lib/ui/scroll-fade';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { datacenterName, relativeTime, storageLines } from '#lib/format.ts';
+	import { configKey, type ListingGroup } from '#lib/listings.ts';
+	import { priceVerdict, type PriceContext } from '#lib/price-context.ts';
+	import { scrollFade } from '#lib/ui/scroll-fade.ts';
 
 	/**
 	 * The result list. A table on wide screens, stacked rows on phones; one row

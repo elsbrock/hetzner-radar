@@ -1,7 +1,8 @@
+import { env } from 'cloudflare:workers';
 import { HISTORY_VERSION } from '@server-radar/core';
 import { error, json } from '@sveltejs/kit';
-import { getHistory } from '$lib/server/data';
-import { DATASET_TERMS } from '$lib/dataset';
+import { getHistory } from '#lib/server/data.ts';
+import { DATASET_TERMS } from '#lib/dataset.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -11,8 +12,8 @@ import type { RequestHandler } from './$types';
  * cost `points.price[i]` EUR (net of VAT, without IPv4) on `days[points.day[i]]`.
  * It replaces the SQL console and the sb.duckdb download.
  */
-export const GET: RequestHandler = async ({ platform }) => {
-	const { history } = await getHistory(platform?.env?.DATA);
+export const GET: RequestHandler = async () => {
+	const { history } = await getHistory(env.DATA);
 	if (!history) error(503, 'The history is not available right now.');
 
 	return json(

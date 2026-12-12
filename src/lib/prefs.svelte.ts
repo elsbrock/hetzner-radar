@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import type { PriceView } from '@server-radar/core';
 import { formatPrice, type Currency } from './format';
 import { DEFAULT_VAT_COUNTRY, VAT_RATES, vatPercent } from './vat';

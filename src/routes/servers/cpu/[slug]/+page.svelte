@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { hetznerUrl, monthlyPrice, type Listing, type PriceView } from '@server-radar/core';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
-	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
-	import PriceHistory from '$lib/components/listings/PriceHistory.svelte';
-	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
-	import Readout from '$lib/ui/Readout.svelte';
-	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
-	import Panel from '$lib/ui/Panel.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import { cheapestListing, priceRange, variantsOf, type CpuVariant } from '$lib/cpu-pages';
-	import { createDefaultFilter, encodeFilter, type ServerFilter } from '$lib/filter';
-	import { prefs } from '$lib/prefs.svelte';
-	import { datacenterName, relativeTime, storageLines } from '$lib/format';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import LiveStatus from '#lib/components/shell/LiveStatus.svelte';
+	import ListingSheet from '#lib/components/listings/ListingSheet.svelte';
+	import PriceHistory from '#lib/components/listings/PriceHistory.svelte';
+	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
+	import Readout from '#lib/ui/Readout.svelte';
+	import ReadoutBar from '#lib/ui/ReadoutBar.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import { cheapestListing, priceRange, variantsOf, type CpuVariant } from '#lib/cpu-pages.ts';
+	import { createDefaultFilter, encodeFilter, type ServerFilter } from '#lib/filter.ts';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { datacenterName, relativeTime, storageLines } from '#lib/format.ts';
 
 	let { data } = $props();
 

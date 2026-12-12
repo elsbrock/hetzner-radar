@@ -14,7 +14,7 @@ import {
 	isBelowMaxAlerts,
 	MAX_ALERTS,
 	MAX_NAME_LENGTH
-} from '$lib/api/backend/alerts';
+} from '#lib/api/backend/alerts.ts';
 import { buildServerFilter, netEurToStoredPrice, serializeFilter } from './filter';
 import type { AuctionQuery } from './search';
 import type { ToolDefinition } from './tools';

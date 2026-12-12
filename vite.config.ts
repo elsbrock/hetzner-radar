@@ -1,4 +1,7 @@
+import adapter from '@sveltejs/adapter-cloudflare';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import removeConsole from 'vite-plugin-remove-console';
@@ -29,7 +32,29 @@ function appVersion(): string {
 export default defineConfig(({ mode }) => ({
 	plugins: [
 		tailwindcss(),
-		sveltekit(),
+		sveltekit({
+			// Consult https://kit.svelte.dev/docs/integrations#preprocessors
+			// for more information about preprocessors
+			preprocess: vitePreprocess(),
+
+			/**
+			 * SvelteKit's built-in CSRF origin check rejects any form-encoded POST
+			 * whose Origin does not match, and treats a MISSING Origin as a mismatch.
+			 * OAuth token and client-registration requests (RFC 6749 / RFC 7591) are
+			 * exactly that: server-to-server, application/x-www-form-urlencoded, with
+			 * no Origin header. The check runs before hooks, so Better Auth never saw
+			 * them and MCP clients got a bare 403 from the token endpoint.
+			 *
+			 * `trustedOrigins` cannot express the exception — a missing Origin is
+			 * forbidden regardless of what is trusted — so the built-in check is
+			 * disabled here and re-implemented in hooks.server.ts, where it can exempt
+			 * the OAuth endpoints alone instead of every form action in the app.
+			 */
+			csrf: { trustedOrigins: ['*'] },
+
+			adapter: adapter({ config: 'wrangler.jsonc' })
+		}),
+
 		process.env.NODE_ENV === 'production'
 			? removeConsole({
 					includes: ['log', 'debug', 'table', 'info']
@@ -42,7 +67,16 @@ export default defineConfig(({ mode }) => ({
 		}
 	},
 	test: {
-		include: ['src/**/*.{test,spec}.{js,ts}', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
+		include: [
+			'src/**/*.{test,spec}.{js,ts}',
+			'packages/*/src/**/*.test.ts',
+			'scripts/**/*.test.ts'
+		],
+		alias: {
+			'cloudflare:workers': fileURLToPath(
+				new URL('./src/test/cloudflare-workers.ts', import.meta.url)
+			)
+		}
 	},
 	define: {
 		__BUILD_STAMP__: JSON.stringify(`${formattedDate}`),

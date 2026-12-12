@@ -85,17 +85,17 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
 
 ## Classes
 
-| Class                          | Use                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------- |
-| `.figure`                      | A figure on paper: mono, tabular numbers, no wrapping                                 |
-| `.readout`                     | A figure at display size: Doto dot matrix. Use `Readout` for a labelled one           |
-| `.console`                     | The dark panel. `ConsoleHeader` uses it                                               |
-| `.eyebrow`                     | Small mono caps naming a column, group or section                                     |
-| `.link`                        | An inline text link                                                                   |
-| `.table-ui` (+ `.table-dense`) | Ruled tables; dense for a chart's table view                                          |
-| `.prose-ui`                    | Long text: the guide, about, privacy and terms                                        |
-| `.signal-dot`                  | The pulsing live mark                                                                 |
-| `.scroll-fade`                 | A horizontal scroller that fades where more content is hidden (`$lib/ui/scroll-fade`) |
+| Class                          | Use                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------- |
+| `.figure`                      | A figure on paper: mono, tabular numbers, no wrapping                                    |
+| `.readout`                     | A figure at display size: Doto dot matrix. Use `Readout` for a labelled one              |
+| `.console`                     | The dark panel. `ConsoleHeader` uses it                                                  |
+| `.eyebrow`                     | Small mono caps naming a column, group or section                                        |
+| `.link`                        | An inline text link                                                                      |
+| `.table-ui` (+ `.table-dense`) | Ruled tables; dense for a chart's table view                                             |
+| `.prose-ui`                    | Long text: the guide, about, privacy and terms                                           |
+| `.signal-dot`                  | The pulsing live mark                                                                    |
+| `.scroll-fade`                 | A horizontal scroller that fades where more content is hidden (`#lib/ui/scroll-fade.ts`) |
 
 ## Rules
 
@@ -146,9 +146,9 @@ behind `ViewToggle`, and the colours follow the series tokens.
 
 **Elsewhere:**
 
-- `LiveStatus` (`$lib/components/shell`): the live mark and the snapshot's age.
+- `LiveStatus` (`#lib/components/shell`): the live mark and the snapshot's age.
 - **Prices:** always in the visitor's price view, as
-  `prefs.price(monthlyPrice(listing, prefs.view))` (`$lib/prefs.svelte`, `@server-radar/core`).
+  `prefs.price(monthlyPrice(listing, prefs.view))` (`#lib/prefs.svelte.ts`, `@server-radar/core`).
   This applies VAT, the IPv4 address and the currency the visitor chose.
 - **Data:** a page's data comes from its `+page.server.ts`, which reads the snapshot and
-  history through `$lib/server/data`.
+  history through `#lib/server/data.ts`.

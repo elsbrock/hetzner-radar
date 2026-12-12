@@ -1,10 +1,10 @@
-import { building } from '$app/environment';
-import { SESSION_COOKIE_NAME } from '$lib/api/backend/session';
-import { getAuth } from '$lib/server/auth';
+import { env, waitUntil } from 'cloudflare:workers';
+import { building } from '$app/env';
+import { SESSION_COOKIE_NAME } from '#lib/api/backend/session.ts';
+import { getAuth } from '#lib/server/auth.ts';
 import { createMetrics } from '@else42/cf-worker-otel';
-import { sequence } from '@sveltejs/kit/hooks';
+import { sequence, type Handle, type HandleServerError } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
-import type { Handle } from '@sveltejs/kit';
 
 /**
  * Same content types SvelteKit protects — the ones a cross-site HTML form can
@@ -30,7 +30,7 @@ const CSRF_EXEMPT_PREFIX = '/api/auth/';
 
 /**
  * Replaces SvelteKit's built-in CSRF origin check, which is disabled in
- * svelte.config.js (see the comment there for why). Identical logic, except it
+ * vite.config.ts (see the comment there for why). Identical logic, except it
  * skips the OAuth endpoints instead of being all-or-nothing.
  */
 const csrfHandle: Handle = async ({ event, resolve }) => {
@@ -56,12 +56,14 @@ const csrfHandle: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-/** @type {import('@sveltejs/kit').HandleServerError} */
-export async function handleError({ error, event }) {
+export const handleError: HandleServerError = async ({ error, event, kind }) => {
+	// SvelteKit also passes the errors it expects: `error(...)` from our own code
+	// and its 404s. Those keep their status and message and are not logged.
+	if (kind !== 'unknown') return;
+
 	const errorId = crypto.randomUUID();
 
-	// Never log `event` itself: it carries platform.env (every secret) and
-	// the request cookies.
+	// Never log `event` itself: it carries the request cookies.
 	console.error(
 		'unhandled error',
 		{
@@ -77,10 +79,9 @@ export async function handleError({ error, event }) {
 		message: 'Whoops! ' + (error instanceof Error ? error.message : 'An unexpected error occurred'), // Use error.message for clarity
 		errorId
 	};
-}
+};
 
 const metricsHandle: Handle = async ({ event, resolve }) => {
-	const env = event.platform?.env;
 	const metrics = createMetrics({
 		serviceName: 'server-radar',
 		endpoint: env?.OTLP_ENDPOINT,
@@ -101,13 +102,11 @@ const metricsHandle: Handle = async ({ event, resolve }) => {
 		metrics.histogram('cf_worker_request_duration_ms', Date.now() - start, {
 			route: event.route.id ?? 'unknown'
 		});
-		event.platform?.context?.waitUntil(metrics.flush());
+		waitUntil(metrics.flush());
 	}
 };
 
 const sessionHandle: Handle = async ({ event, resolve }) => {
-	const env = event.platform?.env;
-
 	if (!env?.DB) {
 		event.locals.user = null;
 		event.locals.session = null;

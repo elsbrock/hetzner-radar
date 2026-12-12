@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import Panel from '$lib/ui/Panel.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import Callout from '$lib/ui/Callout.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Callout from '#lib/ui/Callout.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData | undefined } = $props();

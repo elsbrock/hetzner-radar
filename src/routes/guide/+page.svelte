@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import { browser } from '$app/env';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	const pageTitle = 'Hetzner Server Auction Guide — How It Works';
 	const pageDescription =

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import Mail from '@lucide/svelte/icons/mail';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import { GITHUB_URL, DISCORD_URL } from '$lib/components/shell/nav';
-	import GitHubMark from '$lib/components/icons/GitHubMark.svelte';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import { GITHUB_URL, DISCORD_URL } from '#lib/components/shell/nav.ts';
+	import GitHubMark from '#lib/components/icons/GitHubMark.svelte';
 
 	const channels = [
 		{

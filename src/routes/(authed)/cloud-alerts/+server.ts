@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import type { RequestHandler } from './$types';
 import { json } from '@sveltejs/kit';
 import {
@@ -6,10 +7,10 @@ import {
 	isBelowMaxCloudAlerts,
 	MAX_CLOUD_ALERTS,
 	MAX_NAME_LENGTH
-} from '$lib/api/backend/cloud-alerts';
+} from '#lib/api/backend/cloud-alerts.ts';
 
-export const GET: RequestHandler = async ({ locals, platform }) => {
-	if (!platform?.env?.DB) {
+export const GET: RequestHandler = async ({ locals }) => {
+	if (!env.DB) {
 		return json({ error: 'Database not available' }, { status: 500 });
 	}
 
@@ -18,7 +19,7 @@ export const GET: RequestHandler = async ({ locals, platform }) => {
 	}
 
 	try {
-		const alerts = await getCloudAlertsForUser(platform.env.DB, locals.user.id.toString());
+		const alerts = await getCloudAlertsForUser(env.DB, locals.user.id.toString());
 		return json(alerts);
 	} catch (error) {
 		console.error('Error fetching cloud alerts:', error);
@@ -26,8 +27,8 @@ export const GET: RequestHandler = async ({ locals, platform }) => {
 	}
 };
 
-export const POST: RequestHandler = async ({ request, locals, platform }) => {
-	if (!platform?.env?.DB) {
+export const POST: RequestHandler = async ({ request, locals }) => {
+	if (!env.DB) {
 		return json({ error: 'Database not available' }, { status: 500 });
 	}
 
@@ -56,7 +57,7 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		}
 
 		// Check alert limit
-		const canCreateAlert = await isBelowMaxCloudAlerts(platform.env.DB, locals.user.id.toString());
+		const canCreateAlert = await isBelowMaxCloudAlerts(env.DB, locals.user.id.toString());
 		if (!canCreateAlert) {
 			return json(
 				{
@@ -87,7 +88,7 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 
 		// Create the alert
 		const alertId = await createCloudAlert(
-			platform.env.DB,
+			env.DB,
 			locals.user.id.toString(),
 			data.name,
 			data.serverTypeIds,

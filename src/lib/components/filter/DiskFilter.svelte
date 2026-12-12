@@ -2,9 +2,9 @@
 	import { untrack } from 'svelte';
 	import { DISK_UNIT_GB, diskSizeCeiling, type SizeMode } from '@server-radar/core';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import RangeSlider from '$lib/ui/RangeSlider.svelte';
-	import Segmented from '$lib/ui/Segmented.svelte';
-	import { formatSize } from '$lib/format';
+	import RangeSlider from '#lib/ui/RangeSlider.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import { formatSize } from '#lib/format.ts';
 
 	/**
 	 * Count and size range for one drive type (NVMe, SATA SSD or HDD), as one

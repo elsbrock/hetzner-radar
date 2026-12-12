@@ -1,6 +1,6 @@
 <script lang="ts">
-	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import Button from '$lib/ui/Button.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Button from '#lib/ui/Button.svelte';
 
 	let { data } = $props();
 </script>

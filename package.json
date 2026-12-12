@@ -22,8 +22,8 @@
 	},
 	"devDependencies": {
 		"@playwright/test": "1.65.2",
-		"@sveltejs/adapter-cloudflare": "7.2.10",
-		"@sveltejs/kit": "2.70.4",
+		"@sveltejs/adapter-cloudflare": "9.1.0",
+		"@sveltejs/kit": "3.5.2",
 		"@sveltejs/vite-plugin-svelte": "7.3.3",
 		"@tailwindcss/vite": "4.3.5",
 		"@types/node": "24.19.4",
@@ -61,5 +61,9 @@
 		"better-auth": {
 			"vitest": "$vitest"
 		}
+	},
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
 	}
 }

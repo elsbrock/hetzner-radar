@@ -3,18 +3,18 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Search from '@lucide/svelte/icons/search';
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import Badge from '$lib/ui/Badge.svelte';
-	import Callout from '$lib/ui/Callout.svelte';
-	import Skeleton from '$lib/ui/Skeleton.svelte';
-	import LineChart from '$lib/charts/LineChart.svelte';
-	import { prefs } from '$lib/prefs.svelte';
-	import { datacenterName, formatDay, relativeTime, storageLines } from '$lib/format';
-	import { encodeFilter, filterForListing, type ServerFilter } from '$lib/filter';
-	import { viewQuery } from '$lib/view';
-	import { configKey } from '$lib/listings';
-	import { priceVerdict, type PriceContext } from '$lib/price-context';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Callout from '#lib/ui/Callout.svelte';
+	import Skeleton from '#lib/ui/Skeleton.svelte';
+	import LineChart from '#lib/charts/LineChart.svelte';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { datacenterName, formatDay, relativeTime, storageLines } from '#lib/format.ts';
+	import { encodeFilter, filterForListing, type ServerFilter } from '#lib/filter.ts';
+	import { viewQuery } from '#lib/view.ts';
+	import { configKey } from '#lib/listings.ts';
+	import { priceVerdict, type PriceContext } from '#lib/price-context.ts';
 
 	/**
 	 * Details for one listing, or for a group of identical machines (then the

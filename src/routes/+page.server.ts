@@ -1,5 +1,6 @@
+import { env } from 'cloudflare:workers';
 import type { Listing } from '@server-radar/core';
-import { getSnapshot } from '$lib/server/data';
+import { getSnapshot } from '#lib/server/data.ts';
 import type { PageServerLoad } from './$types';
 
 /** How many servers the scope shows: the cheapest auction listing per CPU model. */
@@ -9,10 +10,7 @@ const DROPS = 12;
 
 type Count = { count: number };
 
-async function count(
-	db: NonNullable<App.Platform['env']>['DB'] | undefined,
-	sql: string
-): Promise<number | null> {
+async function count(db: PlatformEnv['DB'] | undefined, sql: string): Promise<number | null> {
 	if (!db) return null;
 	try {
 		return (await db.prepare(sql).first<Count>())?.count ?? null;
@@ -22,10 +20,9 @@ async function count(
 	}
 }
 
-export const load: PageServerLoad = async ({ platform, depends }) => {
+export const load: PageServerLoad = async ({ depends }) => {
 	// The radar re-runs this every minute while the page is open.
 	depends('app:listings');
-	const env = platform?.env;
 	const now = Date.now();
 
 	const [{ snapshot, state }, watching, delivered] = await Promise.all([

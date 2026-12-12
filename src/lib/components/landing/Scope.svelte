@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { monthlyPrice, type Listing } from '@server-radar/core';
-	import { prefs } from '$lib/prefs.svelte';
-	import { datacenterName } from '$lib/format';
-	import { encodeFilter, filterForListing } from '$lib/filter';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { datacenterName } from '#lib/format.ts';
+	import { encodeFilter, filterForListing } from '#lib/filter.ts';
 
 	/**
 	 * The live radar: each blip is one of the cheapest servers listed right now.

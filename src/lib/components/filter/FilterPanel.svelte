@@ -13,11 +13,11 @@
 		type Listing,
 		type ServerFilter
 	} from '@server-radar/core';
-	import Checkbox from '$lib/ui/Checkbox.svelte';
-	import Hint from '$lib/ui/Hint.svelte';
-	import RangeSlider from '$lib/ui/RangeSlider.svelte';
-	import Segmented from '$lib/ui/Segmented.svelte';
-	import TreeSelect from '$lib/ui/TreeSelect.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Hint from '#lib/ui/Hint.svelte';
+	import RangeSlider from '#lib/ui/RangeSlider.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import TreeSelect from '#lib/ui/TreeSelect.svelte';
 	import {
 		cpuModels,
 		cpuTree,
@@ -26,8 +26,8 @@
 		locationTree,
 		selectedCpus,
 		selectedDatacenters
-	} from '$lib/filter-tree';
-	import { describeDrives } from '$lib/filter-summary';
+	} from '#lib/filter-tree.ts';
+	import { describeDrives } from '#lib/filter-summary.ts';
 	import DiskFilter from './DiskFilter.svelte';
 	import FilterSection from './FilterSection.svelte';
 	import TriState from './TriState.svelte';

@@ -2,8 +2,8 @@
 	import Sun from '@lucide/svelte/icons/sun';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Monitor from '@lucide/svelte/icons/monitor';
-	import IconButton from '$lib/ui/IconButton.svelte';
-	import { prefs, type Theme } from '$lib/prefs.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import { prefs, type Theme } from '#lib/prefs.svelte.ts';
 
 	/** Cycles system → light → dark. */
 	const next: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' };

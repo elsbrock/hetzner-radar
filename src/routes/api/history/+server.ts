@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import {
 	createDefaultFilter,
@@ -7,9 +8,9 @@ import {
 	type DailyPrice,
 	type Listing
 } from '@server-radar/core';
-import { decodeFilterString } from '$lib/filter';
-import { getHistoryRange } from '$lib/server/data';
-import { viewFromQuery } from '$lib/view';
+import { decodeFilterString } from '#lib/filter.ts';
+import { getHistoryRange } from '#lib/server/data.ts';
+import { viewFromQuery } from '#lib/view.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -18,15 +19,12 @@ import type { RequestHandler } from './$types';
  * range was served (90 days when the one asked for is not available) and
  * `ranges` which ones are worth offering.
  */
-export const GET: RequestHandler = async ({ url, platform, setHeaders }) => {
+export const GET: RequestHandler = async ({ url, setHeaders }) => {
 	const encoded = url.searchParams.get('filter');
 	const filter = encoded ? decodeFilterString(encoded) : createDefaultFilter();
 	if (!filter) return json({ error: 'invalid filter' }, { status: 400 });
 
-	const read = await getHistoryRange(
-		platform?.env?.DATA,
-		parseHistoryRange(url.searchParams.get('range'))
-	);
+	const read = await getHistoryRange(env.DATA, parseHistoryRange(url.searchParams.get('range')));
 	const { state, range, ranges, generated_at } = read;
 	if (!generated_at) return json({ state, range, ranges, days: [] });
 

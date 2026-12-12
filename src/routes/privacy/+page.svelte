@@ -1,6 +1,6 @@
 <script lang="ts">
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
 </script>
 
 <Seo

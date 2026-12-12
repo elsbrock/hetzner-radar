@@ -1,11 +1,12 @@
+import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
-import { cpuBySlug, eligibleCpus, groupByCpu, relatedCpus } from '$lib/cpu-pages';
-import { getSnapshot } from '$lib/server/data';
+import { cpuBySlug, eligibleCpus, groupByCpu, relatedCpus } from '#lib/cpu-pages.ts';
+import { getSnapshot } from '#lib/server/data.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, platform, setHeaders }) => {
+export const load: PageServerLoad = async ({ params, setHeaders }) => {
 	setHeaders({ 'cache-control': 'public, max-age=300' });
-	const { snapshot, state } = await getSnapshot(platform?.env?.DATA);
+	const { snapshot, state } = await getSnapshot(env.DATA);
 	if (!snapshot) error(503, 'Data unavailable');
 
 	const cpu = cpuBySlug(snapshot.listings, params.slug);

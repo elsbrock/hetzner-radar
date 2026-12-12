@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { refreshEvery } from '$lib/live';
+	import { refreshEvery } from '#lib/live.ts';
 	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { afterNavigate, replaceState } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { matchesFilter, monthlyPrice, type HistoryRange, type Listing } from '@server-radar/core';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -10,32 +10,32 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import SearchX from '@lucide/svelte/icons/search-x';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
-	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
-	import Readout from '$lib/ui/Readout.svelte';
-	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
-	import FilterPanel from '$lib/components/filter/FilterPanel.svelte';
-	import ActiveFilters, { type Chip } from '$lib/components/filter/ActiveFilters.svelte';
-	import StarterSetups from '$lib/components/filter/StarterSetups.svelte';
-	import type { PriceContext } from '$lib/price-context';
-	import { filterParts } from '$lib/filter-summary';
-	import ListingTable from '$lib/components/listings/ListingTable.svelte';
-	import ListingSheet from '$lib/components/listings/ListingSheet.svelte';
-	import PriceHistory from '$lib/components/listings/PriceHistory.svelte';
-	import AlertDialog from '$lib/components/alerts/AlertDialog.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import EmptyState from '$lib/ui/EmptyState.svelte';
-	import Input from '$lib/ui/Input.svelte';
-	import Panel from '$lib/ui/Panel.svelte';
-	import Segmented from '$lib/ui/Segmented.svelte';
-	import Select from '$lib/ui/Select.svelte';
-	import Switch from '$lib/ui/Switch.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { prefs } from '$lib/prefs.svelte';
-	import { USD_PER_EUR } from '$lib/format';
-	import { HISTORY_RANGE_LABELS } from '$lib/constants';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import LiveStatus from '#lib/components/shell/LiveStatus.svelte';
+	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
+	import Readout from '#lib/ui/Readout.svelte';
+	import ReadoutBar from '#lib/ui/ReadoutBar.svelte';
+	import FilterPanel from '#lib/components/filter/FilterPanel.svelte';
+	import ActiveFilters, { type Chip } from '#lib/components/filter/ActiveFilters.svelte';
+	import StarterSetups from '#lib/components/filter/StarterSetups.svelte';
+	import type { PriceContext } from '#lib/price-context.ts';
+	import { filterParts } from '#lib/filter-summary.ts';
+	import ListingTable from '#lib/components/listings/ListingTable.svelte';
+	import ListingSheet from '#lib/components/listings/ListingSheet.svelte';
+	import PriceHistory from '#lib/components/listings/PriceHistory.svelte';
+	import AlertDialog from '#lib/components/alerts/AlertDialog.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { USD_PER_EUR } from '#lib/format.ts';
+	import { HISTORY_RANGE_LABELS } from '#lib/constants.ts';
 	import {
 		createDefaultFilter,
 		defaultFilter,
@@ -44,14 +44,14 @@
 		sameFilter,
 		storeFilter,
 		type ServerFilter
-	} from '$lib/filter';
+	} from '#lib/filter.ts';
 	import {
 		SORT_OPTIONS,
 		groupListings,
 		sortListings,
 		type ListingGroup,
 		type SortKey
-	} from '$lib/listings';
+	} from '#lib/listings.ts';
 
 	let { data } = $props();
 
@@ -99,13 +99,17 @@
 	// A link to this page with another filter, such as "Similar servers" in the
 	// sheet, replaces the current filter, and Back restores the one before: the
 	// address carries every filter but the default. The page's own address
-	// updates (replaceState) and the minute's refresh are not navigations.
-	afterNavigate(({ type }) => {
+	// updates (shallow goto) and the minute's refresh are not navigations.
+	afterNavigate(({ type, shallow }) => {
+		if (shallow && type === 'goto') return;
 		if (type === 'enter') return;
 		if (data.urlFilter) filter = data.urlFilter;
 		else if (type === 'popstate') filter = createDefaultFilter();
 		sheetOpen = false;
 	});
+
+	/** The address bar's URL: a shallow navigation leaves `page.url` as it was and records the new one in `page.shallow`. */
+	const address = $derived(page.shallow?.url ?? page.url);
 
 	// Keep the address and local storage in step, so a reload or a shared
 	// link shows the same view.
@@ -116,14 +120,15 @@
 		if (!ready) return;
 		const timer = setTimeout(() => {
 			storeFilter(current);
-			const url = new URL(page.url);
+			const url = new URL(address.href);
 			if (sameFilter(current, defaultFilter)) url.searchParams.delete('filter');
 			else url.searchParams.set('filter', encodeFilter(current));
 			if (sortKey === 'price') url.searchParams.delete('sort');
 			else url.searchParams.set('sort', sortKey);
 			if (group) url.searchParams.set('group', '1');
 			else url.searchParams.delete('group');
-			if (url.search !== page.url.search) replaceState(url, page.state);
+			if (url.search !== address.search)
+				goto(url, { shallow: true, replace: true, state: page.state });
 		}, 300);
 		return () => clearTimeout(timer);
 	});

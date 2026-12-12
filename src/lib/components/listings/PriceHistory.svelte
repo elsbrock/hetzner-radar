@@ -1,11 +1,11 @@
 <script lang="ts">
 	import type { DailyPrice, HistoryRange } from '@server-radar/core';
-	import LineChart from '$lib/charts/LineChart.svelte';
-	import Skeleton from '$lib/ui/Skeleton.svelte';
-	import { prefs } from '$lib/prefs.svelte';
-	import { encodeFilter, type ServerFilter } from '$lib/filter';
-	import { formatDay } from '$lib/format';
-	import { viewQuery } from '$lib/view';
+	import LineChart from '#lib/charts/LineChart.svelte';
+	import Skeleton from '#lib/ui/Skeleton.svelte';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { encodeFilter, type ServerFilter } from '#lib/filter.ts';
+	import { formatDay } from '#lib/format.ts';
+	import { viewQuery } from '#lib/view.ts';
 
 	/**
 	 * Lowest and median monthly price per day for the servers a filter matches,

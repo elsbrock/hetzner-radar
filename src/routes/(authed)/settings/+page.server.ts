@@ -1,7 +1,8 @@
-import { getConnectedApps, revokeConnectedApp } from '$lib/api/backend/connected-apps';
-import { SESSION_COOKIE_NAME } from '$lib/api/backend/session';
-import { getAuth } from '$lib/server/auth';
-import { sendMail } from '$lib/mail';
+import { env } from 'cloudflare:workers';
+import { getConnectedApps, revokeConnectedApp } from '#lib/api/backend/connected-apps.ts';
+import { SESSION_COOKIE_NAME } from '#lib/api/backend/session.ts';
+import { getAuth } from '#lib/server/auth.ts';
+import { sendMail } from '#lib/mail.ts';
 import { fail, redirect, error } from '@sveltejs/kit';
 import {
 	DEFAULT_NOTIFICATION_PREFERENCES,
@@ -12,7 +13,7 @@ import {
 	validateDiscordWebhookUrl,
 	validateWebhookUrl,
 	type UserNotificationPreferences
-} from '$lib/api/backend/user';
+} from '#lib/api/backend/user.ts';
 import type { TestChannel } from '@server-radar/core';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -21,15 +22,14 @@ export const load: PageServerLoad = async (event) => {
 		throw redirect(302, '/auth/login');
 	}
 
-	const env = event.platform?.env;
 	const db = env?.DB;
 	if (!db) {
-		error(500, { message: 'Database connection error.' });
+		error(500, 'Database connection error.');
 	}
 
 	const user = await getUser(db, event.locals.user.id.toString());
 	if (!user) {
-		error(404, { message: 'User not found.' });
+		error(404, 'User not found.');
 	}
 
 	return {
@@ -62,13 +62,12 @@ async function updateChannelSettings(
 	}
 ) {
 	if (!event.locals.user) {
-		error(401, { message: 'Authentication required.' });
+		error(401, 'Authentication required.');
 	}
 
-	const env = event.platform?.env;
 	const db = env?.DB;
 	if (!db) {
-		error(500, { message: 'Database connection error.' });
+		error(500, 'Database connection error.');
 	}
 
 	const formData = await event.request.formData();
@@ -111,7 +110,7 @@ async function updateChannelSettings(
  * own answer is passed on: "check your URL" is wrong when the URL is fine and
  * the endpoint rejected the request.
  */
-async function sendTest(env: App.Platform['env'] | undefined, channel: TestChannel, url: string) {
+async function sendTest(env: PlatformEnv | undefined, channel: TestChannel, url: string) {
 	if (!env?.RADAR_WORKER) {
 		return {
 			success: false,
@@ -174,11 +173,11 @@ export const actions: Actions = {
 
 	testDiscordWebhook: async (event) => {
 		if (!event.locals.user) {
-			error(401, { message: 'Authentication required.' });
+			error(401, 'Authentication required.');
 		}
-		const db = event.platform?.env?.DB;
+		const db = env.DB;
 		if (!db) {
-			error(500, { message: 'Database connection error.' });
+			error(500, 'Database connection error.');
 		}
 		// As for testWebhook: test the URL in the field, falling back to the stored one.
 		const submittedUrl = (await event.request.formData())
@@ -199,16 +198,16 @@ export const actions: Actions = {
 				error: 'Invalid Discord webhook URL. Please provide a valid Discord webhook URL.'
 			};
 		}
-		return sendTest(event.platform?.env, 'discord', discordUrl);
+		return sendTest(env, 'discord', discordUrl);
 	},
 
 	testWebhook: async (event) => {
 		if (!event.locals.user) {
-			error(401, { message: 'Authentication required.' });
+			error(401, 'Authentication required.');
 		}
-		const db = event.platform?.env?.DB;
+		const db = env.DB;
 		if (!db) {
-			error(500, { message: 'Database connection error.' });
+			error(500, 'Database connection error.');
 		}
 
 		// The Test button lives in the same form as the URL input, so test the URL
@@ -229,7 +228,7 @@ export const actions: Actions = {
 				error: 'Invalid webhook URL. Please provide a public HTTPS endpoint.'
 			};
 		}
-		return sendTest(event.platform?.env, 'webhook', webhookUrl);
+		return sendTest(env, 'webhook', webhookUrl);
 	},
 
 	/**
@@ -240,11 +239,11 @@ export const actions: Actions = {
 	 */
 	revokeApp: async (event) => {
 		if (!event.locals.user) {
-			error(401, { message: 'Authentication required.' });
+			error(401, 'Authentication required.');
 		}
-		const db = event.platform?.env?.DB;
+		const db = env.DB;
 		if (!db) {
-			error(500, { message: 'Database connection error.' });
+			error(500, 'Database connection error.');
 		}
 
 		const formData = await event.request.formData();
@@ -268,13 +267,12 @@ export const actions: Actions = {
 
 	delete: async (event) => {
 		if (!event.locals.user || !event.locals.session) {
-			error(401, { message: 'Authentication required.' });
+			error(401, 'Authentication required.');
 		}
-		const env = event.platform?.env;
 		const db = env?.DB;
 		if (!db) {
 			console.error('Database connection not available for delete action');
-			error(500, { message: 'Database connection error.' });
+			error(500, 'Database connection error.');
 		}
 
 		const userRecord = await db
@@ -289,7 +287,7 @@ export const actions: Actions = {
 
 		if (!userEmail) {
 			console.error(`Could not find email for user ${event.locals.user.id}`);
-			error(500, { message: 'Could not retrieve user email.' });
+			error(500, 'Could not retrieve user email.');
 		}
 
 		// Sign out first so Better Auth revokes the session and clears its cookie;

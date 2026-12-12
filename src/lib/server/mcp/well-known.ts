@@ -9,7 +9,8 @@
  * and reports that it could not register with the sign-in service.
  */
 
-import { getAuth } from '$lib/server/auth';
+import { env } from 'cloudflare:workers';
+import { getAuth } from '#lib/server/auth.ts';
 import { error, type RequestEvent } from '@sveltejs/kit';
 
 export const WELL_KNOWN_CORS: Record<string, string> = {
@@ -25,7 +26,6 @@ export const WELL_KNOWN_CORS: Record<string, string> = {
  * them.
  */
 export async function serveMetadata(event: RequestEvent): Promise<Response> {
-	const env = event.platform?.env;
 	if (!env?.DB) error(503, 'Auth service unavailable.');
 
 	const response = await getAuth(env).handler(event.request);

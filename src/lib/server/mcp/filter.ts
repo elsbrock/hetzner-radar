@@ -18,7 +18,7 @@
  * UI's query builder in `src/lib/api/frontend/filter.ts`.
  */
 
-import { defaultFilter, type ServerFilter } from '$lib/filter';
+import { defaultFilter, type ServerFilter } from '#lib/filter.ts';
 import { DISK_UNIT_GB, UNBOUNDED } from '@server-radar/core/constants';
 import type { AuctionQuery } from './search';
 

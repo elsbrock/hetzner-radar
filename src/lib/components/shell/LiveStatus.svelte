@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { SnapshotState } from '@server-radar/core';
-	import { relativeTime } from '$lib/format';
+	import { relativeTime } from '#lib/format.ts';
 
 	/** "● LIVE 193 listed · updated 2 minutes ago": green while fresh, amber when stale. */
 	let { at, state, count }: { at: string | null; state: SnapshotState; count?: number } = $props();

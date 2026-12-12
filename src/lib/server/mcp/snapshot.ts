@@ -7,7 +7,7 @@
  * alongside the per-drive sizes, and prices grouped under `pricing`.
  */
 import { hdd, nvme, sata, type Listing } from '@server-radar/core';
-import { getSnapshot as readSnapshot, type DataNamespace } from '$lib/server/data';
+import { getSnapshot as readSnapshot, type DataNamespace } from '#lib/server/data.ts';
 
 export interface SnapshotPricing {
 	currency: 'EUR';

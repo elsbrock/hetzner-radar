@@ -1,4 +1,5 @@
-import { dev } from '$app/environment';
+import { env } from 'cloudflare:workers';
+import { dev } from '$app/env';
 import { fail, type RequestEvent } from '@sveltejs/kit';
 
 type ActionHandler<R> = (event: RequestEvent) => Promise<R>;
@@ -11,7 +12,7 @@ export function rateLimit<R>(handler: ActionHandler<R>, action: string = 'defaul
 		const fingerprint = await createRequestFingerprint(event);
 
 		const rateLimitKey = `rate_limit:${action}:${fingerprint}`;
-		const rateLimiter = event.platform?.env?.RATE_LIMIT;
+		const rateLimiter = env.RATE_LIMIT;
 
 		if (!rateLimiter) {
 			return handler(event);

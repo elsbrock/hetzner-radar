@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultFilter } from '$lib/filter';
+import { defaultFilter } from '#lib/filter.ts';
 import { UNBOUNDED } from '@server-radar/core/constants';
 import { buildServerFilter, netEurToStoredPrice, serializeFilter } from './filter';
 

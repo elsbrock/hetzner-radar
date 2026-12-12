@@ -10,10 +10,11 @@
  * Worker route.
  */
 
-import { resolveMcpCaller } from '$lib/server/mcp/auth';
-import { getSnapshot, SnapshotUnavailableError } from '$lib/server/mcp/snapshot';
-import { lookupTool, toolsFor } from '$lib/server/mcp/registry';
-import type { ToolContext } from '$lib/server/mcp/tools';
+import { env } from 'cloudflare:workers';
+import { resolveMcpCaller } from '#lib/server/mcp/auth.ts';
+import { getSnapshot, SnapshotUnavailableError } from '#lib/server/mcp/snapshot.ts';
+import { lookupTool, toolsFor } from '#lib/server/mcp/registry.ts';
+import type { ToolContext } from '#lib/server/mcp/tools.ts';
 import type { RequestHandler } from './$types';
 
 /** Newest first. We echo the client's version when we support it. */
@@ -247,7 +248,6 @@ export const GET: RequestHandler = async () =>
 	});
 
 export const POST: RequestHandler = async (event) => {
-	const env = event.platform?.env;
 	if (!env) {
 		return json(rpcError(null, INTERNAL_ERROR, 'Server environment unavailable.'), 503);
 	}

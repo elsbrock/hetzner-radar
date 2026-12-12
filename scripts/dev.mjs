@@ -82,6 +82,10 @@ if (current) {
 		[
 			'wrangler',
 			'dev',
+			// Named outright: after an app build, Wrangler would otherwise find the
+			// app's build redirect (.wrangler/deploy/config.json) one level up and refuse to start.
+			'--config',
+			'wrangler.jsonc',
 			'--var',
 			'ENVIRONMENT:development',
 			'--persist-to',

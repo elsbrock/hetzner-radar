@@ -1,4 +1,4 @@
-import { toDate } from '$lib/format';
+import { toDate } from '#lib/format.ts';
 export const MAX_NAME_LENGTH = 100;
 export const MAX_ALERTS = 5;
 

@@ -1,11 +1,12 @@
+import { env } from 'cloudflare:workers';
 import type { RequestHandler } from '@sveltejs/kit';
 import * as sitemap from 'super-sitemap/sveltekit';
-import { eligibleCpus, groupByCpu } from '$lib/cpu-pages';
-import { getSnapshot } from '$lib/server/data';
+import { eligibleCpus, groupByCpu } from '#lib/cpu-pages.ts';
+import { getSnapshot } from '#lib/server/data.ts';
 
-export const GET: RequestHandler = async ({ platform }) => {
+export const GET: RequestHandler = async () => {
 	// One page per CPU model listed now, as /servers/cpu lists them.
-	const { snapshot } = await getSnapshot(platform?.env?.DATA);
+	const { snapshot } = await getSnapshot(env.DATA);
 	const cpuSlugs = eligibleCpus(groupByCpu(snapshot?.listings ?? [])).map((cpu) => cpu.slug);
 
 	return await sitemap.response({

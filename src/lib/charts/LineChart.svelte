@@ -10,7 +10,7 @@
 		timeTicks,
 		compactNumber
 	} from './scale';
-	import { formatDate, formatDay } from '$lib/format';
+	import { formatDate, formatDay } from '#lib/format.ts';
 	import { seriesColor, type LineSeries } from './types';
 
 	/**

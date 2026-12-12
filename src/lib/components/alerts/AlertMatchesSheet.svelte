@@ -2,15 +2,15 @@
 	import { applyView, hetznerUrl, type Listing } from '@server-radar/core';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Search from '@lucide/svelte/icons/search';
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import Badge from '$lib/ui/Badge.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import Callout from '$lib/ui/Callout.svelte';
-	import Skeleton from '$lib/ui/Skeleton.svelte';
-	import { prefs } from '$lib/prefs.svelte';
-	import { datacenterName, formatDay, storageLines } from '$lib/format';
-	import { describeFilter } from '$lib/filter-summary';
-	import { encodeFilter } from '$lib/filter';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Callout from '#lib/ui/Callout.svelte';
+	import Skeleton from '#lib/ui/Skeleton.svelte';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { datacenterName, formatDay, storageLines } from '#lib/format.ts';
+	import { describeFilter } from '#lib/filter-summary.ts';
+	import { encodeFilter } from '#lib/filter.ts';
 	import { parseFilter } from '@server-radar/core';
 
 	/** The servers a fired price alert matched (`/alerts?view=<id>`). */

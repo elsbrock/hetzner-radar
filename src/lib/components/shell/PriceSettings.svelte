@@ -1,12 +1,12 @@
 <script lang="ts">
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import Field from '$lib/ui/Field.svelte';
-	import Segmented from '$lib/ui/Segmented.svelte';
-	import Select from '$lib/ui/Select.svelte';
-	import Switch from '$lib/ui/Switch.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import { prefs } from '$lib/prefs.svelte';
-	import { VAT_OPTIONS } from '$lib/vat';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { VAT_OPTIONS } from '#lib/vat.ts';
 
 	/** How every price on the site is shown: VAT, currency, IPv4. */
 	let { open = $bindable(false) }: { open?: boolean } = $props();

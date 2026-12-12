@@ -1,6 +1,6 @@
 <script lang="ts">
-	import Segmented from '$lib/ui/Segmented.svelte';
-	import Hint from '$lib/ui/Hint.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import Hint from '#lib/ui/Hint.svelte';
 
 	/** Any / Yes / No for one hardware feature (null means "don't care"). */
 	let {

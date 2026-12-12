@@ -3,7 +3,10 @@ import type { RequestEvent } from '@sveltejs/kit';
 
 /** What token verification does in each test: resolve to claims or throw. */
 const verify = vi.fn();
-vi.mock('$lib/server/auth', () => ({
+/** The Worker bindings; each test's D1 stub goes in here. */
+const workers = vi.hoisted(() => ({ env: {} as { DB?: unknown } }));
+vi.mock('cloudflare:workers', () => workers);
+vi.mock('#lib/server/auth.ts', () => ({
 	getAuth: () => ({ $context: Promise.resolve({}) }),
 	mcpIssuer: () => 'https://radar.test',
 	mcpResource: () => 'https://radar.test/mcp'
@@ -18,12 +21,12 @@ const { resolveMcpCaller } = await import('./auth');
 /** An /mcp request, and a D1 stub whose consent lookup finds a row or not. */
 function call(authorization: string | null, consent = true) {
 	const bind = vi.fn(() => ({ first: async () => (consent ? { 1: 1 } : null) }));
+	workers.env.DB = { prepare: () => ({ bind }) };
 	const event = {
 		request: new Request('https://radar.test/mcp', {
 			method: 'POST',
 			headers: authorization ? { authorization } : {}
-		}),
-		platform: { env: { DB: { prepare: () => ({ bind }) } } }
+		})
 	} as unknown as RequestEvent;
 	return { event, bind };
 }

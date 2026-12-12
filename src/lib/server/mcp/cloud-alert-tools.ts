@@ -21,7 +21,7 @@ import {
 	isBelowMaxCloudAlerts,
 	MAX_CLOUD_ALERTS,
 	MAX_NAME_LENGTH
-} from '$lib/api/backend/cloud-alerts';
+} from '#lib/api/backend/cloud-alerts.ts';
 import type { ToolDefinition } from './tools';
 
 type AlertOn = 'available' | 'unavailable' | 'both';

@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { error, fail, type Actions } from '@sveltejs/kit';
 import type { CloudStatusData } from '@server-radar/core';
 import {
@@ -8,18 +9,16 @@ import {
 	MAX_ALERTS,
 	MAX_NAME_LENGTH,
 	updateAlert
-} from '$lib/api/backend/alerts';
-import { getCloudAlertsForUser, MAX_CLOUD_ALERTS } from '$lib/api/backend/cloud-alerts';
-import { getUser } from '$lib/api/backend/user';
-import { MAX_PRICE, MIN_PRICE } from '$lib/constants';
+} from '#lib/api/backend/alerts.ts';
+import { getCloudAlertsForUser, MAX_CLOUD_ALERTS } from '#lib/api/backend/cloud-alerts.ts';
+import { getUser } from '#lib/api/backend/user.ts';
+import { MAX_PRICE, MIN_PRICE } from '#lib/constants.ts';
 import { parseFilter } from '@server-radar/core';
-import { USD_PER_EUR } from '$lib/format';
+import { USD_PER_EUR } from '#lib/format.ts';
 import type { PageServerLoad } from './$types';
 
 /** Cloud availability from the engine; null when it can't be reached. */
-async function cloudStatusOf(
-	env: NonNullable<App.Platform['env']>
-): Promise<CloudStatusData | null> {
+async function cloudStatusOf(env: PlatformEnv): Promise<CloudStatusData | null> {
 	if (!env.RADAR_WORKER) return null;
 	try {
 		return (await env.RADAR_WORKER.getStatus()) as CloudStatusData;
@@ -29,8 +28,7 @@ async function cloudStatusOf(
 	}
 }
 
-export const load: PageServerLoad = async ({ platform, locals }) => {
-	const env = platform?.env;
+export const load: PageServerLoad = async ({ locals }) => {
 	if (!env?.DB) error(500, 'Database binding is not configured');
 	const userId = locals.user!.id.toString();
 
@@ -80,8 +78,8 @@ function validate(name: string, price: number, channels: Channels): Record<strin
 }
 
 export const actions: Actions = {
-	add: async ({ request, platform, locals }) => {
-		const db = platform?.env?.DB;
+	add: async ({ request, locals }) => {
+		const db = env.DB;
 		if (!db) return fail(500, { error: 'Database binding is not configured.' });
 		const userId = locals.user!.id.toString();
 		const form = await request.formData();
@@ -125,8 +123,8 @@ export const actions: Actions = {
 		return { success: true };
 	},
 
-	edit: async ({ request, platform, locals }) => {
-		const db = platform?.env?.DB;
+	edit: async ({ request, locals }) => {
+		const db = env.DB;
 		if (!db) return fail(500, { error: 'Database binding is not configured.' });
 		const form = await request.formData();
 
@@ -157,8 +155,8 @@ export const actions: Actions = {
 		return { success: true };
 	},
 
-	delete: async ({ request, platform, locals }) => {
-		const db = platform?.env?.DB;
+	delete: async ({ request, locals }) => {
+		const db = env.DB;
 		if (!db) return fail(500, { error: 'Database binding is not configured.' });
 		const alertId = String((await request.formData()).get('alertId') ?? '');
 		if (!alertId) return fail(400, { error: 'Missing alert.' });

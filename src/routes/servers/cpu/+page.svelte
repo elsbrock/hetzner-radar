@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { monthlyPrice, type Listing } from '@server-radar/core';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import LiveStatus from '$lib/components/shell/LiveStatus.svelte';
-	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
-	import Readout from '$lib/ui/Readout.svelte';
-	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
-	import Panel from '$lib/ui/Panel.svelte';
-	import EmptyState from '$lib/ui/EmptyState.svelte';
-	import CpuMap from '$lib/components/cpu/CpuMap.svelte';
-	import { cheapestListing, valueFrontier, type CpuVendor } from '$lib/cpu-pages';
-	import { prefs } from '$lib/prefs.svelte';
-	import { refreshEvery } from '$lib/live';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import LiveStatus from '#lib/components/shell/LiveStatus.svelte';
+	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
+	import Readout from '#lib/ui/Readout.svelte';
+	import ReadoutBar from '#lib/ui/ReadoutBar.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import CpuMap from '#lib/components/cpu/CpuMap.svelte';
+	import { cheapestListing, valueFrontier, type CpuVendor } from '#lib/cpu-pages.ts';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { refreshEvery } from '#lib/live.ts';
 	import { onMount } from 'svelte';
 
 	let { data } = $props();

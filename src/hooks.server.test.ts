@@ -3,7 +3,10 @@ import type { RequestEvent } from '@sveltejs/kit';
 
 /** What Better Auth's getSession does in each test. */
 let lookup: () => Promise<unknown> = async () => null;
-vi.mock('$lib/server/auth', () => ({ getAuth: () => ({ api: { getSession: () => lookup() } }) }));
+vi.mock('cloudflare:workers', () => ({ env: { DB: {} }, waitUntil: () => {} }));
+vi.mock('#lib/server/auth.ts', () => ({
+	getAuth: () => ({ api: { getSession: () => lookup() } })
+}));
 vi.mock('better-auth/svelte-kit', () => ({
 	svelteKitHandler: ({
 		event,
@@ -28,7 +31,7 @@ vi.mock('@sveltejs/kit/hooks', () => ({
 		}
 }));
 
-const { handle } = await import('./hooks.server');
+const { handle, handleError } = await import('./hooks.server');
 
 function event(): RequestEvent {
 	const url = new URL('https://radar.example.test/analyze');
@@ -37,7 +40,6 @@ function event(): RequestEvent {
 		request: new Request(url, { headers: { cookie: 'better-auth.session_token=t.s' } }),
 		cookies: { get: () => undefined, delete: () => {} },
 		locals: {},
-		platform: { env: { DB: {} }, context: { waitUntil: () => {} } },
 		route: { id: '/analyze' }
 	} as unknown as RequestEvent;
 }
@@ -49,7 +51,7 @@ describe('session hook', () => {
 		};
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const e = event();
-		const response = await handle({ event: e, resolve: () => new Response('ok') });
+		const response = await handle({ event: e, resolve: async () => new Response('ok') });
 		expect(response.status).toBe(200);
 		expect(e.locals.user).toBeNull();
 		expect(e.locals.session).toBeNull();
@@ -63,7 +65,32 @@ describe('session hook', () => {
 			user: { id: 'u', email: 'someone@example.test' }
 		});
 		const e = event();
-		await handle({ event: e, resolve: () => new Response('ok') });
+		await handle({ event: e, resolve: async () => new Response('ok') });
 		expect(e.locals.user).toEqual({ id: 'u', email: 'someone@example.test' });
+	});
+});
+
+describe('handleError', () => {
+	it('leaves expected errors alone, so error(...) and 404s keep their message', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const e = event();
+		for (const kind of ['app', 'framework'] as const) {
+			const result = await handleError({
+				kind,
+				error: { status: 404, message: 'User not found.' },
+				event: e
+			});
+			expect(result).toBeUndefined();
+		}
+		expect(logged).not.toHaveBeenCalled();
+		logged.mockRestore();
+	});
+
+	it('logs an unknown error and returns an id to quote', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const result = await handleError({ kind: 'unknown', error: new Error('boom'), event: event() });
+		expect(result).toMatchObject({ message: 'Whoops! boom', errorId: expect.any(String) });
+		expect(logged).toHaveBeenCalledOnce();
+		logged.mockRestore();
 	});
 });

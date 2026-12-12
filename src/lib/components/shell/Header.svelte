@@ -4,10 +4,10 @@
 	import Menu from '@lucide/svelte/icons/menu';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Settings from '@lucide/svelte/icons/settings';
-	import Button from '$lib/ui/Button.svelte';
-	import IconButton from '$lib/ui/IconButton.svelte';
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import { prefs } from '$lib/prefs.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import { prefs } from '#lib/prefs.svelte.ts';
 	import Logo from './Logo.svelte';
 	import PriceSettings from './PriceSettings.svelte';
 	import ThemeSwitch from './ThemeSwitch.svelte';
@@ -23,7 +23,8 @@
 	}
 
 	// Close the mobile menu when navigating.
-	afterNavigate(() => {
+	afterNavigate(({ shallow, type }) => {
+		if (shallow && type === 'goto') return;
 		menuOpen = false;
 	});
 </script>

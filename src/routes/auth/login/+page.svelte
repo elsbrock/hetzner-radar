@@ -4,13 +4,13 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import Field from '$lib/ui/Field.svelte';
-	import Input from '$lib/ui/Input.svelte';
-	import Checkbox from '$lib/ui/Checkbox.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import Callout from '$lib/ui/Callout.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Callout from '#lib/ui/Callout.svelte';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import type { ActionData, PageData } from './$types';
 	let email: string = $state('');
 
@@ -194,7 +194,7 @@
 							// Check result type before accessing data
 							if (result.type === 'success' && result.data?.success === true) {
 								toast('Signed in successfully.', 'success');
-								const target = (result.data?.redirectTo as string) ?? resolve('/analyze');
+								const target = (result.data?.redirectTo as string) ?? resolve('analyze');
 								// Resuming OAuth lands either on a server route (/api/auth/...)
 								// or straight on the client's absolute callback URL. Neither is
 								// a SvelteKit page, so goto() cannot route to them.

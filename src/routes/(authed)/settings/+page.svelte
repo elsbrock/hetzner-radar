@@ -1,27 +1,26 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type ActionResult } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import type { ActionResult } from '@sveltejs/kit';
 	import Mail from '@lucide/svelte/icons/mail';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
 	import Webhook from '@lucide/svelte/icons/webhook';
 	import Download from '@lucide/svelte/icons/download';
 	import Trash from '@lucide/svelte/icons/trash-2';
-	import PageHeader from '$lib/ui/PageHeader.svelte';
-	import Panel from '$lib/ui/Panel.svelte';
-	import Field from '$lib/ui/Field.svelte';
-	import Input from '$lib/ui/Input.svelte';
-	import Switch from '$lib/ui/Switch.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import Badge from '$lib/ui/Badge.svelte';
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import EmptyState from '$lib/ui/EmptyState.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { formatDate } from '$lib/format';
-	import { validateDiscordWebhookUrl, validateWebhookUrl } from '$lib/api/backend/user';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { formatDate } from '#lib/format.ts';
+	import { validateDiscordWebhookUrl, validateWebhookUrl } from '#lib/api/backend/user.ts';
 
 	let { data } = $props();
 

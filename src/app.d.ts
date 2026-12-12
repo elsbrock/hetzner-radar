@@ -25,11 +25,6 @@ declare global {
 		getStatus(): Promise<unknown>;
 	}
 
-	interface ExecutionContext {
-		waitUntil(promise: Promise<unknown>): void;
-		passThroughOnException(): void;
-	}
-
 	interface RunResult {
 		success: boolean;
 		error?: string;
@@ -71,9 +66,9 @@ declare global {
 		/** The engine, over a service binding. */
 		RADAR_WORKER?: import('@server-radar/core').EngineRpc;
 		/** Snapshot and history published by the engine (KV). */
-		DATA?: import('$lib/server/data').DataNamespace;
+		DATA?: import('#lib/server/data.ts').DataNamespace;
 		/** Cloudflare Email Sending (`send_email` binding). */
-		EMAIL?: import('$lib/mail').EmailBinding;
+		EMAIL?: import('#lib/mail.ts').EmailBinding;
 		BETTER_AUTH_SECRET?: string;
 		BETTER_AUTH_URL?: string;
 		VITE_BUILD_STAMP?: string;
@@ -97,11 +92,6 @@ declare global {
 		interface Locals {
 			user: User | null;
 			session: Session | null;
-		}
-
-		interface Platform {
-			env?: PlatformEnv;
-			context?: ExecutionContext;
 		}
 
 		// eslint-disable-next-line @typescript-eslint/no-empty-object-type

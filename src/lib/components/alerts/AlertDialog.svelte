@@ -16,16 +16,16 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import Dialog from '$lib/ui/Dialog.svelte';
-	import Field from '$lib/ui/Field.svelte';
-	import Input from '$lib/ui/Input.svelte';
-	import Button from '$lib/ui/Button.svelte';
-	import Checkbox from '$lib/ui/Checkbox.svelte';
-	import Callout from '$lib/ui/Callout.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { prefs } from '$lib/prefs.svelte';
-	import { USD_PER_EUR } from '$lib/format';
-	import type { ServerFilter } from '$lib/filter';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Callout from '#lib/ui/Callout.svelte';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { USD_PER_EUR } from '#lib/format.ts';
+	import type { ServerFilter } from '#lib/filter.ts';
 
 	/**
 	 * Creates a price alert for a filter, or edits one (`alert` given). A new
@@ -88,8 +88,10 @@
 	const viewHint = $derived(
 		`${view.vat > 0 ? `incl. ${view.vat}% VAT` : 'net, without VAT'}, ${view.ipv4 ? 'with' : 'without'} IPv4${prefs.currency === 'USD' ? ', in USD' : ''}. Whole amounts.`
 	);
+	// A shallow navigation (the filter in /analyze's address) leaves `page.url` as it was.
+	const address = $derived(page.shallow?.url ?? page.url);
 	const loginHref = $derived(
-		`/auth/login?destination=${encodeURIComponent(page.url.pathname + page.url.search)}`
+		`/auth/login?destination=${encodeURIComponent(address.pathname + address.search)}`
 	);
 </script>
 

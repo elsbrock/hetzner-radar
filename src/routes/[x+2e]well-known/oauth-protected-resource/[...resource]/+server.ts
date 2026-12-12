@@ -5,7 +5,7 @@
  * request; both return the same document.
  */
 
-import { preflight, serveMetadata } from '$lib/server/mcp/well-known';
+import { preflight, serveMetadata } from '#lib/server/mcp/well-known.ts';
 import type { RequestHandler } from './$types';
 
 export const OPTIONS: RequestHandler = async () => preflight();

@@ -8,7 +8,8 @@
  * authorization code, or an error.
  */
 
-import { getAuth } from '$lib/server/auth';
+import { env } from 'cloudflare:workers';
+import { getAuth } from '#lib/server/auth.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -38,7 +39,7 @@ export const load: PageServerLoad = async (event) => {
 		redirect(303, `/auth/login?${event.url.searchParams.toString()}`);
 	}
 
-	const db = event.platform?.env?.DB;
+	const db = env.DB;
 	const client = db
 		? await db
 				.prepare('SELECT name, icon FROM oauth_client WHERE clientId = ?')
@@ -65,7 +66,6 @@ export const load: PageServerLoad = async (event) => {
 };
 
 async function decide(event: Parameters<Actions[string]>[0], accept: boolean) {
-	const env = event.platform?.env;
 	if (!env?.DB) return fail(500, { error: 'Service unavailable.' });
 
 	const formData = await event.request.formData();

@@ -1,21 +1,21 @@
 <script lang="ts">
 	import { slugifyCpu, type HistoryRange } from '@server-radar/core';
 	import { goto } from '$app/navigation';
-	import Seo from '$lib/components/shell/Seo.svelte';
-	import ConsoleHeader from '$lib/ui/ConsoleHeader.svelte';
-	import Readout from '$lib/ui/Readout.svelte';
-	import ReadoutBar from '$lib/ui/ReadoutBar.svelte';
-	import Segmented from '$lib/ui/Segmented.svelte';
-	import Panel from '$lib/ui/Panel.svelte';
-	import EmptyState from '$lib/ui/EmptyState.svelte';
-	import LineChart from '$lib/charts/LineChart.svelte';
-	import BarList from '$lib/charts/BarList.svelte';
-	import type { LineSeries, SeriesSlot } from '$lib/charts/types';
-	import { latest } from '$lib/statistics';
-	import { prefs } from '$lib/prefs.svelte';
-	import { datacenterName, formatDay, relativeTime } from '$lib/format';
-	import { HISTORY_RANGE_LABELS } from '$lib/constants';
-	import { DATASET_TERMS } from '$lib/dataset';
+	import Seo from '#lib/components/shell/Seo.svelte';
+	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
+	import Readout from '#lib/ui/Readout.svelte';
+	import ReadoutBar from '#lib/ui/ReadoutBar.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LineChart from '#lib/charts/LineChart.svelte';
+	import BarList from '#lib/charts/BarList.svelte';
+	import type { LineSeries, SeriesSlot } from '#lib/charts/types.ts';
+	import { latest } from '#lib/statistics.ts';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { datacenterName, formatDay, relativeTime } from '#lib/format.ts';
+	import { HISTORY_RANGE_LABELS } from '#lib/constants.ts';
+	import { DATASET_TERMS } from '#lib/dataset.ts';
 
 	let { data } = $props();
 
@@ -34,7 +34,7 @@
 	);
 
 	function showRange(range: HistoryRange) {
-		goto(range === '90d' ? '?' : `?range=${range}`, { noScroll: true, keepFocus: true });
+		goto(range === '90d' ? '?' : `?range=${range}`, { reset: false });
 	}
 	const xs = $derived(stats?.days.map((d) => Date.parse(d)) ?? []);
 
