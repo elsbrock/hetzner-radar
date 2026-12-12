@@ -216,11 +216,15 @@ The archive starts with a one-off backfill from v1, run at cutover with
   from `Listing`.
 - **MCP OAuth discovery**: the resource URL `/mcp` and the documents at
   `/.well-known/oauth-authorization-server` and
-  `/.well-known/oauth-protected-resource` (also with `/mcp` appended).
-  Clients find the authorize, token and registration endpoints in those
-  documents, so the endpoint paths themselves may move. Existing grants
-  were reset once, in December 2026, when better-auth 1.7 replaced its MCP
-  plugin and token tables. Users reconnected; nothing was migrated.
+  `/.well-known/oauth-protected-resource` (the latter also with `/mcp`
+  appended). Clients find the authorize, token and registration endpoints
+  in those documents, so the endpoint paths themselves may move. Moving to
+  better-auth 1.7 (December 2026) did not migrate the grants made under
+  1.6: every MCP client has to be approved once more.
+- **MCP consent**: client registration is open, so no client gets a token
+  until the signed-in user approves it on `/auth/consent`. A token counts
+  only while that consent exists, which makes revoking an app in settings
+  take effect at once even though access tokens are JWTs.
 - **Snapshot and history formats** carry a `version`. A reader rejects a
   version it does not know rather than misreading it.
 
