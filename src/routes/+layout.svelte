@@ -32,7 +32,8 @@
 <div class="flex min-h-svh flex-col">
 	<Header signedIn={Boolean(data.session)} />
 	<DataStatus state={data.data.state} generatedAt={data.data.generatedAt} />
-	<main id="main" class="flex-1">
+	<!-- A centred page (the auth layout) fills the space between header and footer. -->
+	<main id="main" class="flex-1 has-[>.page-centred]:flex">
 		{@render children()}
 	</main>
 	<Footer />

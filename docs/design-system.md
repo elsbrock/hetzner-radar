@@ -110,7 +110,9 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
    `li.border-b.border-line` rows. In a clickable row, the link covers the row with
    `after:absolute after:inset-0` and draws its focus ring on that layer.
 4. **One container.** Paper content sits in `mx-auto max-w-7xl px-4 sm:px-6`. A console spans
-   the full width and has the same container inside it.
+   the full width and has the same container inside it. The auth pages (sign-in, consent,
+   sign-out) are the exception: their layout centres one narrow column between header and
+   footer.
 5. **Nothing scrolls inside a chart or its table view.** A wide table may scroll sideways on a
    phone only as a last resort, with `scroll-fade`.
 6. **Every page works from 360px wide**, in both themes.

@@ -25,77 +25,73 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<!-- The site container, so the page lines up under the logo like every other page. -->
-<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<div class="max-w-md">
-		<PageHeader title="Authorize access" />
+<div class="w-full max-w-md">
+	<!-- No rule of its own: the panel below brings one. -->
+	<PageHeader title="Authorize access" rule={false} />
 
-		<div class="mt-2 grid gap-4">
-			{#if !data.clientKnown}
-				<Callout tone="danger">
-					This application is not recognised. Only continue if you started this yourself.
-				</Callout>
-			{/if}
+	<div class="mt-2 grid gap-4">
+		{#if !data.clientKnown}
+			<Callout tone="danger">
+				This application is not recognised. Only continue if you started this yourself.
+			</Callout>
+		{/if}
 
-			<Panel>
-				<p class="text-sm text-ink-2">
-					<strong class="font-medium text-ink">{data.clientName}</strong>
-					wants to connect to your Server Radar account{#if data.userEmail}
-						&nbsp;({data.userEmail}){/if}.
-				</p>
+		<Panel>
+			<p class="text-sm text-ink-2">
+				<strong class="font-medium text-ink">{data.clientName}</strong>
+				wants to connect to your Server Radar account{#if data.userEmail}
+					&nbsp;({data.userEmail}){/if}.
+			</p>
 
-				<div class="mt-4 rounded-md bg-surface p-4">
-					<p class="mb-2 text-label font-medium text-ink">It will be able to:</p>
-					<ul class="list-disc space-y-1 pl-5 text-sm text-ink-2">
-						{#each data.scopes as scope (scope.id)}
-							<li>{scope.label}</li>
-						{/each}
-						<li>View and manage your price alerts</li>
-					</ul>
-				</div>
-
-				<p class="mt-4 text-label text-ink-3">
-					Anyone can register an application, so the name above is not verified. If you did not
-					start this from {data.clientName}, deny it.
-				</p>
-			</Panel>
-
-			{#if form?.error}
-				<Callout tone="danger">
-					<span class="font-medium">Error:</span>
-					{form.error}
-				</Callout>
-			{/if}
-
-			<div class="flex gap-3">
-				<form
-					method="POST"
-					action="?/deny"
-					class="flex-1"
-					use:enhance={() => {
-						submitting = true;
-						return async ({ result }) => handleResult(result);
-					}}
-				>
-					<input type="hidden" name="oauth_query" value={data.oauthQuery} />
-					<Button type="submit" class="w-full" disabled={submitting}>Deny</Button>
-				</form>
-
-				<form
-					method="POST"
-					action="?/approve"
-					class="flex-1"
-					use:enhance={() => {
-						submitting = true;
-						return async ({ result }) => handleResult(result);
-					}}
-				>
-					<input type="hidden" name="oauth_query" value={data.oauthQuery} />
-					<Button type="submit" variant="primary" class="w-full" disabled={submitting}>
-						Allow
-					</Button>
-				</form>
+			<div class="mt-4 rounded-md bg-surface p-4">
+				<p class="mb-2 text-label font-medium text-ink">It will be able to:</p>
+				<ul class="list-disc space-y-1 pl-5 text-sm text-ink-2">
+					{#each data.scopes as scope (scope.id)}
+						<li>{scope.label}</li>
+					{/each}
+					<li>View and manage your price alerts</li>
+				</ul>
 			</div>
+
+			<p class="mt-4 text-label text-ink-3">
+				Anyone can register an application, so the name above is not verified. If you did not start
+				this from {data.clientName}, deny it.
+			</p>
+		</Panel>
+
+		{#if form?.error}
+			<Callout tone="danger">
+				<span class="font-medium">Error:</span>
+				{form.error}
+			</Callout>
+		{/if}
+
+		<div class="flex gap-3">
+			<form
+				method="POST"
+				action="?/deny"
+				class="flex-1"
+				use:enhance={() => {
+					submitting = true;
+					return async ({ result }) => handleResult(result);
+				}}
+			>
+				<input type="hidden" name="oauth_query" value={data.oauthQuery} />
+				<Button type="submit" class="w-full" disabled={submitting}>Deny</Button>
+			</form>
+
+			<form
+				method="POST"
+				action="?/approve"
+				class="flex-1"
+				use:enhance={() => {
+					submitting = true;
+					return async ({ result }) => handleResult(result);
+				}}
+			>
+				<input type="hidden" name="oauth_query" value={data.oauthQuery} />
+				<Button type="submit" variant="primary" class="w-full" disabled={submitting}>Allow</Button>
+			</form>
 		</div>
 	</div>
 </div>

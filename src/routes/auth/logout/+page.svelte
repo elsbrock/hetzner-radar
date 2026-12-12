@@ -9,8 +9,7 @@
 	<title>Signed out — Server Radar</title>
 </svelte:head>
 
-<!-- The site container, so the page lines up under the logo like every other page. -->
-<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+<div class="w-full max-w-md">
 	{#if data.signedIn}
 		<PageHeader
 			title="Sign out?"

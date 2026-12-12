@@ -84,7 +84,7 @@
 </svelte:head>
 
 <div
-	class="mx-auto grid max-w-7xl gap-12 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16"
+	class="grid w-full max-w-md gap-12 lg:max-w-4xl lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16"
 >
 	<div class="max-w-md">
 		<PageHeader title="Sign in" lede={destinationNote ?? undefined} />
