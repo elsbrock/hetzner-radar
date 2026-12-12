@@ -43,111 +43,25 @@
 		return 'Sign in to continue.';
 	});
 
-	let codeInputs: HTMLInputElement[] = $state([]);
+	let codeInput: HTMLInputElement | undefined = $state();
 
-	// Handles input events on the code fields
-	async function handleCodeInput(index: number, event: Event) {
-		const input = event.target as HTMLInputElement;
-		const value = input.value;
-
-		// Allow only single digits
-		if (/^\d$/.test(value)) {
-			input.value = value; // Keep the entered digit
-			code = code.slice(0, index) + value + code.slice(index + 1);
-			submitIfComplete();
-
-			// Auto-advance focus to the next input if available
-			if (index < codeInputs.length - 1) {
-				await tick(); // Wait for DOM update
-				codeInputs[index + 1].focus();
-			}
-		} else {
-			// Clear the input if it's not a single digit (e.g., paste, non-numeric)
-			input.value = '';
-			// Update code state if the input was cleared
-			if (code.length > index) {
-				code = code.slice(0, index) + code.slice(index + 1);
-			}
-		}
-	}
-
-	// Handles keydown events for navigation (Backspace, Arrows)
-	async function handleCodeKeyDown(index: number, event: KeyboardEvent) {
-		const input = event.target as HTMLInputElement;
-
-		if (event.key === 'Backspace') {
-			// If the current input is empty and we press backspace,
-			// move focus to the previous input field if it exists.
-			if (input.value === '' && index > 0) {
-				event.preventDefault(); // Prevent default backspace behavior (like browser back navigation)
-				await tick(); // Wait for DOM update
-				codeInputs[index - 1].value = '';
-				code = code.slice(0, index - 1) + code.slice(index);
-				codeInputs[index - 1].focus();
-			} else if (input.value !== '') {
-				// If current input is not empty, allow backspace to clear it.
-				// The 'input' event will handle the state update.
-				// We still might want to prevent default if focus management is complex elsewhere
-				// event.preventDefault(); // Optional: uncomment if needed
-				code = code.slice(0, index) + code.slice(index + 1); // Update code state immediately
-			}
-		} else if (event.key === 'ArrowLeft') {
-			if (index > 0) {
-				event.preventDefault();
-				await tick();
-				codeInputs[index - 1].focus();
-			}
-		} else if (event.key === 'ArrowRight') {
-			if (index < codeInputs.length - 1) {
-				event.preventDefault();
-				await tick();
-				codeInputs[index + 1].focus();
-			}
-		}
-		// Non-digit keys are ignored here, handled by the 'input' event filtering
-	}
-
-	// Handle paste events on any of the code inputs
-	async function handleCodePaste(event: ClipboardEvent) {
-		event.preventDefault();
-		try {
-			const text = event.clipboardData?.getData('text') || '';
-			const digits = text.replace(/\D/g, ''); // Remove non-digits
-
-			if (digits.length > 0) {
-				// Clear all inputs first
-				clearCode();
-
-				// Fill inputs with pasted digits (up to 6)
-				const maxDigits = Math.min(digits.length, codeInputs.length);
-				for (let i = 0; i < maxDigits; i++) {
-					codeInputs[i].value = digits[i];
-				}
-
-				// Update the code state
-				code = digits.slice(0, codeInputs.length);
-
-				// Focus the next empty input or the last filled input
-				const focusIndex = Math.min(maxDigits, codeInputs.length - 1);
-				await tick();
-				codeInputs[focusIndex].focus();
-
-				submitIfComplete();
-			}
-		} catch (err) {
-			console.error('Failed to handle paste: ', err);
-		}
+	/**
+	 * One field for the whole code, so typing, pasting, the keyboard's
+	 * clipboard suggestion, iOS and Android code autofill and password
+	 * managers all work alike. Anything but digits is dropped, so a pasted
+	 * "123 456" or "Code: 123456" still fits.
+	 */
+	function handleCodeInput(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		code = input.value.replace(/\D/g, '').slice(0, 6);
+		// Rewrite only when something was dropped, so the caret stays put.
+		if (input.value !== code) input.value = code;
+		submitIfComplete();
 	}
 
 	function clearCode() {
 		code = '';
-		codeInputs.forEach((input) => (input.value = ''));
-		codeInputs[0].focus();
-	}
-
-	// Define an action to register inputs
-	function registerInput(node: HTMLInputElement, index: number) {
-		codeInputs[index] = node;
+		codeInput?.focus();
 	}
 
 	// Deliberately NOT $state: it is only a guard, and a complete `code` must not
@@ -172,7 +86,7 @@
 <div
 	class="mx-auto grid max-w-7xl gap-12 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16"
 >
-	<div>
+	<div class="max-w-md">
 		<PageHeader title="Sign in" lede={destinationNote ?? undefined} />
 
 		<div class="mt-6">
@@ -207,6 +121,9 @@
 								currentStep = AUTHENTICATE;
 								resendIn = RESEND_SECONDS;
 								form = undefined; // Clear form on success
+								// Focus opens the number pad, with the code suggestion above it.
+								await tick();
+								codeInput?.focus();
 							} else if (result.type === 'failure') {
 								// Assign the data returned on failure to the form variable
 								// Construct ActionData for failure case
@@ -309,38 +226,31 @@
 					{#if form?.error}
 						<Callout tone="danger">{form?.error}</Callout>
 					{/if}
-					<fieldset class="grid justify-items-center gap-3">
-						<legend class="w-full text-center text-sm text-ink-2">Code sent to {email}</legend>
-						<input type="hidden" name="email" bind:value={email} />
-						<input type="hidden" name="code" bind:value={code} />
-						{#if data.oauthResume}
+					<input type="hidden" name="email" bind:value={email} />
+					{#if data.oauthResume}
+						<input type="hidden" name="oauth_resume" value={data.oauthResume.split('?')[1] ?? ''} />
+					{/if}
+					{#if data.destination}
+						<input type="hidden" name="destination" value={data.destination} />
+					{/if}
+					<Field label={`Code sent to ${email}`} hint="The code is valid for 15 minutes.">
+						{#snippet children({ id, describedby })}
 							<input
-								type="hidden"
-								name="oauth_resume"
-								value={data.oauthResume.split('?')[1] ?? ''}
+								{id}
+								bind:this={codeInput}
+								name="code"
+								value={code}
+								oninput={handleCodeInput}
+								type="text"
+								inputmode="numeric"
+								autocomplete="one-time-code"
+								placeholder="000000"
+								aria-describedby={describedby}
+								class="h-12 w-full rounded-md border border-line-strong bg-bg px-3 font-mono text-2xl tracking-[0.3em] text-ink placeholder:text-ink-3 focus-visible:outline-offset-1"
 							/>
-						{/if}
-						{#if data.destination}
-							<input type="hidden" name="destination" value={data.destination} />
-						{/if}
-						<div class="flex justify-center gap-2 py-2">
-							{#each Array(6) as _, index (index)}
-								<input
-									use:registerInput={index}
-									class="size-12 rounded-md border border-line-strong bg-bg text-center text-xl text-ink caret-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--focus) sm:size-13"
-									type="tel"
-									inputmode="numeric"
-									autocomplete="one-time-code"
-									aria-label="Digit {index + 1}"
-									maxlength="1"
-									oninput={(e) => handleCodeInput(index, e)}
-									onkeydown={(e) => handleCodeKeyDown(index, e)}
-									onpaste={handleCodePaste}
-									required
-								/>
-							{/each}
-						</div>
-						<p class="text-label text-ink-3">The code is valid for 15 minutes.</p>
+						{/snippet}
+					</Field>
+					<div>
 						<Button
 							variant="ghost"
 							size="sm"
@@ -350,7 +260,7 @@
 						>
 							{resendIn > 0 ? `Send a new code in ${resendIn} s` : 'Send a new code'}
 						</Button>
-					</fieldset>
+					</div>
 					<div class="flex items-center justify-between gap-3">
 						<Button
 							variant="ghost"
