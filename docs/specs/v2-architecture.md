@@ -212,8 +212,15 @@ The archive starts with a one-off backfill from v1, run at cutover with
 - **Alert price rule**: an alert fires when
   `target ≥ (price + IPv4 if included) × (1 + VAT)`, prices net of VAT and
   the right-hand side rounded to cents.
-- **MCP tool names and result shapes**, and the OAuth endpoints. The v1
-  result shapes are mapped from `Listing`.
+- **MCP tool names and result shapes**. The v1 result shapes are mapped
+  from `Listing`.
+- **MCP OAuth discovery**: the resource URL `/mcp` and the documents at
+  `/.well-known/oauth-authorization-server` and
+  `/.well-known/oauth-protected-resource` (also with `/mcp` appended).
+  Clients find the authorize, token and registration endpoints in those
+  documents, so the endpoint paths themselves may move. Existing grants
+  were reset once, in December 2026, when better-auth 1.7 replaced its MCP
+  plugin and token tables. Users reconnected; nothing was migrated.
 - **Snapshot and history formats** carry a `version`. A reader rejects a
   version it does not know rather than misreading it.
 
