@@ -15,7 +15,7 @@ const DEFAULT_DESTINATION = '/analyze';
 function isEmail(value: string): boolean {
 	return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
-const OAUTH_AUTHORIZE_PATH = '/api/auth/mcp/authorize';
+const OAUTH_AUTHORIZE_PATH = '/api/auth/oauth2/authorize';
 
 /**
  * OAuth parameters forwarded when resuming an interrupted authorization.
@@ -38,37 +38,6 @@ const OAUTH_PARAMS = [
 	'resource',
 	'prompt'
 ];
-
-/**
- * Strips Better Auth's `oidc_login_prompt` cookie from headers forwarded to the
- * sign-in API.
- *
- * The mcp plugin registers an after-hook on every response that sets a session
- * cookie: when that cookie is present it tries to finish the pending
- * authorization itself, reaching `authorize()`, which throws
- * `UNAUTHORIZED / "request not found"` because a server-side `auth.api` call has
- * no `ctx.request`. The sign-in then surfaces as a bogus "invalid code".
- *
- * Passing `request` through satisfies that check but makes the call return `{}`
- * instead of `{ token, user }`, leaving the client with no session. Hiding the
- * cookie instead keeps the normal return shape and leaves the redirect to
- * `buildOAuthResume`, which reconstructs it from the form anyway.
- */
-function withoutOidcPrompt(headers: Headers): Headers {
-	const cookie = headers.get('cookie');
-	if (!cookie?.includes('oidc_login_prompt')) return headers;
-
-	const filtered = cookie
-		.split(';')
-		.map((part) => part.trim())
-		.filter((part) => !part.startsWith('oidc_login_prompt='))
-		.join('; ');
-
-	const copy = new Headers(headers);
-	if (filtered) copy.set('cookie', filtered);
-	else copy.delete('cookie');
-	return copy;
-}
 
 /**
  * Accepts a `destination` only when it is a path on this site. A value starting
@@ -230,7 +199,7 @@ export const actions: Actions = {
 			try {
 				signedIn = await getAuth(env).api.signInEmailOTP({
 					body: { email, otp: code },
-					headers: withoutOidcPrompt(event.request.headers)
+					headers: event.request.headers
 				});
 			} catch (error) {
 				// Logged rather than swallowed: a bad code and a genuine fault both

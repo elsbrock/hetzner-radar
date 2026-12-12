@@ -233,10 +233,10 @@ export const actions: Actions = {
 	},
 
 	/**
-	 * Revokes an MCP client's access to this account: its access tokens and the
-	 * stored consent, so a future authorization must be approved again rather
-	 * than resumed silently. The oauthApplication row is left alone — it is
-	 * shared with any other user who connected the same client.
+	 * Revokes an MCP client's access to this account: its tokens and the stored
+	 * consent, so a future authorization must be approved again rather than
+	 * resumed silently. The oauth_client row is left alone — it is shared with
+	 * any other user who connected the same client.
 	 */
 	revokeApp: async (event) => {
 		if (!event.locals.user) {

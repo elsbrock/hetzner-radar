@@ -77,7 +77,7 @@
 						return async ({ result }) => handleResult(result);
 					}}
 				>
-					<input type="hidden" name="consent_code" value={data.consentCode} />
+					<input type="hidden" name="oauth_query" value={data.oauthQuery} />
 					<Button type="submit" class="w-full" disabled={submitting}>Deny</Button>
 				</form>
 
@@ -90,7 +90,7 @@
 						return async ({ result }) => handleResult(result);
 					}}
 				>
-					<input type="hidden" name="consent_code" value={data.consentCode} />
+					<input type="hidden" name="oauth_query" value={data.oauthQuery} />
 					<Button type="submit" variant="primary" class="w-full" disabled={submitting}>
 						Allow
 					</Button>

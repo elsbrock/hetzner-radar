@@ -1,7 +1,8 @@
 import { getRequestEvent } from '$app/server';
 import { sendMail } from '$lib/mail';
+import { mcp } from '@better-auth/mcp';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
-import { emailOTP, mcp } from 'better-auth/plugins';
+import { emailOTP, jwt } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 
 /**
@@ -44,6 +45,35 @@ function resolveBaseUrl(env: PlatformEnv): string {
 	}
 }
 
+/** The OAuth protected resource (RFC 9728): the MCP endpoint itself. */
+export function mcpResource(env: PlatformEnv): string {
+	return `${resolveBaseUrl(env)}/mcp`;
+}
+
+/** Issuer of MCP access tokens and of the authorization server metadata. */
+export function mcpIssuer(env: PlatformEnv): string {
+	return new URL(resolveBaseUrl(env)).origin;
+}
+
+/**
+ * Table names for the OAuth provider's models (migration 0018).
+ *
+ * snake_case so they cannot collide with the camelCase tables of Better Auth
+ * 1.6's MCP plugin (`oauthAccessToken`, `oauthConsent`), which stay in place
+ * until a later migration drops them. Columns keep the library's camelCase
+ * names, as in 0017: no application code depends on them beyond
+ * src/lib/api/backend/connected-apps.ts and the consent page.
+ */
+const MCP_SCHEMA = {
+	oauthClient: { modelName: 'oauth_client' },
+	oauthAccessToken: { modelName: 'oauth_access_token' },
+	oauthRefreshToken: { modelName: 'oauth_refresh_token' },
+	oauthConsent: { modelName: 'oauth_consent' },
+	oauthClientAssertion: { modelName: 'oauth_client_assertion' },
+	oauthResource: { modelName: 'oauth_resource' },
+	oauthClientResource: { modelName: 'oauth_client_resource' }
+};
+
 /**
  * `app.d.ts` hand-rolls a minimal `DB` interface that omits `exec`, so it does
  * not structurally satisfy Better Auth's `D1Database` union member. The runtime
@@ -76,7 +106,10 @@ function createAuth(env: PlatformEnv) {
 			'/email-otp/send-verification-otp',
 			'/email-otp/request-password-reset',
 			'/email-otp/request-email-change',
-			'/forget-password/email-otp'
+			'/forget-password/email-otp',
+			// The jwt plugin's session-to-JWT endpoint. Only the MCP provider signs
+			// tokens; a browser session has no use for one.
+			'/token'
 		],
 
 		/**
@@ -157,31 +190,44 @@ Server Radar · https://radar.iodev.org/`
 				}
 			}),
 			/**
-			 * Makes this app an OAuth provider for MCP clients: discovery metadata,
-			 * dynamic client registration and PKCE. Only the alert tools require it —
-			 * the read tools at /mcp stay reachable with no credentials at all.
+			 * Signs the MCP access tokens. The issuer is the origin rather than the
+			 * default `<origin>/api/auth`, so the authorization server metadata stays
+			 * at the root `/.well-known/oauth-authorization-server`, where clients
+			 * have always found it (src/routes/.well-known).
+			 */
+			jwt({
+				jwt: { issuer: mcpIssuer(env) },
+				disableSettingJwtHeader: true
+			}),
+			/**
+			 * Makes this app an OAuth provider for MCP clients: dynamic client
+			 * registration, PKCE and audience-bound access tokens. Only the alert
+			 * tools require it; the read tools at /mcp need no credentials at all.
 			 *
 			 * `resource` must identify the protected resource itself (RFC 9728), not
-			 * the origin. Left unset it defaults to the bare origin, and clients that
-			 * check the metadata against the endpoint they actually connected to
-			 * (/mcp) see a mismatch.
+			 * the origin: clients check the metadata against the endpoint they
+			 * connected to (/mcp).
+			 *
+			 * Registration stays open, as in 1.6, because MCP clients register
+			 * themselves. That is safe because a client with no recorded consent is
+			 * always sent to the consent page, and a registered client cannot opt
+			 * out of it.
 			 */
 			mcp({
 				loginPage: '/auth/login',
-				resource: `${resolveBaseUrl(env)}/mcp`,
-				/**
-				 * Without a consent page the plugin hands out an authorization code the
-				 * moment a signed-in user hits /authorize. Since client registration is
-				 * open, that would let anyone register a client and silently obtain a
-				 * token for any signed-in visitor they can lure to a URL.
-				 *
-				 * The plugin only asks for consent when the request carries
-				 * `prompt=consent`, which clients do not send; `forceConsentHandle` in
-				 * hooks.server.ts adds it.
-				 */
-				// `loginPage` is required by OIDCOptions' type; the plugin overwrites
-				// it with the value above regardless.
-				oidcConfig: { loginPage: '/auth/login', consentPage: '/auth/consent' }
+				consentPage: '/auth/consent',
+				resource: mcpResource(env),
+				allowDynamicClientRegistration: true,
+				allowUnauthenticatedClientRegistration: true,
+				// CLI clients (Claude Code, Cursor, MCP Inspector) register an
+				// http://localhost callback without saying they are native apps. The
+				// "web" default rejects that; "infer" treats them as native and keeps
+				// requiring https for everyone else.
+				clientRegistrationDefaultApplicationType: 'infer',
+				// The /mcp resource row is seeded on init. Instances are built per
+				// request, so seed once per isolate rather than query on every request.
+				resourceSeedScope: 'process',
+				schema: MCP_SCHEMA
 			}),
 			// Must stay last so it can observe cookies set by other plugins.
 			sveltekitCookies(getRequestEvent)

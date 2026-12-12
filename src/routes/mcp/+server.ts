@@ -10,7 +10,7 @@
  * Worker route.
  */
 
-import { resolveMcpUser } from '$lib/server/mcp/auth';
+import { resolveMcpCaller } from '$lib/server/mcp/auth';
 import { getSnapshot, SnapshotUnavailableError } from '$lib/server/mcp/snapshot';
 import { lookupTool, toolsFor } from '$lib/server/mcp/registry';
 import type { ToolContext } from '$lib/server/mcp/tools';
@@ -259,8 +259,16 @@ export const POST: RequestHandler = async (event) => {
 		return json(rpcError(null, PARSE_ERROR, 'Invalid JSON.'), 400);
 	}
 
-	const userId = await resolveMcpUser(event);
-	const ctx: ToolContext = { env, userId };
+	const caller = await resolveMcpCaller(event);
+	if (caller.kind === 'invalid') {
+		// RFC 9728 challenge: points the client at the resource metadata, from
+		// which it finds the authorization server and signs in again.
+		return json(rpcError(null, INVALID_REQUEST, 'Invalid or expired access token.'), 401, {
+			'WWW-Authenticate': `Bearer error="invalid_token", resource_metadata="${event.url.origin}/.well-known/oauth-protected-resource/mcp"`,
+			'Access-Control-Expose-Headers': 'WWW-Authenticate'
+		});
+	}
+	const ctx: ToolContext = { env, userId: caller.kind === 'user' ? caller.userId : null };
 
 	// A batch is an array; a single call is an object. Both are valid JSON-RPC.
 	const batch = Array.isArray(payload) ? payload : [payload];

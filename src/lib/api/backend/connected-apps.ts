@@ -1,18 +1,19 @@
 /**
  * Applications the user has connected over OAuth (MCP clients).
  *
- * These tables are owned by Better Auth's mcp plugin and use camelCase, unlike
- * the rest of the schema — see migration 0017 for why they could not be mapped.
+ * These tables are owned by Better Auth's mcp plugin (migration 0018). Their
+ * columns keep the library's camelCase names; arrays such as `scopes` are
+ * stored as JSON text.
  */
 
 export interface ConnectedApp {
 	clientId: string;
 	name: string;
-	/** Distinct scopes granted across that client's live tokens. */
+	/** Scopes the user approved for this client. */
 	scopes: string[];
-	/** Most recent authorization. */
+	/** Most recent approval. */
 	authorizedAt: string;
-	/** Whether any non-expired access token remains. */
+	/** Whether the client still holds a refresh token, i.e. can get access without asking again. */
 	active: boolean;
 	tokenCount: number;
 }
@@ -29,37 +30,28 @@ type Row = {
 /**
  * Lists connected applications, newest first.
  *
- * Grouped by client rather than by token: a client refreshing its token would
- * otherwise appear as a growing list of identical entries.
+ * One entry per recorded consent. Access tokens are JWTs with no row behind
+ * them, and /mcp refuses any token whose consent is gone
+ * (src/lib/server/mcp/auth.ts), so the consent is the grant.
  */
 export async function getConnectedApps(db: DB, userId: string): Promise<ConnectedApp[]> {
-	// Union of tokens and consent, because the two can exist independently: a
-	// client that has been approved but has not yet exchanged its authorization
-	// code has consent and no token, and listing only tokens would leave that
-	// grant invisible — and therefore impossible to revoke. Conversely a token
-	// can outlive the consent row.
+	const live = `FROM oauth_refresh_token rt
+	              WHERE rt.userId = c.userId AND rt.clientId = c.clientId
+	                AND rt.revoked IS NULL AND rt.rotatedAt IS NULL`;
 	const result = await db
 		.prepare(
-			`SELECT g.clientId                     AS clientId,
-              app.name                       AS name,
-              group_concat(DISTINCT g.scopes) AS scopes,
-              max(g.authorizedAt)            AS authorizedAt,
-              max(g.expiresAt)               AS expiresAt,
-              sum(g.isToken)                 AS tokenCount
-       FROM (
-         SELECT clientId, scopes, createdAt AS authorizedAt,
-                accessTokenExpiresAt AS expiresAt, 1 AS isToken
-         FROM oauthAccessToken WHERE userId = ?
-         UNION ALL
-         SELECT clientId, scopes, createdAt AS authorizedAt,
-                NULL AS expiresAt, 0 AS isToken
-         FROM oauthConsent WHERE userId = ? AND consentGiven = 1
-       ) g
-       LEFT JOIN oauthApplication app ON app.clientId = g.clientId
-       GROUP BY g.clientId, app.name
-       ORDER BY authorizedAt DESC`
+			`SELECT c.clientId                   AS clientId,
+			        app.name                     AS name,
+			        c.scopes                     AS scopes,
+			        c.updatedAt                  AS authorizedAt,
+			        (SELECT max(rt.expiresAt) ${live}) AS expiresAt,
+			        (SELECT count(*) ${live})          AS tokenCount
+			 FROM oauth_consent c
+			 LEFT JOIN oauth_client app ON app.clientId = c.clientId
+			 WHERE c.userId = ?
+			 ORDER BY c.updatedAt DESC`
 		)
-		.bind(userId, userId)
+		.bind(userId)
 		.all<Row>();
 
 	const now = Date.now();
@@ -69,31 +61,36 @@ export async function getConnectedApps(db: DB, userId: string): Promise<Connecte
 		// Names come from open dynamic registration, so this is untrusted text and
 		// must be rendered as such.
 		name: row.name ?? 'Unknown application',
-		scopes: (row.scopes ?? '')
-			.split(',')
-			.flatMap((s) => s.split(' '))
-			.map((s) => s.trim())
-			.filter(Boolean)
-			.filter((s, i, all) => all.indexOf(s) === i),
+		scopes: parseScopes(row.scopes),
 		authorizedAt: row.authorizedAt,
 		active: !!row.expiresAt && Date.parse(row.expiresAt) > now,
 		tokenCount: row.tokenCount
 	}));
 }
 
+function parseScopes(value: string | null): string[] {
+	if (!value) return [];
+	try {
+		const parsed: unknown = JSON.parse(value);
+		return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : [];
+	} catch {
+		return [];
+	}
+}
+
 /**
  * Revokes a client's access for one user.
  *
  * Deletes the tokens and the recorded consent, so a later authorization has to
- * be approved again rather than silently resumed. Scoped by user_id, so one
- * account cannot revoke another's grants. The `oauthApplication` row is left
- * alone — it may be shared with other users.
+ * be approved again rather than silently resumed. Access tokens already issued
+ * are JWTs and outlive this, but /mcp refuses them once the consent is gone.
+ * Scoped by user, so one account cannot revoke another's grants. The
+ * `oauth_client` row is left alone: it may be shared with other users.
  */
 export async function revokeConnectedApp(db: DB, userId: string, clientId: string): Promise<void> {
-	await db.batch([
-		db
-			.prepare('DELETE FROM oauthAccessToken WHERE userId = ? AND clientId = ?')
-			.bind(userId, clientId),
-		db.prepare('DELETE FROM oauthConsent WHERE userId = ? AND clientId = ?').bind(userId, clientId)
-	]);
+	await db.batch(
+		['oauth_access_token', 'oauth_refresh_token', 'oauth_consent'].map((table) =>
+			db.prepare(`DELETE FROM ${table} WHERE userId = ? AND clientId = ?`).bind(userId, clientId)
+		)
+	);
 }

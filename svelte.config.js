@@ -14,7 +14,7 @@ const config = {
 		 * OAuth token and client-registration requests (RFC 6749 / RFC 7591) are
 		 * exactly that: server-to-server, application/x-www-form-urlencoded, with
 		 * no Origin header. The check runs before hooks, so Better Auth never saw
-		 * them and MCP clients got a bare 403 from /api/auth/mcp/token.
+		 * them and MCP clients got a bare 403 from the token endpoint.
 		 *
 		 * `trustedOrigins` cannot express the exception — a missing Origin is
 		 * forbidden regardless of what is trusted — so the built-in check is

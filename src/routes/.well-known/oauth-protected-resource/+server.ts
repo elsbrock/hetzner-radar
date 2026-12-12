@@ -8,10 +8,8 @@
  */
 
 import { preflight, serveMetadata } from '$lib/server/mcp/well-known';
-import { oAuthProtectedResourceMetadata } from 'better-auth/plugins';
 import type { RequestHandler } from './$types';
 
 export const OPTIONS: RequestHandler = async () => preflight();
 
-export const GET: RequestHandler = async (event) =>
-	serveMetadata(event, (auth) => oAuthProtectedResourceMetadata(auth));
+export const GET: RequestHandler = async (event) => serveMetadata(event);

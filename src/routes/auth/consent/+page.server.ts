@@ -1,10 +1,11 @@
 /**
  * OAuth consent screen.
  *
- * Better Auth redirects here (configured as `oidcConfig.consentPage`) with a
- * `consent_code` identifying the pending authorization. Approving posts that
- * code back to Better Auth, which then returns the URI to send the user to —
- * the client's callback carrying an authorization code, or an error.
+ * Better Auth redirects here (the mcp plugin's `consentPage`) with the pending
+ * authorization request as signed query parameters (`sig`, `exp`). Approving
+ * posts that query back to Better Auth, which verifies the signature and
+ * returns the URI to send the user to: the client's callback carrying an
+ * authorization code, or an error.
  */
 
 import { getAuth } from '$lib/server/auth';
@@ -20,11 +21,10 @@ const SCOPE_LABELS: Record<string, string> = {
 };
 
 export const load: PageServerLoad = async (event) => {
-	const consentCode = event.url.searchParams.get('consent_code');
 	const clientId = event.url.searchParams.get('client_id');
 	const scope = event.url.searchParams.get('scope') ?? '';
 
-	if (!consentCode || !clientId) {
+	if (!event.url.searchParams.get('sig') || !clientId) {
 		error(
 			400,
 			'An app connecting to Server Radar opens this page, and this link is incomplete or has expired. Start the connection again from the app.'
@@ -41,7 +41,7 @@ export const load: PageServerLoad = async (event) => {
 	const db = event.platform?.env?.DB;
 	const client = db
 		? await db
-				.prepare('SELECT name, icon FROM oauthApplication WHERE clientId = ?')
+				.prepare('SELECT name, icon FROM oauth_client WHERE clientId = ?')
 				.bind(clientId)
 				.first<{ name: string; icon: string | null }>()
 		: null;
@@ -52,7 +52,8 @@ export const load: PageServerLoad = async (event) => {
 		.map((s) => ({ id: s, label: SCOPE_LABELS[s] ?? s }));
 
 	return {
-		consentCode,
+		// Posted back verbatim: Better Auth checks its signature.
+		oauthQuery: event.url.search.slice(1),
 		clientId,
 		// Client names come from open dynamic registration, so treat them as
 		// untrusted display text — anyone can register a client called anything.
@@ -68,18 +69,23 @@ async function decide(event: Parameters<Actions[string]>[0], accept: boolean) {
 	if (!env?.DB) return fail(500, { error: 'Service unavailable.' });
 
 	const formData = await event.request.formData();
-	const consentCode = String(formData.get('consent_code') ?? '');
-	if (!consentCode) return fail(400, { error: 'Missing consent code.' });
+	const oauthQuery = String(formData.get('oauth_query') ?? '');
+	if (!oauthQuery) return fail(400, { error: 'Missing authorization request.' });
+
+	// Better Auth answers a JSON request with `{ url }`; anything else gets a
+	// thrown redirect, which would land in the catch below.
+	const headers = new Headers(event.request.headers);
+	headers.set('accept', 'application/json');
 
 	let redirectURI: string;
 	try {
-		const result = await getAuth(env).api.oAuthConsent({
-			body: { accept, consent_code: consentCode },
-			headers: event.request.headers
+		const result = await getAuth(env).api.oauth2Consent({
+			body: { accept, oauth_query: oauthQuery },
+			headers
 		});
-		redirectURI = (result as { redirectURI: string }).redirectURI;
+		redirectURI = (result as { url: string }).url;
 	} catch (err) {
-		console.error('oAuthConsent failed:', err);
+		console.error('oauth2Consent failed:', err);
 		return fail(400, {
 			error:
 				'This authorization request is no longer valid. Start the connection again from the application.'

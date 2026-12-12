@@ -47,12 +47,14 @@
 	},
 	"type": "module",
 	"dependencies": {
+		"@better-auth/mcp": "~1.7.30",
+		"@better-auth/oauth-provider": "~1.7.30",
 		"@else42/cf-worker-otel": "^0.2.2",
 		"@fontsource-variable/doto": "5.3.1",
 		"@fontsource/ibm-plex-mono": "5.3.2",
 		"@fontsource/ibm-plex-sans": "5.3.1",
 		"@lucide/svelte": "1.89.0",
-		"better-auth": "~1.6.35"
+		"better-auth": "~1.7.30"
 	},
 	"overrides": {
 		"esrap": "2.4.2",
