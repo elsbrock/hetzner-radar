@@ -66,7 +66,7 @@
 	let grouped = $state(page.url.searchParams.get('group') === '1');
 	/** What is available now, or what such servers have cost. */
 	let view: 'list' | 'history' = $state(viewIn(page.url.searchParams));
-	let maxPrice = $state('');
+	let maxPrice = $state(page.url.searchParams.get('max') ?? '');
 	/** Only servers below their usual price. */
 	let dealsOnly = $state(page.url.searchParams.get('deals') === '1');
 	/** What each machine usually costs, by configKey; null while it loads, empty on failure. */
@@ -124,10 +124,9 @@
 			view = viewIn(params);
 		}
 		// A link says how many servers it shows; a price limit left from before would hide some.
-		if (!back && maxPrice) {
-			maxPrice = '';
-			toast('Max price cleared, to show all matches.');
-		}
+		const max = params.get('max') ?? '';
+		if (!back && maxPrice && !max) toast('Max price cleared, to show all matches.');
+		maxPrice = max;
 		sheetOpen = false;
 	});
 
@@ -141,6 +140,7 @@
 		const group = grouped;
 		const shown = view;
 		const only = dealsOnly;
+		const max = limit;
 		// Back out of the filter sheet lands on the address from before it.
 		void address.href;
 		if (!ready) return;
@@ -159,6 +159,8 @@
 			else url.searchParams.delete('view');
 			if (only) url.searchParams.set('deals', '1');
 			else url.searchParams.delete('deals');
+			if (max !== null && Number.isFinite(max)) url.searchParams.set('max', String(max));
+			else url.searchParams.delete('max');
 			if (url.search !== address.search)
 				goto(url, { shallow: true, replace: true, state: page.state });
 		}, 300);

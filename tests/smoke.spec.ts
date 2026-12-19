@@ -135,6 +135,24 @@ test('same configuration narrows the search, and Back restores it', async ({ pag
 	await expect.poll(() => rows.count()).toBe(all);
 });
 
+test('the max price is part of the address, and Back restores it', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const tab = page.getByRole('tab', { name: /^Available now/ });
+	await page.getByPlaceholder('Max price').fill('60');
+	await expect(page).toHaveURL(/max=60/);
+	const limited = await tab.innerText();
+
+	await page.locator('tr.cursor-pointer').first().click();
+	await page.getByRole('dialog').getByRole('link', { name: 'Same configuration' }).click();
+	await expect(page).not.toHaveURL(/max=/);
+	await page.goBack();
+	await expect(page.getByPlaceholder('Max price')).toHaveValue('60');
+	await expect(tab).toHaveText(limited);
+
+	await page.reload({ waitUntil: 'networkidle' });
+	await expect(tab).toHaveText(limited);
+});
+
 test('a double-click on a server leaves its details open', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	const row = (await page.locator('tr.cursor-pointer').first().boundingBox())!;
