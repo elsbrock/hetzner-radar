@@ -97,6 +97,9 @@ test('the cloud history opens from the matrix', async ({ page }) => {
 	await page.locator('table tbody th button').first().click();
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await expect(page).toHaveURL(/hist=/);
+	await page.goBack();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page).toHaveURL(/cloud-status$/);
 });
 
 test('the sitemap lists the pages and the CPUs', async ({ request }) => {
@@ -118,8 +121,6 @@ test('the dataset is a download with its terms', async ({ request }) => {
 });
 
 test('same configuration narrows the search, and Back restores it', async ({ page }) => {
-	await page.goto('/analyze', { waitUntil: 'networkidle' });
-	await page.evaluate(() => localStorage.clear());
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	const rows = page.locator('tr.cursor-pointer');
 	const all = await rows.count();
@@ -143,6 +144,87 @@ test('a double-click on a server leaves its details open', async ({ page }) => {
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await page.mouse.click(20, 400);
 	await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('the search opens on all servers by price, whatever was searched before', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const tab = page.getByRole('tab', { name: /Available now/ });
+	const all = await tab.innerText();
+	await page.getByRole('button', { name: /^Lots of memory/ }).click();
+	await page.getByRole('combobox', { name: 'Sort by' }).selectOption('Most memory');
+	await expect(page).toHaveURL(/filter=.*sort=ram/);
+	const narrowed = await tab.innerText();
+	expect(narrowed).not.toBe(all);
+
+	// The menu's link starts over, and Back brings the search back.
+	await page
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('link', { name: 'Search' })
+		.click();
+	await expect(tab).toHaveText(all);
+	await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('price');
+	await expect(page).toHaveURL(/\/analyze$/);
+	await page.goBack();
+	await expect(tab).toHaveText(narrowed);
+	await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('ram');
+
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await expect(tab).toHaveText(all);
+	await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('price');
+});
+
+test('Back closes the sidebar and keeps the search', async ({ page }) => {
+	await page.clock.install();
+	await page.goto('/');
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const tab = page.getByRole('tab', { name: /Available now/ });
+	const sheet = page.getByRole('dialog');
+	const row = page.locator('tr.cursor-pointer').first();
+	const inEntry = () => page.evaluate(() => JSON.stringify(history.state).includes('sheet'));
+	await page.getByRole('button', { name: /^Lots of memory/ }).click();
+	await page.clock.runFor(500);
+	await expect(page).toHaveURL(/filter=/);
+	const narrowed = await tab.innerText();
+
+	await row.click();
+	await page.clock.runFor(500);
+	await expect.poll(inEntry).toBe(true);
+	// The minute's refresh leaves it open.
+	const refreshed = page.waitForResponse((r) => r.url().includes('/analyze/__data.json'));
+	await page.clock.runFor(61_000);
+	await refreshed;
+	await expect(sheet).toBeVisible();
+	await page.goBack();
+	await expect(sheet).toBeHidden();
+	await expect(page).toHaveURL(/analyze\?filter=/);
+	await expect(tab).toHaveText(narrowed);
+
+	// Closed by hand, it leaves no step behind.
+	await row.click();
+	await page.clock.runFor(500);
+	await expect.poll(inEntry).toBe(true);
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	await expect.poll(inEntry).toBe(false);
+	await expect(tab).toHaveText(narrowed);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/$/);
+});
+
+test('filters set in the phone sheet survive closing it with Back', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const tab = page.getByRole('tab', { name: /Available now/ });
+	const all = await tab.innerText();
+	await page.getByRole('button', { name: /^Filter/ }).click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet).toBeVisible();
+	await sheet.getByText('Standard', { exact: false }).first().click();
+	await expect(page).toHaveURL(/filter=/);
+	await page.goBack();
+	await expect(sheet).toBeHidden();
+	await expect(tab).not.toHaveText(all);
+	await expect(page).toHaveURL(/analyze\?filter=/);
 });
 
 test('the page stays put while its sidebar scrolls', async ({ page }) => {

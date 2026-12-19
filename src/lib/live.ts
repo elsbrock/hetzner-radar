@@ -14,7 +14,8 @@ export function refreshEvery(key: `app:${string}`, everyMs: number = REFRESH_MS)
 		if (document.visibilityState !== 'visible' || !navigator.onLine) return;
 		last = Date.now();
 		// A failed refresh keeps the page as it is; the next tick tries again.
-		invalidate(key).catch(() => {});
+		// The page's state stays: an open sheet has its history entry there.
+		invalidate(key, true).catch(() => {});
 	};
 	const timer = setInterval(refresh, everyMs);
 	const onVisible = () => {

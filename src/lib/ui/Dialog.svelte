@@ -1,12 +1,14 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import X from '@lucide/svelte/icons/x';
 	import { cn } from './cn';
 
 	/**
 	 * Modal dialog on the native <dialog> element: focus trap, Escape and the
 	 * top layer come from the browser. `variant="sheet"` slides in from the
-	 * right on wide screens and from the bottom on phones.
+	 * right on wide screens and from the bottom on phones, and Back closes it.
 	 */
 	let {
 		open = $bindable(false),
@@ -42,12 +44,53 @@
 			root.toggleAttribute('data-scrollbar', window.innerWidth > root.clientWidth);
 			dialog.showModal();
 			openedAt = performance.now();
+			// Once the router has started, and after the page's own effects, which may
+			// put the open sheet in the address.
+			if (variant === 'sheet') setTimeout(enter);
 		}
 		if (!open && dialog.open) dialog.close();
 	});
 
+	/*
+	 * An open sheet has a history entry of its own, so Back closes it instead of
+	 * leaving the page. Closing it any other way goes back over that entry.
+	 */
+	const entered = $derived(variant === 'sheet' && page.state.sheet === uid);
+	let wasEntered = false;
+	/** Where a link in the sheet leads, followed once its entry is gone. */
+	let next: URL | null = null;
+
+	function enter() {
+		if (!dialog?.open || entered) return;
+		goto(window.location.href, { shallow: true, state: { ...page.state, sheet: uid } });
+	}
+
+	$effect(() => {
+		if (entered) {
+			// Closed before its entry was there, or Forward onto an old one.
+			if (!untrack(() => open)) window.history.back();
+			else wasEntered = true;
+		} else if (wasEntered) {
+			wasEntered = false;
+			if (next) goto(next);
+			else dialog?.close();
+			next = null;
+		}
+	});
+
+	// A link inside leaves from the page under the sheet, so Back returns there and
+	// does not stop at a closed sheet. (Replacing the entry would not do: the router
+	// takes both for one page and would not load the first again.)
+	beforeNavigate(({ type, to, shallow, willUnload, cancel }) => {
+		if (!entered || shallow || willUnload || !to || type !== 'link') return;
+		next = new URL(to.url);
+		cancel();
+		window.history.back();
+	});
+
 	function handleClose() {
 		open = false;
+		if (entered && !next) window.history.back();
 		onclose?.();
 	}
 
