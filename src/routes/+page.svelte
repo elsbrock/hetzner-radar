@@ -154,7 +154,7 @@
 
 <Seo
 	title="Hetzner Server Price & Availability Tracker"
-	description="Track Hetzner dedicated server auction prices over time, compare against standard and cloud pricing, and get email, Discord or webhook alerts on price drops."
+	description="Track Hetzner server auction (Serverbörse) prices over time, compare with standard and cloud pricing, and get email, Discord or webhook alerts on price drops."
 	path="/"
 	{jsonLd}
 />
@@ -194,9 +194,10 @@
 					</span>
 				</h1>
 				<p class="mt-6 max-w-xl text-lg text-ink-2">
-					Hetzner lowers an auction server’s price on a timer until someone buys it. Server Radar
-					reads the auction every minute and keeps 90 days of prices, so you can tell a deal from a
-					normal day, and hear when one comes up.
+					Hetzner lowers the price of each server in its auction, the
+					<span lang="de">Serverbörse</span>, on a timer until someone buys it. Server Radar reads
+					the auction every minute and keeps 90 days of prices, so you can tell a deal from a normal
+					day, and hear when one comes up.
 				</p>
 				<div class="mt-8 flex flex-wrap gap-3">
 					<Button variant="primary" size="lg" href="/analyze">
