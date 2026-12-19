@@ -197,6 +197,12 @@
 		deleteOpen = true;
 	}
 
+	/** Deleting or re-arming removes the button that had the focus; carry on from the list. */
+	function focusList() {
+		const heading = tab === 'price-alerts' ? 'price-active' : 'cloud-active';
+		document.getElementById(heading)?.focus({ preventScroll: true });
+	}
+
 	async function deleteCloud() {
 		if (!deleting) return;
 		deleteBusy = true;
@@ -208,17 +214,27 @@
 		deleteOpen = false;
 		toast('Cloud alert deleted.', 'success');
 		await invalidateAll();
+		focusList();
 	}
 
+	/** The cloud alert being re-armed, so its button can't be pressed twice. */
+	let rearming: string | null = $state(null);
+
 	async function rearm(id: string) {
+		rearming = id;
 		const response = await fetch(`/cloud-alerts/${id}`, {
 			method: 'PATCH',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ isArmed: true })
 		}).catch(() => null);
-		if (!response?.ok) return toast('Could not re-arm the alert. Please try again.', 'danger');
-		toast('Alert re-armed. It will fire on the next change.', 'success');
-		await invalidateAll();
+		if (response?.ok) {
+			toast('Alert re-armed. It will fire on the next change.', 'success');
+			await invalidateAll();
+			focusList();
+		} else {
+			toast('Could not re-arm the alert. Please try again.', 'danger');
+		}
+		rearming = null;
 	}
 </script>
 
@@ -334,7 +350,7 @@
 
 	{#if tab === 'price-alerts'}
 		<section aria-labelledby="price-active">
-			<h2 id="price-active" class="sr-only">Active price alerts</h2>
+			<h2 id="price-active" class="sr-only" tabindex="-1">Active price alerts</h2>
 			{#if priceCount === 0}
 				<EmptyState title="No price alerts yet" icon={Bell} class="mt-6">
 					Narrow down a search to the servers you want, then press “Alert me” and name your price.
@@ -366,13 +382,13 @@
 							)}
 							<div class={ACTIONS}>
 								<IconButton
-									label="Search with this filter"
+									label="Search with this filter: {alert.name}"
 									href={filter ? `/analyze?filter=${encodeFilter(filter)}` : '/analyze'}
 								>
 									<Search class="size-4" />
 								</IconButton>
 								<IconButton
-									label="Edit alert"
+									label="Edit alert: {alert.name}"
 									onclick={() => {
 										editing = alert;
 										again = null;
@@ -382,7 +398,7 @@
 									<Pencil class="size-4" />
 								</IconButton>
 								<IconButton
-									label="Delete alert"
+									label="Delete alert: {alert.name}"
 									onclick={() => askDelete('price', alert.id, alert.name)}
 								>
 									<Trash class="size-4" />
@@ -426,7 +442,9 @@
 										matchesOpen = true;
 									}}
 								>
-									<Server class="size-4" /> Servers
+									<Server class="size-4" /> Servers<span class="sr-only">
+										matched by {fired.name}
+									</span>
 								</Button>
 							</div>
 						</li>
@@ -436,7 +454,7 @@
 		{/if}
 	{:else}
 		<section aria-labelledby="cloud-active">
-			<h2 id="cloud-active" class="sr-only">Active cloud alerts</h2>
+			<h2 id="cloud-active" class="sr-only" tabindex="-1">Active cloud alerts</h2>
 			{#if !data.cloudStatus}
 				<Callout tone="warn" class="my-4">
 					Cloud availability is unavailable right now, so names may be missing and new alerts can’t
@@ -484,12 +502,17 @@
 							)}
 							<div class={ACTIONS}>
 								{#if !alert.is_armed}
-									<Button size="sm" class="mr-1" onclick={() => rearm(alert.id)}>
-										<RotateCcw class="size-4" /> Re-arm
+									<Button
+										size="sm"
+										class="mr-1"
+										loading={rearming === alert.id}
+										onclick={() => rearm(alert.id)}
+									>
+										<RotateCcw class="size-4" /> Re-arm<span class="sr-only"> {alert.name}</span>
 									</Button>
 								{/if}
 								<IconButton
-									label="Edit alert"
+									label="Edit alert: {alert.name}"
 									disabled={!data.cloudStatus}
 									onclick={() => {
 										cloudEditing = alert;
@@ -499,7 +522,7 @@
 									<Pencil class="size-4" />
 								</IconButton>
 								<IconButton
-									label="Delete alert"
+									label="Delete alert: {alert.name}"
 									onclick={() => askDelete('cloud', alert.id, alert.name)}
 								>
 									<Trash class="size-4" />
@@ -588,6 +611,7 @@
 							deleteOpen = false;
 							toast('Price alert deleted.', 'success');
 							await update();
+							focusList();
 						} else {
 							toast('Could not delete the alert. Please try again.', 'danger');
 						}
