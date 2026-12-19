@@ -145,6 +145,30 @@ test('a double-click on a server leaves its details open', async ({ page }) => {
 	await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('the page stays put while its sidebar scrolls', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await page.locator('tr.cursor-pointer').first().click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet).toBeVisible();
+	const before = await page.evaluate(() => window.scrollY);
+	const box = (await sheet.boundingBox())!;
+	// Over the content, past its end; over the sheet's header; over the page itself.
+	for (const [x, y] of [
+		[box.x + box.width / 2, box.height / 2],
+		[box.x + box.width / 2, 20],
+		[40, box.height / 2]
+	]) {
+		await page.mouse.move(x, y);
+		for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 800);
+		await page.waitForTimeout(150);
+		expect(await page.evaluate(() => window.scrollY)).toBe(before);
+	}
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	await page.mouse.wheel(0, 400);
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+});
+
 test('picking an identical server updates the price in view', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	await page.getByText('Group identical').first().click();

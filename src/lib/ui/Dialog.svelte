@@ -38,6 +38,8 @@
 	$effect(() => {
 		if (!dialog) return;
 		if (open && !dialog.open) {
+			const root = document.documentElement;
+			root.toggleAttribute('data-scrollbar', window.innerWidth > root.clientWidth);
 			dialog.showModal();
 			openedAt = performance.now();
 		}
@@ -88,7 +90,8 @@
 			<X class="size-4" />
 		</button>
 	</header>
-	<div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+	<!-- Positioned, so hidden text inside (a chart's table) scrolls here and not the dialog. -->
+	<div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
 		{#if open}{@render children()}{/if}
 	</div>
 	{#if footer}

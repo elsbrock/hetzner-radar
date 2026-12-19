@@ -171,6 +171,16 @@
 		-webkit-text-size-adjust: 100%;
 	}
 
+	/* The page behind an open dialog or sheet stays where it is. */
+	html:has(dialog:modal) {
+		overflow: hidden;
+	}
+
+	/* Its scrollbar goes, the room for it does not (set by Dialog), so nothing shifts. */
+	html[data-scrollbar]:has(dialog:modal) {
+		scrollbar-gutter: stable;
+	}
+
 	body {
 		min-height: 100svh;
 		overflow-x: clip;
