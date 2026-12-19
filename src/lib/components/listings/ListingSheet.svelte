@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { hetznerUrl, monthlyPrice, type Listing } from '@server-radar/core';
+	import { applyView, hetznerUrl, monthlyPrice, type Listing } from '@server-radar/core';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Search from '@lucide/svelte/icons/search';
@@ -143,7 +143,7 @@
 		bind:open
 		variant="sheet"
 		title={`${listing.cpu_count > 1 ? `${listing.cpu_count}× ` : ''}${listing.cpu}`}
-		description={`${summary}\n${listing.server_type === 'auction' ? `Auction #${listing.id}` : 'Standard server'} · ${datacenterName(listing.datacenter)}`}
+		description={`${summary}\n${listing.server_type === 'auction' ? `Auction #${listing.id}` : `Standard server ${listing.information[0] ?? ''}`.trim()} · ${datacenterName(listing.datacenter)}`}
 	>
 		<div class="grid gap-7">
 			<section>
@@ -159,7 +159,7 @@
 					{#if listing.setup_price > 0}
 						<div class="flex justify-between gap-4">
 							<dt class="text-ink-2">One-time setup</dt>
-							<dd class="figure">{prefs.price(listing.setup_price)}</dd>
+							<dd class="figure">{prefs.price(applyView(listing.setup_price, 0, prefs.view))}</dd>
 						</div>
 					{/if}
 				</dl>
