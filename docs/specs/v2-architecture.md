@@ -129,8 +129,9 @@ and computes everything —
 filtering, price series, statistics, CPU pages — with `packages/core`, on the
 server. The browser receives the current listings (tens of KB) and filters
 them locally for instant feedback. History aggregates come from small JSON
-endpoints with edge caching: `/api/history` for a filter's price series, and
-`/api/price-context` for what each listed machine usually costs (the median of
+endpoints with edge caching: `/api/history` for a filter's price series,
+`/api/listings/[id]` for one server (its own and its configuration's daily
+prices, and what else is listed that compares with it), and `/api/price-context` for what each listed machine usually costs (the median of
 its cheapest price per day over 90 days). There is no WASM and no client-side
 database. Pages showing live data re-run their loaders every minute while
 visible, except a CPU's own page: once its last server sold, a refresh would

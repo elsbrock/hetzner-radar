@@ -134,6 +134,17 @@ test('same configuration narrows the search, and Back restores it', async ({ pag
 	await expect.poll(() => rows.count()).toBe(all);
 });
 
+test('a double-click on a server leaves its details open', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const row = (await page.locator('tr.cursor-pointer').first().boundingBox())!;
+	await page.mouse.dblclick(row.x + 40, row.y + 20, { delay: 40 });
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.waitForTimeout(500);
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.mouse.click(20, 400);
+	await expect(page.getByRole('dialog')).toBeHidden();
+});
+
 test('a comparable search shows as many servers as it says', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	await page.locator('tr.cursor-pointer').first().click();

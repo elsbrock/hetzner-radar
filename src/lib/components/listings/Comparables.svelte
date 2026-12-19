@@ -63,20 +63,20 @@
 		<ul class="border-t border-line-strong text-sm">
 			{#each configurations.rows as c (c.listing.id)}
 				{@const l = c.listing}
+				{@const name = `${l.cpu_count > 1 ? `${l.cpu_count}× ` : ''}${l.cpu}`}
+				{@const spec = `${l.ram_size} GB${l.is_ecc ? ' ECC' : ''} · ${storageLines(l).join(' · ') || 'no drives'}`}
+				{@const price = prefs.price(monthlyPrice(l, prefs.view))}
 				<li class={row}>
 					<div class="min-w-0">
-						<a href={href(c.filter)} class={cover}>
-							{l.cpu_count > 1 ? `${l.cpu_count}× ` : ''}{l.cpu}
-						</a>
+						<!-- Rows often share a CPU, so the link's name carries what tells them apart. -->
+						<a href={href(c.filter)} class={cover} aria-label="{name}, {spec}, {price}">{name}</a>
 						{#if l.server_type === 'standard'}<Badge tone="outline" class="ml-1">
 								Standard
 							</Badge>{/if}
-						<p class="text-label text-ink-2">
-							{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') || 'no drives'}
-						</p>
+						<p class="text-label text-ink-2">{spec}</p>
 					</div>
 					<div class="text-right">
-						<p class="figure font-medium text-ink">{prefs.price(monthlyPrice(l, prefs.view))}</p>
+						<p class="figure font-medium text-ink">{price}</p>
 						<p class="text-label text-ink-3"><span class="figure">{c.count}</span> listed</p>
 					</div>
 				</li>

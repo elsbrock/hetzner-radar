@@ -31,12 +31,16 @@
 	} = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
+	let openedAt = 0;
 	const uid = $props.id();
 	const titleId = `dialog-${uid}`;
 
 	$effect(() => {
 		if (!dialog) return;
-		if (open && !dialog.open) dialog.showModal();
+		if (open && !dialog.open) {
+			dialog.showModal();
+			openedAt = performance.now();
+		}
 		if (!open && dialog.open) dialog.close();
 	});
 
@@ -45,9 +49,10 @@
 		onclose?.();
 	}
 
-	// A click whose target is the <dialog> itself landed on the backdrop.
+	// A click whose target is the <dialog> itself landed on the backdrop. Right
+	// after opening it is the second half of a double-click, not a wish to close.
 	function handleClick(event: MouseEvent) {
-		if (event.target === dialog) dialog?.close();
+		if (event.target === dialog && performance.now() - openedAt > 400) dialog?.close();
 	}
 
 	const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl' };

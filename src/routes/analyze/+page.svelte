@@ -115,7 +115,10 @@
 		else if (type === 'popstate') filter = createDefaultFilter();
 		dealsOnly = to?.url.searchParams.get('deals') === '1';
 		// A link says how many servers it shows; a price limit left from before would hide some.
-		if (type === 'link') maxPrice = '';
+		if (type === 'link' && maxPrice) {
+			maxPrice = '';
+			toast('Max price cleared, to show all matches.');
+		}
 		sheetOpen = false;
 	});
 

@@ -12,13 +12,13 @@ import type { RequestHandler } from './$types';
  * observation), its lowest price per day it was seen, and the lowest price per
  * day of its configuration. Most servers sell within days, so the
  * configuration is what has a history. `comparable` is what else is listed
- * that could do its job.
+ * that could do its job. `state` tells a missing history from an empty one.
  */
 export const GET: RequestHandler = async ({ params, url, setHeaders }) => {
 	const id = Number(params.id);
 	if (!Number.isSafeInteger(id) || id <= 0) error(400, 'Invalid listing id');
 
-	const [{ snapshot }, { history }] = await Promise.all([
+	const [{ snapshot }, { history, state }] = await Promise.all([
 		getSnapshot(env?.DATA),
 		getHistory(env?.DATA)
 	]);
@@ -32,7 +32,10 @@ export const GET: RequestHandler = async ({ params, url, setHeaders }) => {
 	return json({
 		listing: last,
 		available: current !== null,
-		comparable: comparableTo(last, snapshot?.listings ?? [], (l) => monthlyPrice(l, view)),
+		state,
+		comparable: snapshot
+			? comparableTo(last, snapshot.listings, (l) => monthlyPrice(l, view))
+			: null,
 		prices: history ? listingPrices(history, id, view) : [],
 		configuration: history
 			? dailyPrices(history, (l) => configKey(l) === key, view).map((d) => ({

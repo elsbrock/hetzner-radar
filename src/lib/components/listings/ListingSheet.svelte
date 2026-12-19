@@ -49,7 +49,9 @@
 	type History = {
 		prices: Prices;
 		configuration: Prices;
-		comparable: Comparable;
+		state: 'available' | 'unavailable';
+		/** Null while the live listings are unavailable. */
+		comparable: Comparable | null;
 		available: boolean;
 	};
 	let history = $state<History | null>(null);
@@ -208,9 +210,13 @@
 			<section>
 				<h3 class="mb-2 text-sm font-semibold">Price history</h3>
 				{#if historyError}
-					<Callout tone="danger">The price history could not be loaded.</Callout>
+					<Callout tone="danger">
+						The price history and comparable servers could not be loaded.
+					</Callout>
 				{:else if !history}
 					<Skeleton class="h-40 w-full" />
+				{:else if history.state === 'unavailable'}
+					<p class="text-sm text-ink-2">The price history is unavailable right now.</p>
 				{:else if history.configuration.length < 2}
 					<p class="text-sm text-ink-2">
 						{history.configuration.length === 1
@@ -274,9 +280,9 @@
 				</section>
 			{/if}
 
-			{#if history}
+			{#if history?.comparable}
 				<Comparables comparable={history.comparable} />
-			{:else if !historyError}
+			{:else if !history && !historyError}
 				<Skeleton class="h-64 w-full" />
 			{/if}
 
