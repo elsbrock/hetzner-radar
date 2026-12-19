@@ -28,16 +28,16 @@
 :root,
 .console,
 :root:has(#main > .console:first-child) .site-header {
-	/* Warm neutrals: paper and graphite, not blue-grey. */
-	--bg: light-dark(#fcfbf9, #0f0d0b);
-	--surface: light-dark(#f4f2ee, #1a1714);
-	--surface-2: light-dark(#ebe7e1, #24201c);
-	--line: light-dark(#e5e0d9, #2b2622);
-	--line-strong: light-dark(#bdb5ac, #433c36);
+	/* Warm paper in light, plain graphite in dark, where a warm grey reads as brown. */
+	--bg: light-dark(#fcfbf9, #0c0c0d);
+	--surface: light-dark(#f4f2ee, #161618);
+	--surface-2: light-dark(#ebe7e1, #212124);
+	--line: light-dark(#e5e0d9, #29292c);
+	--line-strong: light-dark(#bdb5ac, #434348);
 
-	--ink: light-dark(#1c1917, #f5f2ee);
-	--ink-2: light-dark(#57534e, #c2bab1);
-	--ink-3: light-dark(#736c65, #958b81);
+	--ink: light-dark(#1c1917, #f4f4f5);
+	--ink-2: light-dark(#57534e, #bcbcc2);
+	--ink-3: light-dark(#736c65, #8f8f97);
 
 	/*
 	 * Signal orange, the brand. `--signal` fills (primary buttons, controls,
@@ -49,7 +49,8 @@
 	--signal-strong: light-dark(#ea580c, #fb8f4a);
 	--signal-ink: #1a0b02;
 	--accent: light-dark(#c2410c, #fb8f4a);
-	--accent-soft: light-dark(#ffeedf, #2b1709);
+	/* Grey in dark: orange that deep is brown. */
+	--accent-soft: light-dark(#ffeedf, #2c2c30);
 
 	/* Emerald: live, available, done. Never used for the brand. */
 	--good: light-dark(#047857, #34d399);
@@ -66,7 +67,7 @@
 
 	/*
 	 * Chart series, assigned to entities in this fixed order and never cycled.
-	 * Validated (dataviz validate_palette.js) against #fcfbf9 and #0f0d0b: all
+	 * Validated (dataviz validate_palette.js) against #fcfbf9 and #0c0c0d: all
 	 * checks pass, worst adjacent CVD ΔE 17.9.
 	 */
 	--series-1: light-dark(#e8590c, #e66a1c);
@@ -75,15 +76,15 @@
 	--series-4: light-dark(#7550e0, #9a86f0);
 
 	/* The radar scope of the logo and the landing page. */
-	--scope: light-dark(#f1ece5, #27221e);
-	--scope-line: light-dark(#cfc6bb, #4f4740);
+	--scope: light-dark(#f1ece5, #232326);
+	--scope-line: light-dark(#cfc6bb, #4b4b51);
 	--scope-label: light-dark(rgb(31 27 24 / 0.5), rgb(255 255 255 / 0.42));
 
 	/* The console's own ground: dark in either theme, a step above the dark page. */
-	--console: #171411;
+	--console: #131315;
 
 	/* The instrument grid behind a console. */
-	--grid-line: light-dark(rgb(87 83 78 / 0.07), rgb(194 186 177 / 0.05));
+	--grid-line: light-dark(rgb(87 83 78 / 0.07), rgb(255 255 255 / 0.04));
 
 	--focus: var(--signal-strong);
 	--shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.22);
@@ -273,7 +274,6 @@
 		color: var(--ink);
 		border-bottom: 1px solid var(--line);
 		background:
-			radial-gradient(60rem 30rem at 75% 40%, rgb(249 115 22 / 0.07), transparent 70%),
 			linear-gradient(to right, var(--grid-line) 1px, transparent 1px) -1px -1px / 24px 24px,
 			linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) -1px -1px / 24px 24px,
 			var(--console);
