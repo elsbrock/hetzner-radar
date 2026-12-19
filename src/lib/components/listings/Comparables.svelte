@@ -1,0 +1,126 @@
+<script lang="ts">
+	import { monthlyPrice } from '@server-radar/core';
+	import Badge from '#lib/ui/Badge.svelte';
+	import { prefs } from '#lib/prefs.svelte.ts';
+	import { storageLines } from '#lib/format.ts';
+	import type { Comparable } from '#lib/comparable.ts';
+
+	/**
+	 * What else could do this server's job: other configurations, and other
+	 * CPUs. Every row, and "Show all", opens the search filtered to just that.
+	 */
+	let { comparable }: { comparable: Comparable } = $props();
+
+	const configurations = $derived(comparable.configurations);
+	const cpus = $derived(comparable.cpus);
+	const hasOthers = $derived(cpus.rows.some((c) => !c.own));
+	const memory = $derived(
+		comparable.ram[0] === comparable.ram[1]
+			? `${comparable.ram[0]} GB`
+			: `${comparable.ram[0]} to ${comparable.ram[1]} GB`
+	);
+
+	const href = (filter: string) => `/analyze?filter=${filter}`;
+
+	function speed(faster: number | null): string {
+		const pct = Math.round((faster ?? 0) * 100);
+		return pct === 0 ? 'Same speed' : pct > 0 ? `${pct}% faster` : `${-pct}% slower`;
+	}
+
+	const row =
+		'relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-line py-2.5 transition-colors hover:bg-surface-2';
+	const cover =
+		'font-medium text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)';
+</script>
+
+{#snippet heading(title: string, what: string, total: number, filter: string | null)}
+	<div class="mb-1 flex items-baseline justify-between gap-4">
+		<h3 class="text-sm font-semibold">{title}</h3>
+		{#if filter}
+			<a
+				class="link text-label whitespace-nowrap"
+				href={href(filter)}
+				aria-label="Show all {total} {what}"
+			>
+				Show all <span class="figure">{total}</span>
+			</a>
+		{/if}
+	</div>
+{/snippet}
+
+<section>
+	{@render heading(
+		'Comparable configurations',
+		'comparable servers',
+		configurations.total,
+		configurations.rows.length ? configurations.filter : null
+	)}
+	{#if configurations.rows.length}
+		<p class="mb-2 text-label text-ink-3">
+			{hasOthers ? 'CPUs within 15% in speed' : 'The same CPU'}, {memory} of memory and similar storage.
+			Cheapest first.
+		</p>
+		<ul class="border-t border-line-strong text-sm">
+			{#each configurations.rows as c (c.listing.id)}
+				{@const l = c.listing}
+				<li class={row}>
+					<div class="min-w-0">
+						<a href={href(c.filter)} class={cover}>
+							{l.cpu_count > 1 ? `${l.cpu_count}× ` : ''}{l.cpu}
+						</a>
+						{#if l.server_type === 'standard'}<Badge tone="outline" class="ml-1">
+								Standard
+							</Badge>{/if}
+						<p class="text-label text-ink-2">
+							{l.ram_size} GB{l.is_ecc ? ' ECC' : ''} · {storageLines(l).join(' · ') || 'no drives'}
+						</p>
+					</div>
+					<div class="text-right">
+						<p class="figure font-medium text-ink">{prefs.price(monthlyPrice(l, prefs.view))}</p>
+						<p class="text-label text-ink-3"><span class="figure">{c.count}</span> listed</p>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<p class="text-sm text-ink-2">No comparable configuration is listed right now.</p>
+	{/if}
+</section>
+
+<section>
+	{@render heading(
+		'Comparable CPUs',
+		'servers with these CPUs',
+		cpus.total,
+		hasOthers ? cpus.filter : null
+	)}
+	<p class="mb-2 text-label text-ink-3">
+		{#if hasOthers}
+			Within 15% in Geekbench 5 multi-core score, with at least {comparable.ram[0]} GB of memory.
+		{:else}
+			No comparable CPU is listed with at least {comparable.ram[0]} GB of memory right now.
+		{/if}
+	</p>
+	{#if cpus.rows.length}
+		<ul class="border-t border-line-strong text-sm">
+			{#each cpus.rows as c (c.cpu)}
+				<li class={row}>
+					<div class="min-w-0">
+						<a href={href(c.filter)} class={cover}>{c.cpu}</a>
+						<p class="text-label text-ink-2">
+							{c.own ? 'This CPU, any storage' : speed(c.faster)}
+						</p>
+					</div>
+					<div class="text-right">
+						<p class="text-label text-ink-3">
+							from <span class="figure text-sm font-medium text-ink">
+								{prefs.price(monthlyPrice(c.cheapest, prefs.view))}
+							</span>
+						</p>
+						<p class="text-label text-ink-3"><span class="figure">{c.count}</span> listed</p>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</section>

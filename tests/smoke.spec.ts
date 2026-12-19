@@ -117,7 +117,7 @@ test('the dataset is a download with its terms', async ({ request }) => {
 	expect(data.days.length).toBeGreaterThanOrEqual(30);
 });
 
-test('similar servers narrows the search, and Back restores it', async ({ page }) => {
+test('same configuration narrows the search, and Back restores it', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	await page.evaluate(() => localStorage.clear());
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
@@ -126,12 +126,24 @@ test('similar servers narrows the search, and Back restores it', async ({ page }
 	await rows.first().click();
 	const sheet = page.getByRole('dialog');
 	await expect(sheet.getByRole('img', { name: /price of this configuration/ })).toBeVisible();
-	await sheet.getByRole('link', { name: /Similar servers/ }).click();
+	await sheet.getByRole('link', { name: 'Same configuration' }).click();
 	await expect(sheet).toBeHidden();
 	await expect(page).toHaveURL(/filter=/);
 	await expect.poll(() => rows.count()).toBeLessThan(all);
 	await page.goBack();
 	await expect.poll(() => rows.count()).toBe(all);
+});
+
+test('a comparable search shows as many servers as it says', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await page.locator('tr.cursor-pointer').first().click();
+	const all = page.getByRole('dialog').getByRole('link', { name: /^Show all \d+ servers with/ });
+	const total = (await all.innerText()).match(/\d+/)![0];
+	await all.click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(
+		page.getByRole('tab', { name: `Available now ${total}`, exact: true })
+	).toBeVisible();
 });
 
 test('the search opens on servers, and can show only the ones below usual', async ({ page }) => {

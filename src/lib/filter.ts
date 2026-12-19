@@ -62,7 +62,7 @@ function sizeRange(drives: number[]): [number, number] {
 
 /**
  * A filter for servers configured like this one: same CPU, RAM, drives and
- * extras, anywhere. Used for "similar servers" and for alerts on a listing.
+ * extras, anywhere. Used for "Same configuration" and for alerts on a listing.
  */
 export function filterForListing(listing: Listing): ServerFilter {
 	const f = createDefaultFilter();

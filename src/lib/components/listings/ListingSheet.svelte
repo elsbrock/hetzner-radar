@@ -8,6 +8,7 @@
 	import Badge from '#lib/ui/Badge.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
+	import Comparables from './Comparables.svelte';
 	import LineChart from '#lib/charts/LineChart.svelte';
 	import type { LineSeries } from '#lib/charts/types.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
@@ -15,6 +16,7 @@
 	import { encodeFilter, filterForListing, type ServerFilter } from '#lib/filter.ts';
 	import { viewQuery } from '#lib/view.ts';
 	import { configKey } from '#lib/listings.ts';
+	import type { Comparable } from '#lib/comparable.ts';
 	import { priceVerdict, type PriceContext } from '#lib/price-context.ts';
 
 	/**
@@ -44,7 +46,12 @@
 
 	type Prices = { day: string; price: number }[];
 	/** This server's own prices, and the lowest of its configuration per day. */
-	type History = { prices: Prices; configuration: Prices; available: boolean };
+	type History = {
+		prices: Prices;
+		configuration: Prices;
+		comparable: Comparable;
+		available: boolean;
+	};
 	let history = $state<History | null>(null);
 	let historyError = $state(false);
 
@@ -174,7 +181,7 @@
 					Open at Hetzner <ExternalLink class="size-3.5" />
 				</Button>
 				<Button href="/analyze?filter={encodeFilter(filterForListing(listing))}">
-					<Search class="size-4" /> Similar servers
+					<Search class="size-4" /> Same configuration
 				</Button>
 				{#if onalert}
 					<Button onclick={() => onalert(filterForListing(listing), total)}>
@@ -265,6 +272,12 @@
 						</tbody>
 					</table>
 				</section>
+			{/if}
+
+			{#if history}
+				<Comparables comparable={history.comparable} />
+			{:else if !historyError}
+				<Skeleton class="h-64 w-full" />
 			{/if}
 
 			{#if listing.information.length}

@@ -104,7 +104,7 @@
 		return refreshEvery('app:listings');
 	});
 
-	// A link to this page with another filter, such as "Similar servers" in the
+	// A link to this page with another filter, such as "Same configuration" in the
 	// sheet, replaces the current filter, and Back restores the one before: the
 	// address carries every filter but the default. The page's own address
 	// updates (shallow goto) and the minute's refresh are not navigations.
@@ -114,6 +114,8 @@
 		if (data.urlFilter) filter = data.urlFilter;
 		else if (type === 'popstate') filter = createDefaultFilter();
 		dealsOnly = to?.url.searchParams.get('deals') === '1';
+		// A link says how many servers it shows; a price limit left from before would hide some.
+		if (type === 'link') maxPrice = '';
 		sheetOpen = false;
 	});
 
