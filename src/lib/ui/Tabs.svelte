@@ -31,7 +31,7 @@
 <div
 	role="tablist"
 	aria-label={label}
-	class={cn('flex gap-1 overflow-x-auto border-b border-line', className)}
+	class={cn('flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--line)]', className)}
 >
 	{#each tabs as tab, i (tab.value)}
 		{@const active = tab.value === value}
@@ -46,7 +46,7 @@
 			onclick={() => (value = tab.value)}
 			onkeydown={(e: KeyboardEvent) => onKeydown(e, i)}
 			class={cn(
-				'-mb-px inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm whitespace-nowrap transition-colors',
+				'inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm whitespace-nowrap transition-colors',
 				active
 					? 'border-signal font-medium text-ink'
 					: 'border-transparent text-ink-2 hover:text-ink'
