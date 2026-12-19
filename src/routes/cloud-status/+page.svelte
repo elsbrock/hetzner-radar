@@ -385,10 +385,28 @@
 	{/if}
 {/snippet}
 
+{#snippet actions()}
+	{#if status}
+		{#if data.signedIn}
+			<Button variant="primary" onclick={() => (alertOpen = true)}>
+				<Bell class="size-4" aria-hidden="true" /> Create cloud alert
+			</Button>
+		{:else}
+			<Button
+				variant="primary"
+				href="/auth/login?destination={encodeURIComponent('/cloud-status')}"
+			>
+				<Bell class="size-4" aria-hidden="true" /> Create cloud alert
+			</Button>
+		{/if}
+	{/if}
+{/snippet}
+
 <ConsoleHeader
 	title="Cloud availability"
-	lede="Hetzner's reported stock for every Cloud server type in every location, checked once a minute. Pick a type, a location or a cell for its history."
+	lede="Hetzner's reported stock for every Cloud server type in every location, checked once a minute. Pick a type, a location or a cell for its history, or get an alert the minute a sold-out type is back."
 	status={liveStatus}
+	{actions}
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
@@ -594,30 +612,6 @@
 				</span>
 			</p>
 		{/if}
-
-		<section class="mt-12 border-t border-line-strong pt-6">
-			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<div>
-					<h2 class="text-title">Waiting for a type to come back?</h2>
-					<p class="mt-1 max-w-prose text-sm text-ink-2">
-						A cloud alert tells you by email, Discord or webhook the minute Hetzner reports it in
-						stock.
-					</p>
-				</div>
-				{#if data.signedIn}
-					<Button variant="primary" onclick={() => (alertOpen = true)}>
-						<Bell class="size-4" aria-hidden="true" /> Create cloud alert
-					</Button>
-				{:else}
-					<Button
-						variant="primary"
-						href="/auth/login?destination={encodeURIComponent('/cloud-status')}"
-					>
-						Sign in to create an alert
-					</Button>
-				{/if}
-			</div>
-		</section>
 
 		<p class="mt-6 max-w-prose text-label text-ink-3">{SUPPORTED_VS_AVAILABLE_NOTE}</p>
 
