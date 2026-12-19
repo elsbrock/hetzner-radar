@@ -125,6 +125,7 @@ test('similar servers narrows the search, and Back restores it', async ({ page }
 	const all = await rows.count();
 	await rows.first().click();
 	const sheet = page.getByRole('dialog');
+	await expect(sheet.getByRole('img', { name: /price of this configuration/ })).toBeVisible();
 	await sheet.getByRole('link', { name: /Similar servers/ }).click();
 	await expect(sheet).toBeHidden();
 	await expect(page).toHaveURL(/filter=/);

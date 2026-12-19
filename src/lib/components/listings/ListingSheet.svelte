@@ -9,6 +9,7 @@
 	import Callout from '#lib/ui/Callout.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import LineChart from '#lib/charts/LineChart.svelte';
+	import type { LineSeries } from '#lib/charts/types.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { datacenterName, formatDay, relativeTime, storageLines } from '#lib/format.ts';
 	import { encodeFilter, filterForListing, type ServerFilter } from '#lib/filter.ts';
@@ -41,7 +42,9 @@
 	});
 	const listing = $derived(listings.find((l) => l.id === activeId) ?? listings[0]);
 
-	type History = { prices: { day: string; price: number }[]; available: boolean };
+	type Prices = { day: string; price: number }[];
+	/** This server's own prices, and the lowest of its configuration per day. */
+	type History = { prices: Prices; configuration: Prices; available: boolean };
 	let history = $state<History | null>(null);
 	let historyError = $state(false);
 
@@ -60,6 +63,8 @@
 			});
 		return () => controller.abort();
 	});
+
+	const points = (prices: Prices) => prices.map((p) => ({ x: Date.parse(p.day), y: p.price }));
 
 	const total = $derived(listing ? monthlyPrice(listing, prefs.view) : 0);
 	const breakdown = $derived.by(() => {
@@ -199,27 +204,36 @@
 					<Callout tone="danger">The price history could not be loaded.</Callout>
 				{:else if !history}
 					<Skeleton class="h-40 w-full" />
-				{:else if history.prices.length < 2}
+				{:else if history.configuration.length < 2}
 					<p class="text-sm text-ink-2">
-						{history.prices.length === 1
-							? `First seen ${formatDay(history.prices[0].day)}; no price changes recorded yet.`
-							: 'No history recorded for this server yet.'}
+						{history.configuration.length === 1
+							? `This configuration was first seen ${formatDay(history.configuration[0].day)}, so there is no history to show yet.`
+							: 'No history recorded for this configuration yet.'}
 					</p>
 				{:else}
+					<p class="mb-3 text-label text-ink-3">
+						The lowest price each day of any server with this configuration, including ones that
+						have since sold.
+					</p>
 					<LineChart
-						label="Lowest daily price of this server"
+						label="Lowest daily price of this configuration, and the price of this server"
 						height={180}
-						area
-						legend={false}
 						formatY={(v) => prefs.price(v, true)}
 						series={[
 							{
-								id: 'price',
-								label: 'Price',
+								id: 'configuration',
+								label: 'This configuration',
 								slot: 1,
-								points: history.prices.map((p) => ({ x: Date.parse(p.day), y: p.price }))
+								points: points(history.configuration)
+							},
+							{
+								id: 'server',
+								label: 'This server',
+								slot: 2,
+								dash: true,
+								points: points(history.prices)
 							}
-						]}
+						].filter((s) => s.points.length) as LineSeries[]}
 					/>
 				{/if}
 			</section>

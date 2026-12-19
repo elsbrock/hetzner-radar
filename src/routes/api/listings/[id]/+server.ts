@@ -1,13 +1,16 @@
 import { env } from 'cloudflare:workers';
 import { error, json } from '@sveltejs/kit';
-import { listingPrices } from '@server-radar/core';
+import { dailyPrices, listingPrices } from '@server-radar/core';
+import { configKey } from '#lib/listings.ts';
 import { getHistory, getSnapshot } from '#lib/server/data.ts';
 import { viewFromQuery } from '#lib/view.ts';
 import type { RequestHandler } from './$types';
 
 /**
  * One listing: its current record if still offered (else its last
- * observation) and its lowest price per day it was seen.
+ * observation), its lowest price per day it was seen, and the lowest price per
+ * day of its configuration. Most servers sell within days, so the
+ * configuration is what has a history.
  */
 export const GET: RequestHandler = async ({ params, url, setHeaders }) => {
 	const id = Number(params.id);
@@ -21,10 +24,18 @@ export const GET: RequestHandler = async ({ params, url, setHeaders }) => {
 	const last = current ?? history?.listings.find((l) => l.id === id) ?? null;
 	if (!last) error(404, 'Listing not found');
 
+	const view = viewFromQuery(url.searchParams);
+	const key = configKey(last);
 	setHeaders({ 'cache-control': 'public, max-age=120' });
 	return json({
 		listing: last,
 		available: current !== null,
-		prices: history ? listingPrices(history, id, viewFromQuery(url.searchParams)) : []
+		prices: history ? listingPrices(history, id, view) : [],
+		configuration: history
+			? dailyPrices(history, (l) => configKey(l) === key, view).map((d) => ({
+					day: d.day,
+					price: d.min
+				}))
+			: []
 	});
 };
