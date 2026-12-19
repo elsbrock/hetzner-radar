@@ -161,7 +161,7 @@
 								<th scope="col">CPU</th>
 								<th scope="col" class="hidden sm:table-cell sm:w-36">Cores / threads</th>
 								<th scope="col" class="text-right sm:w-48">
-									Geekbench<span class="max-sm:hidden">&nbsp;5 multicore</span>
+									Geekbench<span class="max-sm:hidden">&nbsp;6 multicore</span>
 								</th>
 								<th scope="col" class="hidden text-right sm:table-cell sm:w-24">Listed</th>
 								<th scope="col" class="text-right sm:w-36">

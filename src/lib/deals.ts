@@ -36,7 +36,7 @@ export interface Need {
 	measure?: (l: Listing) => string | null;
 }
 
-/** Geekbench 5, all cores: a current eight-core desktop CPU and up. */
+/** Geekbench 6, all cores: a current eight-core desktop CPU and up. */
 const FAST = 12_000;
 
 const setup = (id: string) => SETUPS.find((s) => s.id === id)!.filter;
@@ -76,7 +76,7 @@ export const NEEDS: readonly Need[] = [
 		anchor: 'price-performance',
 		title: 'A fast CPU',
 		name: 'a fast CPU',
-		note: `At least ${FAST.toLocaleString('en-US')} points in Geekbench 5 with all cores.`,
+		note: `At least ${FAST.toLocaleString('en-US')} points in Geekbench 6 with all cores.`,
 		filter: () => ({ ...createDefaultFilter(), selectedCpuModels: cpusScoring(FAST).sort() }),
 		measure: (l) =>
 			l.cpu_multicore_score ? `${l.cpu_multicore_score.toLocaleString('en-US')} points` : null

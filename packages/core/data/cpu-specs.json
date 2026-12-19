@@ -10,7 +10,7 @@
     "cores": 32,
     "threads": 64,
     "score": 1168,
-    "multicore_score": 18500,
+    "multicore_score": 10375,
     "family": "Zen 2"
   },
   "AMD EPYC 7502P": {
@@ -212,8 +212,8 @@
   "Intel Xeon Gold 5412U": {
     "cores": 24,
     "threads": 48,
-    "score": 1500,
-    "multicore_score": 22000,
+    "score": 2200,
+    "multicore_score": 15000,
     "family": "Sapphire Rapids"
   },
   "Intel Xeon Gold 6438Y+": {

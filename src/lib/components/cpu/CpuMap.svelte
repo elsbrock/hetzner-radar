@@ -205,7 +205,7 @@
 	<div
 		class="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-label text-ink-2"
 	>
-		<p class="eyebrow">Geekbench 5 multicore</p>
+		<p class="eyebrow">Geekbench 6 multicore</p>
 		<ul class="flex flex-wrap gap-x-4 gap-y-1">
 			<li class="flex items-center gap-2">
 				<svg width="18" height="10" aria-hidden="true" class="shrink-0">

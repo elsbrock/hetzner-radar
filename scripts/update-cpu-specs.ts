@@ -26,9 +26,13 @@ const NAMES_FILE = fileURLToPath(
 	new URL('../packages/core/data/hetzner-cpus.json', import.meta.url)
 );
 
-/** CPUs Geekbench lacks or gets wrong. */
+/**
+ * CPUs Geekbench's table lacks, from published Geekbench 6 results. The 7502 is
+ * the 7502P for two sockets, so it has that one's scores; the others are typical
+ * of single runs.
+ */
 const MANUAL_OVERRIDES: Record<string, Spec> = {
-	'AMD EPYC 7502': { cores: 32, threads: 64, score: 1168, multicore_score: 18500, family: 'Zen 2' },
+	'AMD EPYC 7502': { cores: 32, threads: 64, score: 1168, multicore_score: 10375, family: 'Zen 2' },
 	'AMD Ryzen 7 PRO 8700GE': {
 		cores: 8,
 		threads: 16,
@@ -39,8 +43,8 @@ const MANUAL_OVERRIDES: Record<string, Spec> = {
 	'Intel Xeon Gold 5412U': {
 		cores: 24,
 		threads: 48,
-		score: 1500,
-		multicore_score: 22000,
+		score: 2200,
+		multicore_score: 15000,
 		family: 'Sapphire Rapids'
 	},
 	'Intel Core Ultra 7 265': {

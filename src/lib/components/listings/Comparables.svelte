@@ -89,7 +89,7 @@
 	{/snippet}
 	<p class="mb-2 text-label text-ink-3">
 		{#if hasOthers}
-			Within 15% in Geekbench 5 multi-core score, with at least {comparable.ram[0]} GB of memory.
+			Within 15% in Geekbench 6 multi-core score, with at least {comparable.ram[0]} GB of memory.
 		{:else}
 			No comparable CPU is listed with at least {comparable.ram[0]} GB of memory right now.
 		{/if}

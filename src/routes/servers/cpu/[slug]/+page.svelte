@@ -64,7 +64,7 @@
 		if (cpu.cores) parts.push(`${cpu.cores} cores`);
 		if (cpu.threads) parts.push(`${cpu.threads} threads`);
 		if (cpu.multicoreScore)
-			parts.push(`Geekbench 5 multicore ${cpu.multicoreScore.toLocaleString('en-US')}`);
+			parts.push(`Geekbench 6 multicore ${cpu.multicoreScore.toLocaleString('en-US')}`);
 		const specs = parts.length ? `${parts.join(', ')}.` : '';
 		const price = seoRange
 			? ` From €${seoRange.min.toFixed(2)}/mo across ${listedLabel}.`
@@ -102,7 +102,7 @@
 		if (cpu.multicoreScore != null)
 			props.push({
 				'@type': 'PropertyValue',
-				name: 'Geekbench 5 Multicore',
+				name: 'Geekbench 6 Multicore',
 				value: cpu.multicoreScore
 			});
 
@@ -164,7 +164,7 @@
 		<Readout label="Cores / threads" value={`${cpu.cores}/${cpu.threads}`} />
 	{/if}
 	{#if cpu.multicoreScore}
-		<Readout label="Geekbench 5 multicore" value={cpu.multicoreScore.toLocaleString('en-US')} />
+		<Readout label="Geekbench 6 multicore" value={cpu.multicoreScore.toLocaleString('en-US')} />
 	{/if}
 {/snippet}
 
@@ -256,7 +256,7 @@
 	{#if related.length > 0}
 		<Panel title="Related CPUs" class="mt-12">
 			<p class="mb-3 text-label text-ink-2">
-				Other {cpu.vendor} CPUs listed right now, nearest in Geekbench 5 multicore score.
+				Other {cpu.vendor} CPUs listed right now, nearest in Geekbench 6 multicore score.
 			</p>
 			<ul class="grid border-t border-line md:grid-cols-2 md:gap-x-12">
 				{#each related as r (r.slug)}
