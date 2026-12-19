@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 interface Spec {
 	cores: number;
 	threads: number;
-	score: number;
-	multicore_score: number;
+	score: number | null;
+	multicore_score: number | null;
 	family: string;
 }
 
@@ -29,7 +29,7 @@ const NAMES_FILE = fileURLToPath(
 /**
  * CPUs Geekbench's table lacks, from published Geekbench 6 results. The 7502 is
  * the 7502P for two sockets, so it has that one's scores; the others are typical
- * of single runs.
+ * of single runs. A null score has no published result yet; cores are Intel's.
  */
 const MANUAL_OVERRIDES: Record<string, Spec> = {
 	'AMD EPYC 7502': { cores: 32, threads: 64, score: 1168, multicore_score: 10375, family: 'Zen 2' },
@@ -53,6 +53,27 @@ const MANUAL_OVERRIDES: Record<string, Spec> = {
 		score: 2900,
 		multicore_score: 17000,
 		family: 'Arrow Lake'
+	},
+	'Intel Xeon Gold 6731P': {
+		cores: 32,
+		threads: 64,
+		score: null,
+		multicore_score: null,
+		family: 'Granite Rapids'
+	},
+	'Intel Xeon 6741P': {
+		cores: 48,
+		threads: 96,
+		score: null,
+		multicore_score: null,
+		family: 'Granite Rapids'
+	},
+	'Intel Xeon Gold 6787P': {
+		cores: 86,
+		threads: 172,
+		score: null,
+		multicore_score: null,
+		family: 'Granite Rapids'
 	}
 };
 
@@ -105,6 +126,7 @@ const lookup = (name: string) => {
 
 const existing = (await readJson(SPECS_FILE)) as Record<string, Spec>;
 const names = new Set<string>([
+	...Object.keys(MANUAL_OVERRIDES),
 	...((await readJson(NAMES_FILE)) as string[]).map(normalize),
 	...Object.keys(existing)
 ]);
@@ -119,15 +141,15 @@ const unmatched: string[] = [];
 for (const name of [...names].sort()) {
 	const manual = MANUAL_OVERRIDES[name];
 	const found = manual ?? lookup(name);
-	if (!found?.cores || !found.threads || !found.score || !found.multicore_score) {
+	if (!found?.cores || !found.threads || (!manual && !(found.score && found.multicore_score))) {
 		unmatched.push(name);
 		continue;
 	}
 	specs[name] = {
 		cores: found.cores,
 		threads: found.threads,
-		score: found.score,
-		multicore_score: found.multicore_score,
+		score: found.score ?? null,
+		multicore_score: found.multicore_score ?? null,
 		family: found.family || FAMILY_OVERRIDES[name] || ''
 	};
 }

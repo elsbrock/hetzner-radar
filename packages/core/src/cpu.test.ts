@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cpuFamily, enrichCpu } from './cpu';
+import { cpuFamily, cpusScoring, enrichCpu } from './cpu';
 
 describe('cpuFamily', () => {
 	it.each([
@@ -29,6 +29,17 @@ describe('enrichCpu', () => {
 			cpu_threads: 128
 		});
 		expect(enrichCpu('Intel® Xeon® Gold 6438Y+')).toMatchObject({ cpu_cores: 32, cpu_threads: 64 });
+	});
+
+	it('knows the cores of a CPU without a benchmark, and leaves its score empty', () => {
+		expect(enrichCpu('Intel® Xeon® 6741P')).toMatchObject({
+			cpu_cores: 48,
+			cpu_threads: 96,
+			cpu_score: null,
+			cpu_multicore_score: null
+		});
+		expect(cpusScoring(0)).toContain('AMD EPYC 7502P');
+		expect(cpusScoring(1)).not.toContain('Intel Xeon 6741P');
 	});
 
 	it('leaves unknown CPUs empty', () => {

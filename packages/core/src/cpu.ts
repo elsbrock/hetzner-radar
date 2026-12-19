@@ -11,8 +11,9 @@ import cpuSpecTable from '../data/cpu-specs.json';
 export interface CpuSpec {
 	cores: number;
 	threads: number;
-	score: number;
-	multicore_score: number;
+	/** Null when Geekbench has no result for it yet. */
+	score: number | null;
+	multicore_score: number | null;
 	family: string;
 }
 
@@ -62,13 +63,13 @@ export function enrichCpu(rawName: string): CpuEnrichment {
 		cpu_threads: spec.threads * sockets,
 		cpu_generation: spec.family || null,
 		cpu_score: spec.score,
-		cpu_multicore_score: spec.multicore_score * sockets
+		cpu_multicore_score: spec.multicore_score === null ? null : spec.multicore_score * sockets
 	};
 }
 
 /** The CPUs known to score at least this much with all their cores. */
 export function cpusScoring(min: number): string[] {
-	return Object.keys(SPECS).filter((cpu) => SPECS[cpu].multicore_score >= min);
+	return Object.keys(SPECS).filter((cpu) => (SPECS[cpu].multicore_score ?? 0) >= min);
 }
 
 /** URL slug for a CPU page: "Intel Core i7-6700" → "core-i7-6700". */
