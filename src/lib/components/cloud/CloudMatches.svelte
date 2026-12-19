@@ -21,26 +21,31 @@
 </script>
 
 {#snippet row(offer: CloudOffer, soldOut: boolean)}
-	<li class="relative flex items-baseline justify-between gap-3 border-b border-line py-2">
+	<li
+		class="relative flex items-baseline justify-between gap-3 border-b border-line py-2 transition-colors hover:bg-surface-2"
+	>
 		<span class="min-w-0">
 			<a
 				href={href(offer, soldOut)}
-				class="figure text-sm font-medium uppercase after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus) {soldOut
+				aria-describedby="cloud-{uid}-{offer.type.id}-size cloud-{uid}-{offer.type.id}-price"
+				class="figure text-sm font-medium uppercase after:absolute after:inset-0 hover:text-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus) {soldOut
 					? 'text-ink-2'
 					: 'text-ink'}"
 			>
 				{offer.type.name}
 			</a>
-			<span class="block text-label text-ink-3">
+			<span id="cloud-{uid}-{offer.type.id}-size" class="block text-label text-ink-3">
 				{offer.type.cores}
 				{offer.type.cpu_type} vCPU · {offer.type.memory} GB
 			</span>
 		</span>
-		<span class="shrink-0 text-right">
+		<span id="cloud-{uid}-{offer.type.id}-price" class="shrink-0 text-right">
 			<span class="figure block text-sm {soldOut ? 'text-ink-3' : 'font-medium text-ink'}">
 				{prefs.price(monthlyPrice(offer.price, prefs.view))}
 			</span>
-			<span class="block text-label text-ink-3">{soldOut ? 'sold out' : offer.location.city}</span>
+			<span class="block text-label text-ink-3">
+				{soldOut ? 'sold out in EU' : offer.location.city}
+			</span>
 		</span>
 	</li>
 {/snippet}

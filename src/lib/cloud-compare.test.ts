@@ -180,13 +180,13 @@ describe('closestCloud', () => {
 		expect(closest({ cpuCores: [8, 128], ramInternalSize: [6, 10] })?.inStock).toHaveLength(1);
 	});
 
-	it('prices the locations asked for, and calls only those sold out', () => {
+	it('prices the locations asked for, and calls a type sold out only when no other has it', () => {
 		expect(closest({ ramInternalSize: [5, 10], locationFinland: false })?.inStock).toEqual([
 			['cpx62', 'fsn1'],
 			['ccx33', 'fsn1']
 		]);
-		// CX43 is sold out in Helsinki, in stock in Falkenstein.
-		expect(closest({ locationGermany: false })?.soldOut).toBe('cx43');
+		// CX43 is sold out in Helsinki but not in Falkenstein; CX53 is in both.
+		expect(closest({ locationGermany: false })?.soldOut).toBe('cx53');
 		expect(closest({})?.soldOut).toBeNull();
 	});
 

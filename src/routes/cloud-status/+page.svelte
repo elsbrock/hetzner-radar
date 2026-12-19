@@ -581,11 +581,11 @@
 												{type.name}
 												{#if type.deprecated}<Badge tone="warn">Deprecated</Badge>{/if}
 											</span>
-											<span class="text-xs text-ink-3 lg:flex lg:gap-1">
+											<span class="text-xs text-ink-3 xl:flex xl:gap-1">
 												{typeSpecs(type)}
 												{#if from}
-													<span class="max-lg:block">
-														<span class="max-lg:hidden">·</span> from
+													<span class="max-xl:block">
+														<span class="max-xl:hidden">·</span> from
 														<span class="figure text-ink-2">{priceText(from)}</span>
 													</span>
 												{/if}

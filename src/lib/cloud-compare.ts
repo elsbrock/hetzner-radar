@@ -113,7 +113,7 @@ function offers(
 export interface CloudMatch {
 	/** In stock: the cheapest with shared vCPUs and the cheapest with dedicated ones, cheapest first. */
 	inStock: CloudOffer[];
-	/** A type that would be cheaper than those, but is sold out in every location asked for. */
+	/** A type that would be cheaper than those, but is sold out in all of Germany and Finland. */
 	soldOut: CloudOffer | null;
 }
 
@@ -135,7 +135,8 @@ export function closestCloud(
 		.flatMap((cpu) => available.find((o) => o.type.cpu_type === cpu && affordable(o.price)) ?? [])
 		.toSorted((a, b) => monthlyPrice(a.price, view) - monthlyPrice(b.price, view));
 
-	const buyable = new Set(available.map((o) => o.type.id));
+	const anywhere = { ...need, locations: [...GERMANY, ...FINLAND] };
+	const buyable = new Set(offers(status, anywhere, 'available', view).map((o) => o.type.id));
 	const missing = offers(status, need, 'supported', view).find(
 		(o) => affordable(o.price) && !buyable.has(o.type.id)
 	);

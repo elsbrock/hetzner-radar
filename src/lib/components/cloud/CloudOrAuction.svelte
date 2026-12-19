@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createDefaultFilter, monthlyPrice } from '@server-radar/core';
-	import type { CloudOffer, MemoryComparison } from '#lib/cloud-compare.ts';
+	import { COMPARED_MEMORY, type CloudOffer, type MemoryComparison } from '#lib/cloud-compare.ts';
 	import { encodeFilter } from '#lib/filter.ts';
 	import { shortCpu } from '#lib/filter-summary.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
@@ -20,13 +20,17 @@
 	}
 </script>
 
+<!-- Without cents from three digits on, as in the matrix above the table. -->
 {#snippet amount(price: number, cheaper: boolean)}
 	<span class="figure block {cheaper ? 'font-medium text-good' : 'text-ink'}">
-		{prefs.price(price)}{#if cheaper}<span class="sr-only">, the cheaper one</span>{/if}
+		{prefs.price(price, price >= 100)}{#if cheaper}<span class="sr-only">
+				, the cheaper one
+			</span>{/if}
 	</span>
 {/snippet}
 
 <table class="table-ui comparison">
+	<caption class="sr-only">Cheapest cloud type and auction server by memory</caption>
 	<thead>
 		<tr>
 			<th scope="col">Memory</th>
@@ -61,13 +65,14 @@
 				</td>
 				<td>
 					{@render amount(auctionPrice, auctionPrice < cloudPrice)}
-					<a href={searchUrl(memory)} class="link text-label whitespace-nowrap">
-						{shortCpu(auction.cpu)}
-					</a>
+					<span class="block text-label text-ink-2">{shortCpu(auction.cpu)}</span>
 					<span class="block text-label text-ink-3">
 						{#if auction.cpu_cores}{auction.cpu_cores} cores,{/if}
 						{auction.ram_size}&nbsp;GB
 					</span>
+					<a href={searchUrl(memory)} class="link text-label whitespace-nowrap">
+						{memory === COMPARED_MEMORY[0] ? 'All servers' : `All from ${memory} GB`}
+					</a>
 				</td>
 			</tr>
 		{/each}
