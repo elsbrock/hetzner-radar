@@ -18,7 +18,7 @@
 	import FilterPanel from '#lib/components/filter/FilterPanel.svelte';
 	import ActiveFilters, { type Chip } from '#lib/components/filter/ActiveFilters.svelte';
 	import StarterSetups from '#lib/components/filter/StarterSetups.svelte';
-	import type { PriceContext } from '#lib/price-context.ts';
+	import { priceVerdict, type PriceContext } from '#lib/price-context.ts';
 	import { filterParts } from '#lib/filter-summary.ts';
 	import ListingTable from '#lib/components/listings/ListingTable.svelte';
 	import ListingSheet from '#lib/components/listings/ListingSheet.svelte';
@@ -28,10 +28,10 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Input from '#lib/ui/Input.svelte';
-	import Panel from '#lib/ui/Panel.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
+	import Tabs from '#lib/ui/Tabs.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { USD_PER_EUR } from '#lib/format.ts';
@@ -47,6 +47,7 @@
 	} from '#lib/filter.ts';
 	import {
 		SORT_OPTIONS,
+		configKey,
 		groupListings,
 		sortListings,
 		type ListingGroup,
@@ -63,7 +64,13 @@
 			: 'price'
 	);
 	let grouped = $state(page.url.searchParams.get('group') === '1');
+	/** What is available now, or what such servers have cost. */
+	let view: 'list' | 'history' = $state(
+		page.url.searchParams.get('view') === 'history' ? 'history' : 'list'
+	);
 	let maxPrice = $state('');
+	/** Only servers below their usual price. */
+	let dealsOnly = $state(false);
 	/** What each machine usually costs, by configKey; null while it loads, empty on failure. */
 	let contexts: Record<string, PriceContext> | null = $state(null);
 
@@ -105,6 +112,7 @@
 		if (type === 'enter') return;
 		if (data.urlFilter) filter = data.urlFilter;
 		else if (type === 'popstate') filter = createDefaultFilter();
+		dealsOnly = false;
 		sheetOpen = false;
 	});
 
@@ -117,6 +125,7 @@
 		const current = $state.snapshot(filter) as ServerFilter;
 		const sortKey = sort;
 		const group = grouped;
+		const shown = view;
 		if (!ready) return;
 		const timer = setTimeout(() => {
 			storeFilter(current);
@@ -127,11 +136,15 @@
 			else url.searchParams.set('sort', sortKey);
 			if (group) url.searchParams.set('group', '1');
 			else url.searchParams.delete('group');
+			if (shown === 'history') url.searchParams.set('view', shown);
+			else url.searchParams.delete('view');
 			if (url.search !== address.search)
 				goto(url, { shallow: true, replace: true, state: page.state });
 		}, 300);
 		return () => clearTimeout(timer);
 	});
+
+	const priceTerms = $derived(`${prefs.vatLabel}${prefs.includeIpv4 ? ', with IPv4' : ''}`);
 
 	function display(eur: number) {
 		return prefs.currency === 'USD' ? eur * USD_PER_EUR : eur;
@@ -140,15 +153,26 @@
 	const limit = $derived(maxPrice.trim() === '' ? null : Number(maxPrice));
 	const underLimit = (l: Listing, max: number | null) =>
 		max === null || !Number.isFinite(max) || display(monthlyPrice(l, prefs.view)) <= max;
-	const matching = $derived(
+	const verdict = (l: Listing) => contexts && priceVerdict(l, contexts[configKey(l)], prefs.view);
+	const isDeal = (l: Listing) => verdict(l)?.tone === 'good';
+	const fitting = $derived(
 		data.listings.filter((l) => matchesFilter(filter, l) && underLimit(l, limit))
 	);
+	const deals = $derived(fitting.filter(isDeal));
+	/** Whether any server here has a usual price to compare with. */
+	const comparable = $derived(fitting.some((l) => verdict(l)));
+	const matching = $derived(dealsOnly ? deals : fitting);
 
-	/** Each part of the search, with how many more servers its removal would show. */
+	/**
+	 * Each part of the search, with how many more servers its removal would show.
+	 * The price history follows the filter alone, so its view leaves out the rest.
+	 */
 	const chips: Chip[] = $derived.by(() => {
 		const base = $state.snapshot(filter) as ServerFilter;
 		const count = (f: ServerFilter, max: number | null) =>
-			data.listings.filter((l) => matchesFilter(f, l) && underLimit(l, max)).length;
+			data.listings.filter(
+				(l) => matchesFilter(f, l) && underLimit(l, max) && (!dealsOnly || isDeal(l))
+			).length;
 		const out: Chip[] = filterParts(base).map((part) => {
 			const without = structuredClone(base);
 			part.clear(without);
@@ -158,6 +182,14 @@
 				clear: () => part.clear(filter)
 			};
 		});
+		if (view === 'history') return out;
+		if (dealsOnly) {
+			out.push({
+				label: 'Below usual price',
+				gain: fitting.length - matching.length,
+				clear: () => (dealsOnly = false)
+			});
+		}
 		if (limit !== null && Number.isFinite(limit)) {
 			out.push({
 				label: `≤ ${prefs.currency === 'USD' ? '$' : '€'}${limit} a month`,
@@ -188,11 +220,12 @@
 				? prices[prices.length >> 1]
 				: (prices[prices.length / 2 - 1] + prices[prices.length / 2]) / 2
 	);
-	const isDefault = $derived(sameFilter(filter, defaultFilter) && limit === null);
+	const isDefault = $derived(sameFilter(filter, defaultFilter) && limit === null && !dealsOnly);
 
 	function reset() {
 		filter = createDefaultFilter();
 		maxPrice = '';
+		dealsOnly = false;
 	}
 
 	/** The count line over the results: where focus and scrolling land after a change. */
@@ -214,6 +247,20 @@
 	function open(group: ListingGroup) {
 		selected = group.listings;
 		sheetOpen = true;
+	}
+
+	/** The button goes away with the click, so focus moves to the count. */
+	async function showDeals() {
+		dealsOnly = true;
+		await tick();
+		resultsTop?.focus();
+	}
+
+	function alertForSearch() {
+		createAlert(
+			$state.snapshot(filter) as ServerFilter,
+			prices.length ? Math.floor(display(prices[0])) : null
+		);
 	}
 
 	function createAlert(target: ServerFilter, price: number | null) {
@@ -308,9 +355,38 @@
 
 			<div class="min-w-0">
 				<ReadoutBar label="Matching servers" class="mb-6">{@render figures()}</ReadoutBar>
-				<Panel title={historyRanges.length > 1 ? 'Price history' : 'Price history, last 90 days'}>
-					{#snippet actions()}
-						{#if historyRanges.length > 1}
+				<Tabs
+					label="Show"
+					bind:value={view}
+					tabs={[
+						{ value: 'list', label: 'Available now', count: matching.length },
+						{ value: 'history', label: 'Price history' }
+					]}
+				/>
+
+				<div role="tabpanel" aria-label={view === 'list' ? 'Available now' : 'Price history'}>
+					<div
+						class="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-1.5 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
+					>
+						<Button size="sm" class="lg:hidden" onclick={() => (filtersOpen = true)}>
+							<SlidersHorizontal class="size-4" /> Filter
+							{#if chips.length}<span
+									class="figure rounded-full bg-signal px-1.5 text-[0.6875rem] leading-4 text-signal-ink"
+								>
+									<span class="sr-only">(</span>{chips.length}<span class="sr-only"> active)</span>
+								</span>{/if}
+						</Button>
+						{#if view === 'list'}
+							<Select
+								size="sm"
+								aria-label="Sort by"
+								bind:value={sort}
+								options={SORT_OPTIONS}
+								class="w-40 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
+							/>
+							<!-- On phones these and Share live in the filter sheet, so the sort label fits one row. -->
+							<div class="contents max-sm:hidden">{@render viewControls()}</div>
+						{:else if historyRanges.length > 1}
 							<Segmented
 								label="Price history range"
 								size="sm"
@@ -318,100 +394,101 @@
 								options={historyRanges.map((r) => ({ value: r, label: HISTORY_RANGE_LABELS[r] }))}
 							/>
 						{/if}
-					{/snippet}
-					<PriceHistory {filter} range={historyRange} onranges={(r) => (historyRanges = r)} />
-				</Panel>
-
-				<div
-					class="sticky top-14 z-20 -mx-4 mt-6 flex flex-wrap items-center gap-1.5 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
-				>
-					<Button size="sm" class="lg:hidden" onclick={() => (filtersOpen = true)}>
-						<SlidersHorizontal class="size-4" /> Filter
-						{#if chips.length}<span
-								class="figure rounded-full bg-signal px-1.5 text-[0.6875rem] leading-4 text-signal-ink"
+						<div class="ml-auto flex gap-2">
+							<Button
+								size="sm"
+								variant="ghost"
+								class="max-sm:hidden"
+								onclick={copyLink}
+								aria-label="Copy link to this search"
 							>
-								<span class="sr-only">(</span>{chips.length}<span class="sr-only"> active)</span>
-							</span>{/if}
-					</Button>
-					<Select
-						size="sm"
-						aria-label="Sort by"
-						bind:value={sort}
-						options={SORT_OPTIONS}
-						class="w-40 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
-					/>
-					<!-- On phones these and Share live in the filter sheet, so the sort label fits one row. -->
-					<div class="contents max-sm:hidden">{@render viewControls()}</div>
-					<div class="ml-auto flex gap-2">
-						<Button
-							size="sm"
-							variant="ghost"
-							class="max-sm:hidden"
-							onclick={copyLink}
-							aria-label="Copy link to this search"
-						>
-							<Link class="size-4" />Share
-						</Button>
-						<Button
-							size="sm"
-							variant="primary"
-							onclick={() =>
-								createAlert(
-									$state.snapshot(filter) as ServerFilter,
-									prices.length ? Math.floor(display(prices[0])) : null
-								)}
-						>
-							<Bell class="size-4 max-[380px]:hidden" /> Alert me
-						</Button>
-					</div>
-				</div>
-
-				{#if chips.length}
-					<div class="mt-3">
-						<ActiveFilters {chips} onclearall={clearAll} onempty={() => resultsTop?.focus()} />
-					</div>
-				{:else}
-					<div class="mt-4">
-						<StarterSetups listings={data.listings} onpick={(next) => (filter = next)} />
-					</div>
-				{/if}
-
-				<p
-					bind:this={resultsTop}
-					tabindex="-1"
-					class="mt-3 mb-2 scroll-mt-48 text-label text-ink-3 outline-none lg:scroll-mt-20"
-					aria-live="polite"
-				>
-					{matching.length.toLocaleString('en-US')}
-					{matching.length === 1 ? 'server' : 'servers'}{grouped
-						? ` in ${groups.length} ${groups.length === 1 ? 'configuration' : 'configurations'}`
-						: ''} · prices per month, {prefs.vatLabel}{prefs.includeIpv4 ? ', with IPv4' : ''}
-				</p>
-
-				{#if matching.length === 0}
-					<EmptyState title="No servers match this filter" icon={SearchX}>
-						{#if ways.length}
-							Drop one part of it to see servers again. Or create an alert, and we’ll tell you once
-							a matching server shows up.
-						{:else}
-							Widen a range or pick more locations or CPUs. You can also create an alert, and we’ll
-							tell you once a matching server shows up.
-						{/if}
-						{#snippet actions()}
-							{#each ways as way (way.label)}
-								<Button onclick={way.clear}>
-									Without {way.name ?? `“${way.label}”`}: {way.gain}
-									{way.gain === 1 ? 'server' : 'servers'}
-								</Button>
-							{/each}
-							<Button variant="ghost" onclick={reset}>
-								<RotateCcw class="size-4" /> Reset filter
+								<Link class="size-4" />Share
 							</Button>
-						{/snippet}
-					</EmptyState>
-				{:else}
-					<ListingTable {groups} onselect={open} {contexts} />
-				{/if}
+							<Button size="sm" variant="primary" onclick={alertForSearch}>
+								<Bell class="size-4 max-[380px]:hidden" /> Alert me
+							</Button>
+						</div>
+					</div>
+
+					{#if chips.length}
+						<div class="mt-3">
+							<ActiveFilters {chips} onclearall={clearAll} onempty={() => resultsTop?.focus()} />
+						</div>
+					{:else if view === 'list'}
+						<div class="mt-1 max-lg:mt-3">
+							<StarterSetups listings={data.listings} onpick={(next) => (filter = next)} />
+						</div>
+					{/if}
+
+					<div class="mt-3 mb-2 flex flex-wrap justify-between gap-x-6 gap-y-1 text-label">
+						<p
+							bind:this={resultsTop}
+							tabindex="-1"
+							class="scroll-mt-48 text-ink-3 outline-none lg:scroll-mt-20"
+							aria-live="polite"
+						>
+							{#if view === 'list'}
+								{matching.length.toLocaleString('en-US')}
+								{matching.length === 1 ? 'server' : 'servers'}{grouped
+									? ` in ${groups.length} ${groups.length === 1 ? 'configuration' : 'configurations'}`
+									: ''} · prices per month, {priceTerms}
+							{:else}
+								Price per month of servers matching the filter{historyRanges.length > 1
+									? ''
+									: ', last 90 days'}, {priceTerms}
+							{/if}
+						</p>
+						{#if view === 'list' && !dealsOnly}
+							<!-- A line of its own until it fits beside the count, held while the comparison loads, so the list does not move. -->
+							<p class="text-ink-2 max-xl:w-full">
+								{#if contexts === null}
+									<span aria-hidden="true">&nbsp;</span>
+								{:else if deals.length}
+									<span class="font-medium text-good">
+										{deals.length === 1
+											? '1 is below its usual price'
+											: `${deals.length} are below their usual price`}
+									</span>
+									<button type="button" class="link ml-1" onclick={showDeals}>
+										Show only {deals.length === 1 ? 'this one' : 'these'}
+									</button>
+								{:else if comparable}
+									None is below its usual price now.
+									<button type="button" class="link ml-1" onclick={alertForSearch}>
+										Get an alert
+									</button>
+								{/if}
+							</p>
+						{/if}
+					</div>
+
+					{#if view === 'history'}
+						<PriceHistory {filter} range={historyRange} onranges={(r) => (historyRanges = r)} />
+					{:else if matching.length === 0}
+						<EmptyState title="No servers match this filter" icon={SearchX}>
+							{#if ways.length}
+								Drop one part of it to see servers again. Or create an alert, and we’ll tell you
+								once a matching server shows up.
+							{:else}
+								Widen a range or pick more locations or CPUs. You can also create an alert, and
+								we’ll tell you once a matching server shows up.
+							{/if}
+							{#snippet actions()}
+								{#each ways as way (way.label)}
+									<Button onclick={way.clear}>
+										Without {way.name ?? `“${way.label}”`}: {way.gain}
+										{way.gain === 1 ? 'server' : 'servers'}
+									</Button>
+								{/each}
+								<Button variant="ghost" onclick={reset}>
+									<RotateCcw class="size-4" /> Reset filter
+								</Button>
+							{/snippet}
+						</EmptyState>
+					{:else}
+						<ListingTable {groups} onselect={open} {contexts} />
+					{/if}
+				</div>
 			</div>
 		</div>
 	{/if}
@@ -448,8 +525,12 @@
 	<FilterPanel bind:filter listings={data.listings} />
 	{#snippet footer()}
 		<Button variant="primary" class="w-full" onclick={showResults}>
-			Show {matching.length.toLocaleString('en-US')}
-			{matching.length === 1 ? 'server' : 'servers'}
+			{#if view === 'history'}
+				Show price history
+			{:else}
+				Show {matching.length.toLocaleString('en-US')}
+				{matching.length === 1 ? 'server' : 'servers'}
+			{/if}
 		</Button>
 	{/snippet}
 </Dialog>

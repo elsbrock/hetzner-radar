@@ -237,8 +237,9 @@
 					</p>
 					<ul>
 						<li>
-							<strong>Start from the price chart, not the list.</strong> A €45 listing can be expensive
-							if the same configuration regularly hits €38. Three months of history tells you what's normal.
+							<strong>Check what's normal before you jump.</strong> A €45 listing can be expensive if
+							the same configuration regularly hits €38. Each auction server says how its price compares
+							with the usual one, and the Price history tab shows three months for your whole filter.
 						</li>
 						<li>
 							<strong>Save your filter.</strong> A saved filter is reusable and is the basis for a price

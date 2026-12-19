@@ -6,9 +6,9 @@
 
 	/**
 	 * One-click starting points for an unfiltered search, by what the server is
-	 * for, each with how many servers fit right now and from what price. A setup
-	 * nothing fits is left out. Below lg one row that scrolls sideways (edge to
-	 * edge, card by card, no scrollbar); from lg equal columns that all fit.
+	 * for, each with how many servers fit right now. A setup nothing fits is left
+	 * out. One row of chips, so the servers below stay in view; on phones it
+	 * scrolls sideways, edge to edge.
 	 */
 	let { listings, onpick }: { listings: Listing[]; onpick: (filter: ServerFilter) => void } =
 		$props();
@@ -28,32 +28,24 @@
 </script>
 
 {#if setups.length}
-	<section aria-labelledby="setups-{uid}">
-		<h2 id="setups-{uid}" class="eyebrow mb-2">Start from</h2>
+	<section aria-labelledby="setups-{uid}" class="sm:flex sm:items-center sm:gap-3">
+		<h2 id="setups-{uid}" class="eyebrow shrink-0 max-sm:sr-only">Start from</h2>
 		<ul
 			use:scrollFade
-			class="scroll-fade -mx-4 flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:auto-cols-fr lg:grid-flow-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+			class="scroll-fade flex min-w-0 [scrollbar-width:none] gap-1.5 overflow-x-auto max-sm:-mx-4 max-sm:px-4 [&::-webkit-scrollbar]:hidden"
 		>
 			{#each setups as setup (setup.id)}
-				<li class="shrink-0 snap-start lg:min-w-0">
+				{@const about = `${setup.detail}. ${servers(setup.count)} from ${prefs.price(setup.from, true)}`}
+				<li class="shrink-0">
 					<button
 						type="button"
-						class="rounded-md border border-line-strong px-3 py-2 text-left whitespace-nowrap hover:border-ink-3 hover:bg-surface-2 lg:flex lg:size-full lg:flex-col lg:whitespace-normal"
+						class="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3 text-label whitespace-nowrap text-ink hover:border-ink-3 hover:bg-surface-2"
 						onclick={() => onpick(setup.filter())}
-						aria-label="{setup.label}: {setup.detail}. {servers(setup.count)} from {prefs.price(
-							setup.from,
-							true
-						)}"
+						title={about}
+						aria-label="{setup.label}: {about}"
 					>
-						<span class="block text-sm font-medium text-ink">{setup.label}</span>
-						<span class="block text-label text-balance text-ink-3">
-							{setup.detail}<span class="lg:hidden">&nbsp;·</span>
-							<span class="lg:block">
-								<span class="figure text-ink-2">{setup.count}</span>
-								{setup.count === 1 ? 'server' : 'servers'} from
-								<span class="figure text-ink-2">{prefs.price(setup.from, true)}</span>
-							</span>
-						</span>
+						{setup.label}
+						<span class="figure text-ink-3">{setup.count}</span>
 					</button>
 				</li>
 			{/each}

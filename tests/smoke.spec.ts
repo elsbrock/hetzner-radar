@@ -133,10 +133,26 @@ test('similar servers narrows the search, and Back restores it', async ({ page }
 	await expect.poll(() => rows.count()).toBe(all);
 });
 
+test('the search opens on servers, and can show only the ones below usual', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const tab = page.getByRole('tab', { name: /Available now/ });
+	await expect(tab).toHaveAttribute('aria-selected', 'true');
+	const rows = page.locator('tr.cursor-pointer');
+	await expect(rows.first()).toBeInViewport();
+	const all = await tab.innerText();
+	await page.getByRole('button', { name: /^Show only th/ }).click();
+	await expect(tab).not.toHaveText(all);
+	for (const text of await rows.allInnerTexts()) expect(text).toMatch(/90-day low|below usual/);
+	await page.getByRole('button', { name: /^Remove Below usual price/ }).click();
+	await expect(tab).toHaveText(all);
+});
+
 test('the price history and statistics show longer ranges', async ({ page }) => {
 	// npm run dev seeds 400 days, so the history offers 1 year and All.
 	const errors = collectErrors(page);
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await page.getByRole('tab', { name: 'Price history' }).click();
+	await expect(page).toHaveURL(/view=history/);
 	const ranges = page.getByRole('radiogroup', { name: 'Price history range' });
 	await expect(ranges).toBeVisible();
 	const all = page.waitForResponse(

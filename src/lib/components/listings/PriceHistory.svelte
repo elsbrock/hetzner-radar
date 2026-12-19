@@ -9,7 +9,8 @@
 
 	/**
 	 * Lowest and median monthly price per day for the servers a filter matches,
-	 * over `range`. `onranges` hears which ranges the history offers.
+	 * over `range`. A day counts every server listed in it, also those sold since,
+	 * so its lowest can be under anything still available; the note says so. `onranges` hears which ranges the history offers.
 	 */
 	let {
 		filter,
@@ -67,7 +68,7 @@
 			? [
 					{
 						id: 'min',
-						label: 'Lowest',
+						label: 'Lowest reached each day',
 						slot: 1 as const,
 						points: days.map((d) => ({ x: Date.parse(d.day), y: d.min }))
 					},
@@ -103,6 +104,10 @@
 			formatY={(v) => prefs.price(v, true)}
 		/>
 	</div>
+	<p class="mt-3 text-label text-ink-3">
+		Each day counts every matching server listed that day, including ones that have since sold. So
+		the lowest price can be below anything available now.
+	</p>
 	{#if reconstructedThrough}
 		<p class="mt-3 text-label text-ink-3">
 			Up to {formatDay(reconstructedThrough)}, prices are rebuilt from recorded price changes rather
