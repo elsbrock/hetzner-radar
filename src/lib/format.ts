@@ -29,6 +29,18 @@ export function formatPrice(eur: number, currency: Currency = 'EUR', whole = fal
 	return formatter(currency, whole).format(currency === 'USD' ? eur * USD_PER_EUR : eur);
 }
 
+/**
+ * A price as people type it: "49,5", "€50", "1.000". A separator before three
+ * digits groups thousands. Null for anything else, another currency included.
+ */
+export function parsePrice(text: string, currency: Currency = 'EUR'): number | null {
+	const sign = currency === 'USD' ? /^(\$|USD)\s*|\s*(\$|USD)$/gi : /^(€|EUR)\s*|\s*(€|EUR)$/gi;
+	const match = /^(\d+|[1-9]\d{0,2}(?:[.,\s'’]\d{3})+)(?:[.,](\d{0,2}))?$/.exec(
+		text.trim().replace(sign, '')
+	);
+	return match && Number(`${match[1].replace(/\D/g, '')}.${match[2] || 0}`);
+}
+
 /** Hetzner sizes are decimal: 3840 GB is "3.84 TB". */
 export function formatSize(gb: number): string {
 	if (gb >= 1000) {

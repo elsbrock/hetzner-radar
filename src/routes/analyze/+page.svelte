@@ -35,7 +35,7 @@
 	import Tabs from '#lib/ui/Tabs.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
-	import { USD_PER_EUR } from '#lib/format.ts';
+	import { parsePrice, USD_PER_EUR } from '#lib/format.ts';
 	import { HISTORY_RANGE_LABELS } from '#lib/constants.ts';
 	import {
 		createDefaultFilter,
@@ -159,7 +159,7 @@
 			else url.searchParams.delete('view');
 			if (only) url.searchParams.set('deals', '1');
 			else url.searchParams.delete('deals');
-			if (max !== null && Number.isFinite(max)) url.searchParams.set('max', String(max));
+			if (max !== null) url.searchParams.set('max', String(max));
 			else url.searchParams.delete('max');
 			if (url.search !== address.search)
 				goto(url, { shallow: true, replace: true, state: page.state });
@@ -173,9 +173,14 @@
 		return prefs.currency === 'USD' ? eur * USD_PER_EUR : eur;
 	}
 
-	const limit = $derived(maxPrice.trim() === '' ? null : Number(maxPrice));
+	const limit = $derived(parsePrice(maxPrice, prefs.currency));
+	const currencySign = $derived(prefs.currency === 'USD' ? '$' : '€');
+	/** Typed, but not a price: it limits nothing, and the field says so. */
+	const unreadable = $derived(
+		limit === null && maxPrice.trim() !== '' && maxPrice.trim() !== currencySign
+	);
 	const underLimit = (l: Listing, max: number | null) =>
-		max === null || !Number.isFinite(max) || display(monthlyPrice(l, prefs.view)) <= max;
+		max === null || display(monthlyPrice(l, prefs.view)) <= max;
 	const verdict = (l: Listing) =>
 		contexts ? priceVerdict(l, contexts[configKey(l)], prefs.view) : null;
 	const isDeal = (l: Listing) => verdict(l)?.tone === 'good';
@@ -215,9 +220,10 @@
 				clear: () => (dealsOnly = false)
 			});
 		}
-		if (limit !== null && Number.isFinite(limit)) {
+		if (limit !== null) {
+			const decimals = Number.isInteger(limit) ? 0 : 2;
 			out.push({
-				label: `≤ ${prefs.currency === 'USD' ? '$' : '€'}${limit} a month`,
+				label: `≤ ${currencySign}${limit.toLocaleString('en-US', { minimumFractionDigits: decimals })} a month`,
 				name: 'the max price',
 				gain: count(base, null) - matching.length,
 				clear: () => (maxPrice = '')
@@ -245,7 +251,9 @@
 				? prices[prices.length >> 1]
 				: (prices[prices.length / 2 - 1] + prices[prices.length / 2]) / 2
 	);
-	const isDefault = $derived(sameFilter(filter, defaultFilter) && limit === null && !dealsOnly);
+	const isDefault = $derived(
+		sameFilter(filter, defaultFilter) && maxPrice.trim() === '' && !dealsOnly
+	);
 
 	function reset() {
 		filter = createDefaultFilter();
@@ -412,7 +420,7 @@
 								class="w-44 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 [&>select]:text-ellipsis"
 							/>
 							<!-- On phones these and Share live in the filter sheet, so the sort label fits one row. -->
-							<div class="contents max-sm:hidden">{@render viewControls()}</div>
+							<div class="contents max-sm:hidden">{@render viewControls('bar')}</div>
 						{:else if historyRanges.length > 1}
 							<Segmented
 								label="Price history range"
@@ -536,23 +544,30 @@
 	{/if}
 </div>
 
-{#snippet viewControls()}
+{#snippet viewControls(place: string)}
 	<Input
 		bind:value={maxPrice}
 		inputmode="decimal"
 		placeholder="Max price"
 		aria-label="Maximum monthly price"
-		suffix={prefs.currency === 'EUR' ? '€' : '$'}
+		suffix={currencySign}
 		size="sm"
 		class="w-32"
+		invalid={unreadable}
+		aria-describedby={unreadable ? `max-price-error-${place}` : undefined}
 	/>
 	<Switch bind:checked={grouped} label="Group identical" class="ml-1" />
+	{#if unreadable}
+		<p id="max-price-error-{place}" role="alert" class="order-last w-full text-label text-danger">
+			That is not a price in {currencySign}, so it limits nothing. Write it like 50 or 49.50.
+		</p>
+	{/if}
 {/snippet}
 
 <Dialog bind:open={filtersOpen} variant="sheet" title="Filter">
 	{#if view === 'list'}
 		<div class="mb-4 flex flex-wrap items-center gap-3 border-b border-line pb-4 sm:hidden">
-			{@render viewControls()}
+			{@render viewControls('sheet')}
 		</div>
 	{/if}
 	<!-- Share sits here on phones; in the bar from sm. -->

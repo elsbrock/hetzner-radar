@@ -7,6 +7,7 @@ import {
 	formatDrives,
 	formatPrice,
 	formatSize,
+	parsePrice,
 	storageLines,
 	toDate
 } from './format';
@@ -49,6 +50,35 @@ describe('format', () => {
 	it('names datacenters', () => {
 		expect(datacenterName('FSN1-DC14')).toBe('Falkenstein · DC14');
 		expect(datacenterName('HEL1')).toBe('Helsinki');
+	});
+});
+
+describe('parsePrice', () => {
+	it.each([
+		['50', 50],
+		[' 49.50 ', 49.5],
+		['49,5', 49.5],
+		['49,', 49],
+		['50€', 50],
+		['€ 50', 50],
+		['50 EUR', 50],
+		['1000', 1000],
+		['1.000', 1000],
+		['1,000', 1000],
+		['1 000', 1000],
+		['1.234,50', 1234.5],
+		['1,234.50', 1234.5],
+		['0', 0]
+	])('reads %j', (text, price) => expect(parsePrice(text)).toBe(price));
+
+	it.each(['', 'abc', '-5', '€', '50$', '1.0000', '0.500', '1e3', '50 60'])(
+		'does not guess at %j',
+		(text) => expect(parsePrice(text)).toBeNull()
+	);
+
+	it('takes the sign of the currency shown', () => {
+		expect(parsePrice('$50', 'USD')).toBe(50);
+		expect(parsePrice('50€', 'USD')).toBeNull();
 	});
 });
 

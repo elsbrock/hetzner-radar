@@ -155,6 +155,28 @@ test('the max price is part of the address, and Back restores it', async ({ page
 	await expect(limit).toBeVisible();
 });
 
+test('the max price reads what people type, and says when it cannot', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const field = page.getByPlaceholder('Max price');
+	const error = page.getByText('That is not a price');
+	await field.fill('abc');
+	await expect(error).toBeVisible();
+	await expect(field).toHaveAttribute('aria-invalid', 'true');
+
+	await field.fill('49,5');
+	await expect(error).toBeHidden();
+	await expect(page.getByRole('button', { name: /^Remove ≤ €49\.50 a month/ })).toBeVisible();
+	await expect(page).toHaveURL(/max=49\.5/);
+	await field.fill('1.000');
+	await expect(page.getByRole('button', { name: /^Remove ≤ €1,000 a month/ })).toBeVisible();
+	await expect(page).toHaveURL(/max=1000/);
+
+	// The one before does not stay in the address.
+	await field.fill('-5');
+	await expect(error).toBeVisible();
+	await expect(page).not.toHaveURL(/max=/);
+});
+
 test('a double-click on a server leaves its details open', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	const row = (await page.locator('tr.cursor-pointer').first().boundingBox())!;
