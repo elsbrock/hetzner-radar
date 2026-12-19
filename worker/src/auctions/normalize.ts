@@ -2,7 +2,7 @@
  * Raw Hetzner records to `Listing`. Pure: no bindings, no clock except `now`.
  */
 
-import { cpuVendor, enrichCpu, IPV4_MONTHLY_FALLBACK_EUR, type Listing } from '@server-radar/core';
+import { cpuVendor, enrichCpu, IPV4_MONTHLY_FALLBACK_EUR, socketCount, type Listing } from '@server-radar/core';
 import type { HetznerAuctionFeedServer, HetznerCatalogueProduct } from './feed';
 
 /** Catalogue ids sit above the 7-digit auction ids and below 2^53. */
@@ -98,7 +98,8 @@ export function normalizeStandard(raw: HetznerCatalogueProduct, now: Date): List
 			location: locationOf(datacenter),
 			cpu,
 			cpu_vendor: cpuVendor(cpu),
-			cpu_count: raw.cpuData.cores,
+			// `cores` are physical cores; the number of CPUs is only in the name.
+			cpu_count: socketCount(raw.cpuData.cpu),
 			...enrichCpu(cpu),
 			ram_size: ramSize,
 			is_ecc: Boolean(raw.filterData.ramEcc),

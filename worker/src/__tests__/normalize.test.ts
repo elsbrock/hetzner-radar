@@ -125,6 +125,12 @@ describe('normalizeAuction', () => {
 });
 
 describe('normalizeStandard', () => {
+	it('counts CPUs, not cores', () => {
+		const dual = { cpu: '2x Intel® Xeon® Gold 6438Y+', cores: 64, threads: 128, cpuGeneration: null };
+		expect(normalizeStandard(productRaw(), NOW)[0]).toMatchObject({ cpu_count: 1, cpu_cores: 8 });
+		expect(normalizeStandard(productRaw({ cpuData: dual }), NOW)[0].cpu_count).toBe(2);
+	});
+
 	it('emits one listing per datacenter, priced net of IPv4', () => {
 		const listings = normalizeStandard(productRaw(), NOW);
 
