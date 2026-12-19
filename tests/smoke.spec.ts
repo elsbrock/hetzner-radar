@@ -137,20 +137,22 @@ test('same configuration narrows the search, and Back restores it', async ({ pag
 
 test('the max price is part of the address, and Back restores it', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
-	const tab = page.getByRole('tab', { name: /^Available now/ });
+	// What narrows the search, not how many servers it finds: an import may change that.
+	const limit = page.getByRole('button', { name: /^Remove ≤ €60 a month/ });
 	await page.getByPlaceholder('Max price').fill('60');
 	await expect(page).toHaveURL(/max=60/);
-	const limited = await tab.innerText();
+	await expect(limit).toBeVisible();
 
 	await page.locator('tr.cursor-pointer').first().click();
 	await page.getByRole('dialog').getByRole('link', { name: 'Same configuration' }).click();
 	await expect(page).not.toHaveURL(/max=/);
+	await expect(limit).toBeHidden();
 	await page.goBack();
 	await expect(page.getByPlaceholder('Max price')).toHaveValue('60');
-	await expect(tab).toHaveText(limited);
+	await expect(limit).toBeVisible();
 
 	await page.reload({ waitUntil: 'networkidle' });
-	await expect(tab).toHaveText(limited);
+	await expect(limit).toBeVisible();
 });
 
 test('a double-click on a server leaves its details open', async ({ page }) => {
@@ -166,28 +168,28 @@ test('a double-click on a server leaves its details open', async ({ page }) => {
 
 test('the search opens on all servers by price, whatever was searched before', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
-	const tab = page.getByRole('tab', { name: /Available now/ });
-	const all = await tab.innerText();
+	// The filter's chip, not the count: an import may change that.
+	const chip = page.getByRole('button', { name: /^Remove .*128 GB/ });
+	await expect(chip).toBeHidden();
 	await page.getByRole('button', { name: /^Lots of memory/ }).click();
 	await page.getByRole('combobox', { name: 'Sort by' }).selectOption('Most memory');
 	await expect(page).toHaveURL(/filter=.*sort=ram/);
-	const narrowed = await tab.innerText();
-	expect(narrowed).not.toBe(all);
+	await expect(chip).toBeVisible();
 
 	// The menu's link starts over, and Back brings the search back.
 	await page
 		.getByRole('navigation', { name: 'Main' })
 		.getByRole('link', { name: 'Search' })
 		.click();
-	await expect(tab).toHaveText(all);
+	await expect(chip).toBeHidden();
 	await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('price');
 	await expect(page).toHaveURL(/\/analyze$/);
 	await page.goBack();
-	await expect(tab).toHaveText(narrowed);
+	await expect(chip).toBeVisible();
 	await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('ram');
 
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
-	await expect(tab).toHaveText(all);
+	await expect(chip).toBeHidden();
 	await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('price');
 });
 
@@ -195,14 +197,14 @@ test('Back closes the sidebar and keeps the search', async ({ page }) => {
 	await page.clock.install();
 	await page.goto('/');
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
-	const tab = page.getByRole('tab', { name: /Available now/ });
+	const chip = page.getByRole('button', { name: /^Remove .*128 GB/ });
 	const sheet = page.getByRole('dialog');
 	const row = page.locator('tr.cursor-pointer').first();
 	const inEntry = () => page.evaluate(() => JSON.stringify(history.state).includes('dialogs'));
 	await page.getByRole('button', { name: /^Lots of memory/ }).click();
 	await page.clock.runFor(500);
 	await expect(page).toHaveURL(/filter=/);
-	const narrowed = await tab.innerText();
+	await expect(chip).toBeVisible();
 
 	await row.click();
 	await page.clock.runFor(500);
@@ -215,7 +217,7 @@ test('Back closes the sidebar and keeps the search', async ({ page }) => {
 	await page.goBack();
 	await expect(sheet).toBeHidden();
 	await expect(page).toHaveURL(/analyze\?filter=/);
-	await expect(tab).toHaveText(narrowed);
+	await expect(chip).toBeVisible();
 
 	// Closed by hand, it leaves no step behind.
 	await row.click();
@@ -224,7 +226,7 @@ test('Back closes the sidebar and keeps the search', async ({ page }) => {
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	await expect.poll(inEntry).toBe(false);
-	await expect(tab).toHaveText(narrowed);
+	await expect(chip).toBeVisible();
 	await page.goBack();
 	await expect(page).toHaveURL(/\/$/);
 });
@@ -421,7 +423,7 @@ test('the search opens on servers, and can show only the ones below usual', asyn
 	await expect(tab).not.toHaveText(all);
 	for (const text of await rows.allInnerTexts()) expect(text).toMatch(/90-day low|below usual/);
 	await page.getByRole('button', { name: /^Remove Below usual price/ }).click();
-	await expect(tab).toHaveText(all);
+	await expect(page.getByRole('button', { name: /^Show only th/ })).toBeVisible();
 	await page.getByRole('combobox', { name: 'Sort by' }).selectOption('Closest to 90-day low');
 	await expect(page).toHaveURL(/sort=low/);
 	await expect(rows.first()).toContainText('90-day low');
