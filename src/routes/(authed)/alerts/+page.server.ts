@@ -1,6 +1,12 @@
 import { env } from 'cloudflare:workers';
 import { error, fail, type Actions } from '@sveltejs/kit';
-import type { CloudStatusData } from '@server-radar/core';
+import {
+	matchesFilter,
+	monthlyPrice,
+	parseFilter,
+	type CloudStatusData,
+	type Listing
+} from '@server-radar/core';
 import {
 	createAlert,
 	deleteAlert,
@@ -8,13 +14,15 @@ import {
 	isBelowMaxAlerts,
 	MAX_ALERTS,
 	MAX_NAME_LENGTH,
-	updateAlert
+	updateAlert,
+	type PriceAlert
 } from '#lib/api/backend/alerts.ts';
 import { getCloudAlertsForUser, MAX_CLOUD_ALERTS } from '#lib/api/backend/cloud-alerts.ts';
 import { getUser } from '#lib/api/backend/user.ts';
 import { MAX_PRICE, MIN_PRICE } from '#lib/constants.ts';
-import { parseFilter } from '@server-radar/core';
+import { cheapestListing } from '#lib/cpu-pages.ts';
 import { USD_PER_EUR } from '#lib/format.ts';
+import { getSnapshot } from '#lib/server/data.ts';
 import type { PageServerLoad } from './$types';
 
 /** Cloud availability from the engine; null when it can't be reached. */
@@ -28,19 +36,42 @@ async function cloudStatusOf(env: PlatformEnv): Promise<CloudStatusData | null> 
 	}
 }
 
-export const load: PageServerLoad = async ({ locals }) => {
+/** The lowest price among the servers an alert watches, in the alert's own price view; null when none is listed. */
+function cheapestNow(alert: PriceAlert, listings: Listing[]): number | null {
+	const filter = parseFilter(alert.filter);
+	if (!filter) return null;
+	const cost = (l: Listing) =>
+		monthlyPrice(l, { vatRate: alert.vat_rate, includeIpv4: alert.includes_ipv4_cost });
+	const best = cheapestListing(
+		listings.filter((l) => matchesFilter(filter, l)),
+		cost
+	);
+	return best && cost(best);
+}
+
+export const load: PageServerLoad = async ({ locals, depends }) => {
+	// The page re-runs this every minute while it is open.
+	depends('app:alerts');
 	if (!env?.DB) error(500, 'Database binding is not configured');
 	const userId = locals.user!.id.toString();
 
-	const [alerts, cloudAlerts, user, cloudStatus] = await Promise.all([
+	const [alerts, cloudAlerts, user, cloudStatus, { snapshot, state }] = await Promise.all([
 		getAlertsForUser(env.DB, userId),
 		getCloudAlertsForUser(env.DB, userId),
 		getUser(env.DB, userId),
-		cloudStatusOf(env)
+		cloudStatusOf(env),
+		getSnapshot(env.DATA)
 	]);
 
 	return {
-		alerts: { active: alerts.activeResults, triggered: alerts.triggeredResults },
+		auction: { state, generatedAt: snapshot?.generated_at ?? null },
+		alerts: {
+			active: alerts.activeResults.map((alert) => ({
+				...alert,
+				cheapest: cheapestNow(alert, snapshot?.listings ?? [])
+			})),
+			triggered: alerts.triggeredResults
+		},
 		cloudAlerts: { active: cloudAlerts.activeAlerts, triggered: cloudAlerts.triggeredAlerts },
 		cloudStatus,
 		channels: { discord: Boolean(user?.discord_webhook_url), webhook: Boolean(user?.webhook_url) },

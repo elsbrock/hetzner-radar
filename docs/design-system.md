@@ -20,8 +20,8 @@ ground. It is a compact band that holds three things:
 - actions, such as a button or a `Segmented`.
 
 Every page of live data opens on one with `ConsoleHeader`: `/analyze`, `/configurations`,
-`/servers/cpu`, `/servers/cpu/[slug]`, `/cloud-status` and `/statistics`, and `/design` to
-show it. The landing page's hero is a console as well, with the radar and the board of next
+`/servers/cpu`, `/servers/cpu/[slug]`, `/cloud-status`, `/statistics` and `/alerts`, and
+`/design` to show it. The landing page's hero is a console as well, with the radar and the board of next
 price drops.
 
 Put `ConsoleHeader` outside the page container, as the page's first top-level element, so it is
@@ -49,8 +49,8 @@ phone they go two a row, and a value shrinks only when its characters would not 
 `src/routes/servers/cpu/+page.svelte` is a short, complete example to start a new page from.
 
 **Paper** is everything else: sections divided by rules, never boxed into cards. Reading pages
-are paper from the top and start with `PageHeader`: the guide, about, legal, changelog,
-settings and alerts.
+are paper from the top and start with `PageHeader`: the guide, about, legal, changelog and
+settings.
 
 ## Tokens
 

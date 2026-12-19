@@ -20,7 +20,9 @@
 		type EditableCloudAlert
 	} from '#lib/components/alerts/CloudAlertDialog.svelte';
 	import AlertMatchesSheet from '#lib/components/alerts/AlertMatchesSheet.svelte';
-	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import LiveStatus from '#lib/components/shell/LiveStatus.svelte';
+	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
 	import Tabs from '#lib/ui/Tabs.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -33,8 +35,23 @@
 	import { formatDay, relativeTime } from '#lib/format.ts';
 	import { describeFilter } from '#lib/filter-summary.ts';
 	import { encodeFilter } from '#lib/filter.ts';
+	import { cellStatus, statusState } from '#lib/cloud.ts';
+	import { refreshEvery } from '#lib/live.ts';
+	import { onMount } from 'svelte';
 
 	let { data } = $props();
+
+	onMount(() => refreshEvery('app:alerts'));
+
+	/*
+	 * Active and past alerts share one set of columns, so they line up down the
+	 * page. Below lg a row is two columns: the alert across, then its cells.
+	 */
+	const ROW =
+		'grid grid-cols-2 gap-x-5 gap-y-3 border-b border-line py-4 lg:items-start lg:px-3 lg:py-3';
+	const PRICE_GRID = 'lg:grid-cols-[minmax(0,1fr)_9rem_10rem_9rem_7rem]';
+	const CLOUD_GRID = 'lg:grid-cols-[minmax(0,1fr)_9rem_10rem_9rem_11rem]';
+	const ACTIONS = 'flex items-center justify-end self-end lg:self-center';
 
 	type Tab = 'price-alerts' | 'cloud-alerts';
 	let tab: Tab = $state(
@@ -72,7 +89,7 @@
 	let deleteOpen = $state(false);
 	let deleteBusy = $state(false);
 
-	const keepsWatching = (a: EditableAlert) =>
+	const keepsWatching = (a: { keep_until: Date | null }) =>
 		a.keep_until !== null && a.keep_until.getTime() > Date.now();
 
 	const priceCount = $derived(data.alerts.active.length);
@@ -92,8 +109,60 @@
 			: `${all.slice(0, max).join(', ')} +${all.length - max}`;
 	}
 
+	const cloudAlertName = $derived(new Map(data.cloudAlerts.active.map((a) => [a.id, a.name])));
+
+	const FIRES_WHEN = {
+		available: 'Available',
+		unavailable: 'Unavailable',
+		both: 'Available or unavailable'
+	};
+
+	function vatLabel(vat: number) {
+		return vat > 0 ? `incl. ${vat}% VAT` : 'net';
+	}
+
 	function viewLabel(vat: number, ipv4: boolean) {
-		return `${vat > 0 ? `incl. ${vat}% VAT` : 'net'}${ipv4 ? ' · IPv4' : ''}`;
+		return `${vatLabel(vat)}${ipv4 ? ' · IPv4' : ''}`;
+	}
+
+	/** The age of what the open tab is checked against: the auction, or the cloud's stock. */
+	const live = $derived.by(() => {
+		if (tab === 'price-alerts') return { at: data.auction.generatedAt, state: data.auction.state };
+		const at = data.cloudStatus?.lastUpdated ?? null;
+		return { at, state: statusState(at) };
+	});
+
+	type Standing = { value: string; note: string; tone?: string };
+
+	/** How far the market is from a price alert's target. */
+	function standing(alert: { filter: string; price: number; cheapest: number | null }): Standing {
+		if (!parseFilter(alert.filter))
+			return { value: '–', note: 'can’t be matched', tone: 'text-ink-3' };
+		if (data.auction.state === 'unavailable')
+			return { value: '–', note: 'prices unavailable', tone: 'text-ink-3' };
+		if (alert.cheapest === null) return { value: '–', note: 'nothing listed', tone: 'text-ink-3' };
+		const gap = alert.cheapest - alert.price;
+		return {
+			value: prefs.price(alert.cheapest),
+			note: gap > 0 ? `${prefs.price(gap)} above target` : 'meets your target',
+			tone: gap > 0 ? undefined : 'text-good'
+		};
+	}
+
+	/** How many of the type and location pairs a cloud alert watches are in stock. */
+	function stock(alert: { server_type_ids: number[]; location_ids: number[] }): Standing {
+		const status = data.cloudStatus;
+		if (!status) return { value: '–', note: 'unavailable', tone: 'text-ink-3' };
+		const cells = alert.location_ids
+			.flatMap((l) => alert.server_type_ids.map((t) => cellStatus(status, l, t)))
+			.filter((cell) => cell !== 'unsupported');
+		if (cells.length === 0) return { value: '–', note: 'not offered there', tone: 'text-ink-3' };
+		const inStock = cells.filter((cell) => cell === 'available').length;
+		return {
+			value: `${inStock} of ${cells.length}`,
+			note: 'type × location pairs',
+			tone: inStock ? 'text-good' : undefined
+		};
 	}
 
 	function channelList(a: {
@@ -144,37 +213,110 @@
 	path="/alerts"
 />
 
-<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<PageHeader
-		title="Your alerts"
-		lede="Price alerts fire when a matching server reaches your price: once, or for every new server if you ask them to keep watching. Cloud alerts tell you when Hetzner Cloud capacity changes, and can be re-armed."
-		rule={false}
-	/>
+{#snippet status()}
+	{#if live.at}
+		<LiveStatus at={live.at} state={live.state} />
+		<span class="max-sm:hidden">Checked every minute</span>
+	{:else}
+		<span>Live data unavailable</span>
+	{/if}
+{/snippet}
 
-	<Tabs
-		class="mt-6"
-		label="Alert type"
-		bind:value={tab}
-		tabs={[
-			{ value: 'price-alerts', label: 'Price alerts', count: priceCount },
-			{ value: 'cloud-alerts', label: 'Cloud alerts', count: cloudCount }
-		]}
-	/>
+{#snippet actions()}
+	{#if tab === 'cloud-alerts'}
+		<Button
+			variant="primary"
+			disabled={!data.cloudStatus || cloudCount >= data.limits.cloud}
+			onclick={() => {
+				cloudEditing = null;
+				cloudOpen = true;
+			}}
+		>
+			<Plus class="size-4" /> New cloud alert
+		</Button>
+	{:else if priceCount > 0}
+		<Button variant="primary" href="/analyze" disabled={priceCount >= data.limits.price}>
+			<Plus class="size-4" /> New alert from a search
+		</Button>
+	{/if}
+{/snippet}
+
+<!-- Column names over a list on wide screens; on phones each cell shows its own. -->
+{#snippet columns(grid: string, labels: string[])}
+	<div
+		class="hidden border-b border-line-strong px-3 py-2 lg:grid lg:gap-x-5 {grid}"
+		aria-hidden="true"
+	>
+		{#each labels as label (label)}<span class="eyebrow">{label}</span>{/each}
+	</div>
+{/snippet}
+
+{#snippet figureCell(label: string, { value, note, tone = 'text-ink' }: Standing)}
+	<div class="min-w-0">
+		<p class="eyebrow mb-1 lg:sr-only">{label}</p>
+		<p class="figure font-medium {tone}">{value}</p>
+		<p class="text-label text-ink-3">{note}</p>
+	</div>
+{/snippet}
+
+<!-- Text that explains itself: no label on phones. -->
+{#snippet textCell(label: string, value: string, note: string)}
+	<div class="min-w-0 self-end lg:self-auto">
+		<p class="sr-only">{label}</p>
+		<p class="text-sm/6 text-ink-2">{value}</p>
+		<p class="text-label text-ink-3">{note}</p>
+	</div>
+{/snippet}
+
+{#snippet watched(name: string, stored: string, keeps = false)}
+	{@const filter = parseFilter(stored)}
+	<div class="col-span-2 min-w-0 lg:col-span-1">
+		<h3 class="flex flex-wrap items-center gap-x-2 font-medium wrap-anywhere text-ink">
+			{name}
+			{#if keeps}<Badge tone="accent">Keeps watching</Badge>{/if}
+		</h3>
+		{#if filter}
+			<p class="text-label text-ink-2">{describeFilter(filter).join(' · ')}</p>
+		{:else}
+			<Badge tone="warn">Filter unreadable</Badge>
+		{/if}
+	</div>
+{/snippet}
+
+<ConsoleHeader
+	title="Your alerts"
+	lede="Price alerts fire when a matching server reaches your price: once, or for every new server if you ask them to keep watching. Cloud alerts tell you when Hetzner Cloud capacity changes, and can be re-armed."
+	{status}
+	{actions}
+/>
+
+<div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+	<div class="mt-3 flex">
+		<Tabs
+			class="min-w-0 flex-1"
+			label="Alert type"
+			bind:value={tab}
+			tabs={[
+				{ value: 'price-alerts', label: 'Price alerts', count: priceCount },
+				{ value: 'cloud-alerts', label: 'Cloud alerts', count: cloudCount }
+			]}
+		/>
+		<p
+			class="flex items-center border-b border-line pl-3 text-label whitespace-nowrap text-ink-3 lg:pr-3"
+		>
+			{#if tab === 'price-alerts'}
+				{priceCount} of {data.limits.price} used
+			{:else}
+				{cloudCount} of {data.limits.cloud} used
+			{/if}
+		</p>
+	</div>
 
 	{#if tab === 'price-alerts'}
-		<section class="mt-6" aria-labelledby="price-active">
-			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-				<h2 id="price-active" class="text-title">Active</h2>
-				<div class="flex items-center gap-3">
-					<span class="text-label text-ink-3">{priceCount} of {data.limits.price} used</span>
-					<Button size="sm" href="/analyze" disabled={priceCount >= data.limits.price}>
-						<Plus class="size-4" /> New from a search
-					</Button>
-				</div>
-			</div>
-
+		<section aria-labelledby="price-active">
+			<h2 id="price-active" class="sr-only">Active price alerts</h2>
 			{#if priceCount === 0}
-				<EmptyState title="No price alerts yet" icon={Bell}>
+				<EmptyState title="No price alerts yet" icon={Bell} class="mt-6">
 					Narrow down a search to the servers you want, then press “Alert me” and name your price.
 					{#snippet actions()}
 						<Button variant="primary" href="/analyze">
@@ -183,66 +325,49 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<ul class="border-t border-line-strong">
+				{@render columns(PRICE_GRID, ['Alert', 'Target', 'Cheapest now', 'Notifies by'])}
+				<ul>
 					{#each data.alerts.active as alert (alert.id)}
 						{@const filter = parseFilter(alert.filter)}
-						<li class="border-b border-line py-4">
-							<div class="flex flex-wrap items-start gap-x-6 gap-y-3">
-								<div class="min-w-0 flex-1 basis-64">
-									<h3 class="flex flex-wrap items-center gap-2 font-semibold text-ink">
-										{alert.name}
-										{#if keepsWatching(alert)}<Badge tone="accent">Keeps watching</Badge>{/if}
-									</h3>
-									<div class="mt-1.5 flex flex-wrap gap-1">
-										{#if filter}
-											{#each describeFilter(filter) as part (part)}
-												<Badge tone="outline">{part}</Badge>
-											{/each}
-										{:else}
-											<Badge tone="warn">Filter unreadable</Badge>
-										{/if}
-									</div>
-								</div>
-								<div class="shrink-0">
-									<p class="figure text-lg font-medium text-accent">
-										≤ {prefs.price(alert.price, true)}
-									</p>
-									<p class="text-label text-ink-3">
-										{viewLabel(alert.vat_rate, alert.includes_ipv4_cost)}
-									</p>
-								</div>
-								<div class="flex shrink-0 items-center gap-1">
-									<IconButton
-										label="Search with this filter"
-										href={filter ? `/analyze?filter=${encodeFilter(filter)}` : '/analyze'}
-									>
-										<Search class="size-4" />
-									</IconButton>
-									<IconButton
-										label="Edit alert"
-										onclick={() => {
-											editing = alert;
-											again = null;
-											editOpen = true;
-										}}
-									>
-										<Pencil class="size-4" />
-									</IconButton>
-									<IconButton
-										label="Delete alert"
-										onclick={() => askDelete('price', alert.id, alert.name)}
-									>
-										<Trash class="size-4" />
-									</IconButton>
-								</div>
+						<li class="{ROW} {PRICE_GRID}">
+							{@render watched(alert.name, alert.filter, keepsWatching(alert))}
+							{@render figureCell('Target', {
+								value: prefs.price(alert.price, true),
+								note: viewLabel(alert.vat_rate, alert.includes_ipv4_cost),
+								tone: 'text-accent'
+							})}
+							{@render figureCell('Cheapest now', standing(alert))}
+							{@render textCell(
+								'Notifies by',
+								channelList(alert).join(', '),
+								alert.keep_until && keepsWatching(alert)
+									? `until ${formatDay(alert.keep_until)}`
+									: `since ${formatDay(alert.created_at)}`
+							)}
+							<div class={ACTIONS}>
+								<IconButton
+									label="Search with this filter"
+									href={filter ? `/analyze?filter=${encodeFilter(filter)}` : '/analyze'}
+								>
+									<Search class="size-4" />
+								</IconButton>
+								<IconButton
+									label="Edit alert"
+									onclick={() => {
+										editing = alert;
+										again = null;
+										editOpen = true;
+									}}
+								>
+									<Pencil class="size-4" />
+								</IconButton>
+								<IconButton
+									label="Delete alert"
+									onclick={() => askDelete('price', alert.id, alert.name)}
+								>
+									<Trash class="size-4" />
+								</IconButton>
 							</div>
-							<p class="mt-3 text-label text-ink-3">
-								{channelList(alert).join(', ')} · created {formatDay(
-									alert.created_at
-								)}{alert.keep_until && keepsWatching(alert)
-									? ` · until ${formatDay(alert.keep_until)}`
-									: ''}
-							</p>
 						</li>
 					{/each}
 				</ul>
@@ -250,78 +375,57 @@
 		</section>
 
 		{#if data.alerts.triggered.length}
-			<section class="mt-10" aria-labelledby="price-fired">
-				<h2 id="price-fired" class="mb-3 text-title">Recently fired</h2>
-				<table class="table-ui">
-					<thead>
-						<tr>
-							<th scope="col">Alert</th>
-							<th scope="col">Fired</th>
-							<th scope="col" class="text-right">Price</th>
-							<th scope="col"><span class="sr-only">Matches</span></th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each data.alerts.triggered as fired (fired.id)}
-							<tr>
-								<td class="font-medium">{fired.name}</td>
-								<td class="text-ink-2 sm:whitespace-nowrap">
-									{relativeTime(fired.triggered_at)}
-									{#if fired.firings > 1}
-										<span class="block text-label text-ink-3">latest of {fired.firings}</span>
-									{/if}
-								</td>
-								<td class="figure text-right">
-									{prefs.price(fired.trigger_price)}
-									<span class="block text-label text-ink-3">
-										target {prefs.price(fired.price, true)}
-									</span>
-								</td>
-								<td class="text-right">
-									<Button
-										size="sm"
-										onclick={() => {
-											viewing = fired.id;
-											matchesOpen = true;
-										}}
-									>
-										<Server class="size-4" /><span class="max-sm:sr-only">Servers</span>
-									</Button>
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</section>
+			<Panel title="Recently fired" flush class="mt-10">
+				{@render columns(PRICE_GRID, ['Alert', 'Target', 'Fired at', 'When'])}
+				<ul class="border-t border-line lg:border-t-0">
+					{#each data.alerts.triggered as fired (fired.id)}
+						<li class="{ROW} {PRICE_GRID}">
+							{@render watched(fired.name, fired.filter)}
+							{@render figureCell('Target', {
+								value: prefs.price(fired.price, true),
+								note: vatLabel(fired.vat_rate)
+							})}
+							{@render figureCell('Fired at', {
+								value: prefs.price(fired.trigger_price),
+								note:
+									fired.trigger_price < fired.price
+										? `${prefs.price(fired.price - fired.trigger_price)} under target`
+										: 'on target',
+								tone: 'text-good'
+							})}
+							{@render textCell(
+								'When',
+								relativeTime(fired.triggered_at),
+								fired.firings > 1 ? `latest of ${fired.firings}` : formatDay(fired.triggered_at)
+							)}
+							<div class={ACTIONS}>
+								<Button
+									size="sm"
+									onclick={() => {
+										viewing = fired.id;
+										matchesOpen = true;
+									}}
+								>
+									<Server class="size-4" /> Servers
+								</Button>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</Panel>
 		{/if}
 	{:else}
-		<section class="mt-6" aria-labelledby="cloud-active">
-			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-				<h2 id="cloud-active" class="text-title">Active</h2>
-				<div class="flex items-center gap-3">
-					<span class="text-label text-ink-3">{cloudCount} of {data.limits.cloud} used</span>
-					<Button
-						size="sm"
-						disabled={!data.cloudStatus || cloudCount >= data.limits.cloud}
-						onclick={() => {
-							cloudEditing = null;
-							cloudOpen = true;
-						}}
-					>
-						<Plus class="size-4" /> New cloud alert
-					</Button>
-				</div>
-			</div>
-
+		<section aria-labelledby="cloud-active">
+			<h2 id="cloud-active" class="sr-only">Active cloud alerts</h2>
 			{#if !data.cloudStatus}
-				<Callout tone="warn" class="mb-3">
+				<Callout tone="warn" class="my-4">
 					Cloud availability is unavailable right now, so names may be missing and new alerts can’t
 					be created.
 				</Callout>
 			{/if}
 
 			{#if cloudCount === 0}
-				<EmptyState title="No cloud alerts yet" icon={Cloud}>
+				<EmptyState title="No cloud alerts yet" icon={Cloud} class="mt-6">
 					Pick server types and locations, and we’ll tell you when Hetzner lets you order them
 					again.
 					{#snippet actions()}
@@ -329,53 +433,57 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<ul class="border-t border-line-strong">
+				{@render columns(CLOUD_GRID, ['Alert', 'Fires when', 'In stock now', 'Notifies by'])}
+				<ul>
 					{#each data.cloudAlerts.active as alert (alert.id)}
-						<li class="border-b border-line py-4">
-							<div class="flex flex-wrap items-start gap-x-6 gap-y-3">
-								<div class="min-w-0 flex-1 basis-64">
-									<h3 class="flex flex-wrap items-center gap-2 font-semibold text-ink">
-										{alert.name}
-										{#if alert.is_armed}
-											<Badge tone="accent">Armed</Badge>
-										{:else}
-											<Badge>Fired</Badge>
-										{/if}
-									</h3>
-									<p class="mt-1 text-sm text-ink-2">
-										{names(alert.server_type_ids, typeName)}
-										<span class="text-ink-3">in</span>
-										{names(alert.location_ids, locationName)}
-									</p>
-									<p class="text-label text-ink-3">
-										When {alert.alert_on === 'both' ? 'available or unavailable' : alert.alert_on} · {channelList(
-											alert
-										).join(', ')}
-									</p>
-								</div>
-								<div class="flex shrink-0 items-center gap-1">
-									{#if !alert.is_armed}
-										<Button size="sm" onclick={() => rearm(alert.id)}>
-											<RotateCcw class="size-4" /> Re-arm
-										</Button>
+						<li class="{ROW} {CLOUD_GRID}">
+							<div class="col-span-2 min-w-0 lg:col-span-1">
+								<h3 class="flex flex-wrap items-center gap-x-2 font-medium wrap-anywhere text-ink">
+									{alert.name}
+									{#if alert.is_armed}
+										<Badge tone="accent">Armed</Badge>
+									{:else}
+										<Badge>Fired</Badge>
 									{/if}
-									<IconButton
-										label="Edit alert"
-										disabled={!data.cloudStatus}
-										onclick={() => {
-											cloudEditing = alert;
-											cloudOpen = true;
-										}}
-									>
-										<Pencil class="size-4" />
-									</IconButton>
-									<IconButton
-										label="Delete alert"
-										onclick={() => askDelete('cloud', alert.id, alert.name)}
-									>
-										<Trash class="size-4" />
-									</IconButton>
-								</div>
+								</h3>
+								<p class="text-label text-ink-2">
+									{names(alert.server_type_ids, typeName)}
+									<span class="text-ink-3">in</span>
+									{names(alert.location_ids, locationName)}
+								</p>
+							</div>
+							<div class="min-w-0">
+								<p class="eyebrow mb-1 lg:sr-only">Fires when</p>
+								<p class="text-sm/6 text-ink">{FIRES_WHEN[alert.alert_on]}</p>
+							</div>
+							{@render figureCell('In stock now', stock(alert))}
+							{@render textCell(
+								'Notifies by',
+								channelList(alert).join(', '),
+								`since ${formatDay(alert.created_at)}`
+							)}
+							<div class={ACTIONS}>
+								{#if !alert.is_armed}
+									<Button size="sm" class="mr-1" onclick={() => rearm(alert.id)}>
+										<RotateCcw class="size-4" /> Re-arm
+									</Button>
+								{/if}
+								<IconButton
+									label="Edit alert"
+									disabled={!data.cloudStatus}
+									onclick={() => {
+										cloudEditing = alert;
+										cloudOpen = true;
+									}}
+								>
+									<Pencil class="size-4" />
+								</IconButton>
+								<IconButton
+									label="Delete alert"
+									onclick={() => askDelete('cloud', alert.id, alert.name)}
+								>
+									<Trash class="size-4" />
+								</IconButton>
 							</div>
 						</li>
 					{/each}
@@ -384,33 +492,30 @@
 		</section>
 
 		{#if data.cloudAlerts.triggered.length}
-			<section class="mt-10" aria-labelledby="cloud-fired">
-				<h2 id="cloud-fired" class="mb-3 text-title">Recent changes you were told about</h2>
-				<table class="table-ui">
-					<thead>
-						<tr>
-							<th scope="col">Server type</th>
-							<th scope="col">Location</th>
-							<th scope="col">Became</th>
-							<th scope="col">When</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each data.cloudAlerts.triggered as event (event.id)}
-							<tr>
-								<td class="font-medium">{event.server_type_name.toUpperCase()}</td>
-								<td>{event.location_name}</td>
-								<td>
-									<Badge tone={event.event_type === 'available' ? 'accent' : 'neutral'}>
-										{event.event_type}
-									</Badge>
-								</td>
-								<td class="whitespace-nowrap text-ink-2">{relativeTime(event.triggered_at)}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</section>
+			<Panel title="Recent changes you were told about" flush class="mt-10">
+				{@render columns(CLOUD_GRID, ['Server type', 'Became', 'When', 'Alert'])}
+				<ul class="border-t border-line lg:border-t-0">
+					{#each data.cloudAlerts.triggered as event (event.id)}
+						<li
+							class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 border-b border-line py-2.5 text-sm lg:px-3 {CLOUD_GRID}"
+						>
+							<p>
+								<span class="font-medium text-ink">{event.server_type_name.toUpperCase()}</span>
+								<span class="text-ink-2">in {event.location_name}</span>
+							</p>
+							<p class={event.event_type === 'available' ? 'text-good' : 'text-ink-2'}>
+								{event.event_type}
+							</p>
+							<p class="text-label text-ink-3 lg:text-sm lg:text-ink-2">
+								{relativeTime(event.triggered_at)}
+							</p>
+							<p class="hidden truncate text-ink-2 lg:col-span-2 lg:block">
+								{cloudAlertName.get(event.alert_id) ?? ''}
+							</p>
+						</li>
+					{/each}
+				</ul>
+			</Panel>
 		{/if}
 	{/if}
 </div>
