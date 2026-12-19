@@ -10,6 +10,7 @@
 
 	type Entry = { headline: string; datePublished: string };
 	const entries: Entry[] = [
+		{ headline: 'Is the auction worth it right now?', datePublished: '2026-12-19' },
 		{ headline: 'Price alerts that keep watching', datePublished: '2026-12-19' },
 		{ headline: 'Price history beyond 90 days', datePublished: '2026-12-07' },
 		{ headline: 'Server Radar, rebuilt', datePublished: '2026-12-07' },
@@ -99,6 +100,21 @@
 		<section class="mb-12">
 			<h2 class="eyebrow mb-6 border-b border-line pb-2">2026</h2>
 			<div class="space-y-8">
+				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
+					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 19</time>
+					<div>
+						<h3 class="mb-2 text-lg font-semibold text-ink">Is the auction worth it right now?</h3>
+						<p class="text-base text-ink-2">
+							<a href="/configurations" class="link">Best deals</a> now answers that for five common
+							needs: storage, memory, NVMe, many cores and a fast CPU. Each shows the cheapest
+							auction server next to Hetzner’s cheapest standard one, and what the auction usually
+							costs. The
+							<a href="/analyze" class="link">search</a> shows what is available now and keeps price history
+							in its own tab. It can sort by how close a server is to its 90-day low or show only servers
+							below their usual price, and a server’s details list comparable machines and CPUs.
+						</p>
+					</div>
+				</article>
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 19</time>
 					<div>
