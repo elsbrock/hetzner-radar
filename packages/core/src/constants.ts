@@ -76,7 +76,13 @@ export const CPU_THREADS_CEILING = 256;
  */
 export const IPV4_MONTHLY_FALLBACK_EUR = 1.7;
 
-/** How long a price alert asked to keep watching does so, from when it was last saved. */
+/** How long an alert asked to keep watching does so, from when it was last saved. */
 export const ALERT_KEEP_DAYS = 30;
 /** The most emails a price alert sends per UTC day. Discord and webhooks are not limited. */
 export const ALERT_EMAILS_PER_DAY = 3;
+/**
+ * The least time between two emails of a cloud alert that keeps watching, so at
+ * most 3 a day. Cloud stock changes all day: a plain daily limit would be used
+ * up soon after midnight UTC. Discord and webhooks are not limited.
+ */
+export const CLOUD_ALERT_EMAIL_GAP_HOURS = 8;

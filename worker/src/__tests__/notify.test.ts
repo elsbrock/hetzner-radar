@@ -50,7 +50,7 @@ const cloudAlert = (channels: ChannelPrefs): Extract<Notification, { kind: 'clou
 	channels,
 	matches: [
 		{
-			alert: { id: 'c1', name: 'CAX', notify: { email: true, discord: true, webhook: true } },
+			alert: { id: 'c1', name: 'CAX', notify: { email: true, discord: true, webhook: true }, keepUntil: null },
 			change: { serverTypeId: 10, serverTypeName: 'cax11', locationId: 1, locationName: 'fsn1', eventType: 'available' },
 		},
 	],
@@ -156,7 +156,17 @@ describe('email text', () => {
 		expect(subject).toBe('CAX11 is in stock in FSN1');
 		expect(text).toContain('  In stock   CAX11 in FSN1 (alert "CAX")');
 		expect(text).toContain('Create it: https://console.hetzner.com/create/server?type=cax11&');
-		expect(text).toContain('This alert has fired and is paused. Re-arm it for the next change:');
+		expect(text).toContain(
+			`This alert has fired and is paused. Re-arm it for the next change, or let it keep watching for 30 days:\n  ${APP}/alerts?tab=cloud-alerts&rearm=c1\n`,
+		);
+	});
+
+	it('says until when a cloud alert keeps watching and when it can email again', () => {
+		const notification = cloudAlert({ email: true, discord: false, webhook: false });
+		notification.matches[0].alert.keepUntil = '2027-01-18 19:45:19';
+		const { text } = renderEmail(notification, APP);
+		expect(text).toContain('This alert keeps watching until 18 January 2027, with at most one email every 8 hours.');
+		expect(text).not.toContain('paused');
 	});
 
 	it('reports a sold-out type without good news or a Console link', () => {

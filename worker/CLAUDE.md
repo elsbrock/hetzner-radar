@@ -21,7 +21,7 @@ src/
 │   ├── availability-do.ts  CloudAvailabilityDO: poll, detect changes, record, alert
 │   ├── hetzner-cloud.ts    Hetzner Cloud client, matrices, change detection
 │   ├── history.ts          Analytics Engine write and query; memory in development
-│   └── alerts.ts           Cloud alerts: match, notify per user, disarm
+│   └── alerts.ts           Cloud alerts: match, notify per user, record, pause
 ├── notify/
 │   ├── types.ts            Notification union and recipient/channel types
 │   ├── render.ts           Notification to per-channel messages (contracts live here)
@@ -70,7 +70,8 @@ twice or sends more than `ALERT_EMAILS_PER_DAY` emails per UTC day. The IPv4 cos
 ## Cloud availability (every `FETCH_INTERVAL_MS`, default 60 s)
 
 Change detection compares the stored matrices with the new poll. Changes go to Analytics
-Engine and to cloud alerts, which are disarmed after they fire.
+Engine and to cloud alerts. One that fires is disarmed, unless its `keep_until` lies ahead; its emails
+are then at least `CLOUD_ALERT_EMAIL_GAP_HOURS` apart.
 
 ### Which Hetzner endpoints are authoritative
 

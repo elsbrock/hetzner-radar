@@ -115,6 +115,8 @@ async function fetchAllPages<T>(path: string, dataKey: string, headers: Record<s
 		if (!next || next === page) break;
 		page = next;
 	}
+	// Stored, it would make the next poll report everything in stock as back in stock.
+	if (results.length === 0) throw new Error(`Empty ${path} response`);
 	return results;
 }
 

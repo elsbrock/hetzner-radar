@@ -132,17 +132,19 @@ export class CloudAvailabilityDO extends DurableObject<Env> {
 		if (!previous || previousVersion !== AVAILABILITY_ALGORITHM_VERSION) {
 			return [];
 		}
-		const changes = detectChanges(previous, built.availability, built.serverTypes, built.locations, now.getTime());
-		if (changes.length === 0) return changes;
+		const changesSince = (before: AvailabilityMatrix) =>
+			detectChanges(before, built.availability, built.serverTypes, built.locations, now.getTime());
+		const changes = changesSince(previous);
 
 		try {
-			this.history.record(changes, built.serverTypes);
+			if (changes.length > 0) this.history.record(changes, built.serverTypes);
 		} catch (error) {
 			console.error('[CloudAvailabilityDO] could not record history', error);
 		}
 		try {
-			const summary = await processCloudChanges(this.env.DB, changes, deliverersFor(this.env), this.env.MAIN_APP_URL);
-			console.log(`[CloudAvailabilityDO] ${changes.length} changes; alerts matched ${summary.matched}, notified ${summary.notified}`);
+			const summary = await processCloudChanges(this.env.DB, changes, changesSince({}), deliverersFor(this.env), this.env.MAIN_APP_URL);
+			if (changes.length > 0 || summary.matched > 0)
+				console.log(`[CloudAvailabilityDO] ${changes.length} changes; alerts matched ${summary.matched}, notified ${summary.notified}`);
 		} catch (error) {
 			console.error('[CloudAvailabilityDO] cloud alert processing failed', error);
 		}

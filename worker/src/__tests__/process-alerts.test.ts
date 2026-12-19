@@ -1,52 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { fileURLToPath } from 'node:url';
+import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALERT_EMAILS_PER_DAY, createDefaultFilter, type Listing } from '@server-radar/core';
 import { processAlerts } from '../auctions/alerts';
 import type { Env } from '../env';
 import type { Deliverers } from '../notify/dispatch';
-
-/**
- * processAlerts against SQLite with the real migrations, through the few D1
- * methods it uses. A batch is one transaction, as in D1.
- */
-const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '../../../migrations');
-
-class Statement {
-	constructor(
-		private readonly db: DatabaseSync,
-		private readonly sql: string,
-		private readonly values: SQLInputValue[] = [],
-	) {}
-	bind(...values: SQLInputValue[]) {
-		return new Statement(this.db, this.sql, values);
-	}
-	all() {
-		return { results: this.db.prepare(this.sql).all(...this.values) };
-	}
-	run() {
-		return this.all();
-	}
-}
-
-function d1(db: DatabaseSync): D1Database {
-	return {
-		prepare: (sql: string) => new Statement(db, sql),
-		batch: async (statements: Statement[]) => {
-			db.exec('BEGIN');
-			try {
-				const results = statements.map((s) => s.all());
-				db.exec('COMMIT');
-				return results;
-			} catch (error) {
-				db.exec('ROLLBACK');
-				throw error;
-			}
-		},
-	} as unknown as D1Database;
-}
+import { d1, migrated } from './sqlite-d1';
 
 const listing = (id: number, price = 50): Listing => ({
 	id,
@@ -104,8 +62,7 @@ function addAlert({ id = 1, keep = 'NULL', discord = 0, price = 100, cpuCount = 
 const KEEP = "datetime('now', '+30 days')";
 
 beforeEach(() => {
-	db = new DatabaseSync(':memory:');
-	for (const file of readdirSync(MIGRATIONS).sort()) db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
+	db = migrated();
 	db.exec(
 		`INSERT INTO user (id, email, name, email_verified, created_at, updated_at, discord_webhook_url)
 		VALUES ('u1', 'a@example.com', 'a', 1, '2026-01-01', '2026-01-01', 'https://discord.com/api/webhooks/x')`,

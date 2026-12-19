@@ -54,7 +54,13 @@ export interface CloudChange {
 }
 
 export interface CloudMatch {
-	alert: { id: string; name: string; notify: ChannelPrefs };
+	alert: {
+		id: string;
+		name: string;
+		notify: ChannelPrefs;
+		/** When the alert stops watching; null when this firing paused it. */
+		keepUntil: string | null;
+	};
 	change: CloudChange;
 }
 

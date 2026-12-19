@@ -6,7 +6,7 @@
  * `cloud_alert.triggered`, version 1): keep field names and order.
  */
 
-import { ALERT_EMAILS_PER_DAY, consoleCreateUrl } from '@server-radar/core';
+import { ALERT_EMAILS_PER_DAY, ALERT_KEEP_DAYS, CLOUD_ALERT_EMAIL_GAP_HOURS, consoleCreateUrl } from '@server-radar/core';
 import type { CloudMatch, Notification, PriceAlertEvent } from './types';
 
 export interface EmailMessage {
@@ -132,6 +132,29 @@ function priceAlertEmail(alert: PriceAlertEvent, appUrl: string): EmailMessage {
 	};
 }
 
+/** Which of the alerts go on and which are paused, and how to change that. */
+function whatNextCloud(matches: CloudMatch[], appUrl: string): string[] {
+	const alerts = [...new Map(matches.map((m) => [m.alert.id, m.alert])).values()];
+	const paused = alerts.filter((a) => !a.keepUntil);
+	const link = `  ${cloudStatusLink(appUrl)}`;
+	if (paused.length === alerts.length) {
+		const rearmLink = alerts.length === 1 ? `${link}&rearm=${alerts[0].id}` : link;
+		return [
+			alerts.length === 1
+				? `This alert has fired and is paused. Re-arm it for the next change, or let it keep watching for ${ALERT_KEEP_DAYS} days:`
+				: `These alerts have fired and are paused. Re-arm them for the next change, or let them keep watching for ${ALERT_KEEP_DAYS} days:`,
+			rearmLink,
+		];
+	}
+	const name = (a: CloudMatch['alert']) => (alerts.length === 1 ? 'This alert' : `"${a.name}"`);
+	const lines = alerts.map((a) =>
+		a.keepUntil
+			? `${name(a)} keeps watching until ${longDay(a.keepUntil)}, with at most one email every ${CLOUD_ALERT_EMAIL_GAP_HOURS} hours.`
+			: `${name(a)} has fired and is paused.`,
+	);
+	return [...lines, '', alerts.length === 1 ? 'Change or stop it:' : 'Change, stop or re-arm them:', link];
+}
+
 function cloudEmail(matches: CloudMatch[], appUrl: string): EmailMessage {
 	const label = (state: 'available' | 'unavailable') => (state === 'available' ? 'In stock' : 'Sold out');
 	const indent = ' '.repeat(2 + 'In stock'.length + 3);
@@ -146,17 +169,13 @@ function cloudEmail(matches: CloudMatch[], appUrl: string): EmailMessage {
 		}
 	}
 
-	const alerts = new Set(matches.map((m) => m.alert.id)).size;
 	lines.push(
 		'',
 		"Hetzner's stock report is a hint, not a guarantee, so a type can be gone again by the time you try. Server Radar checks once a minute.",
 		'',
 		`Current availability: ${appUrl}/cloud-status`,
 		'',
-		alerts === 1
-			? 'This alert has fired and is paused. Re-arm it for the next change:'
-			: 'These alerts have fired and are paused. Re-arm them for the next change:',
-		`  ${cloudStatusLink(appUrl)}`,
+		...whatNextCloud(matches, appUrl),
 		...signature(appUrl),
 	);
 

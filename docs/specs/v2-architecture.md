@@ -118,6 +118,29 @@ An alert fires once, unless its owner asks it to keep watching:
   thousands of mails a day, and a recipient who reports one as spam is blocked
   for the sending domain for good.
 
+A cloud alert pauses when it fires and stays in the list, so its owner can
+re-arm it. It can keep watching too, with these differences:
+
+- `keep_until` works as above, and setting it also arms the alert. While it
+  lies ahead, the alert stays armed after firing.
+- Its emails are at least 8 hours apart, also at most 3 a day. Cloud stock
+  changes all day, about 60 times in all: three emails per UTC day would be
+  used up by 05:00 UTC for most. Saving the alert with keep-watching on ends
+  the wait. An alert that pauses never waits: its one message must arrive.
+- While an alert waits and has no Discord or webhook channel, changes are
+  neither sent nor recorded as told. What came back into stock is noted on the
+  alert (`missed`) and announced when the wait is over, if it is still in
+  stock; also when the 30 days end during the wait. Saving the alert clears the
+  note: its owner sees what is in stock. A sell-out during the wait is dropped.
+  Without the note, most restocks lasting hours would go unannounced.
+- The engine runs the alerts on every poll, also without changes, because a
+  wait can be over. It sends first and records second, 20 messages at a time. It stores the
+  new availability before either, so a failed write cannot repeat a message
+  every minute; the alert only stays armed and may email again too early. Notes of missed
+  restocks outlive a poll, so they are cleared before they are sent.
+- A user's alerts share one message per poll, except that alerts which only
+  send email get their own: one that reached Discord replaces the email.
+
 `recentlySeen` stays in the stored format and is ignored: matching is always
 against the current snapshot.
 
