@@ -15,6 +15,7 @@ export interface DealCategory {
 	/** Fragment id, kept from the first site so old links land. */
 	anchor: string;
 	title: string;
+	/** One line on who it is for; the table's heading names the unit. */
 	tagline: string;
 	/** What one unit is, for "€0.42 per core". Null ranks on price alone. */
 	unit: { label: string; of: (l: Listing) => number } | null;
@@ -34,16 +35,15 @@ export const DEAL_CATEGORIES: readonly DealCategory[] = [
 		id: 'price-performance',
 		anchor: 'price-performance',
 		title: 'Best price for performance',
-		tagline:
-			'Fewest euros per Geekbench 5 multicore point: the best all-round deals in the auction today.',
-		unit: { label: '1,000 points', of: (l) => score(l) / 1000 },
+		tagline: 'The best all-rounders, by Geekbench 5 multi-core score.',
+		unit: { label: '1k points', of: (l) => score(l) / 1000 },
 		eligible: (l) => score(l) > 0
 	},
 	{
 		id: 'affordable',
 		anchor: 'affordable',
 		title: 'Most affordable',
-		tagline: `The lowest prices among CPUs scoring at least ${AFFORDABLE_SCORE_FLOOR.toLocaleString('en-US')} in Geekbench 5 multicore, so old Atom-class chips don’t take over.`,
+		tagline: `The lowest prices, for CPUs with at least ${AFFORDABLE_SCORE_FLOOR.toLocaleString('en-US')} points in Geekbench 5.`,
 		unit: null,
 		eligible: (l) => score(l) >= AFFORDABLE_SCORE_FLOOR
 	},
@@ -51,7 +51,7 @@ export const DEAL_CATEGORIES: readonly DealCategory[] = [
 		id: 'per-core',
 		anchor: 'cores',
 		title: 'Most cores for the money',
-		tagline: 'Fewest euros per CPU core, for parallel work: CI runners, build farms, batch jobs.',
+		tagline: 'For parallel work: CI runners, build farms and batch jobs.',
 		unit: { label: 'core', of: (l) => l.cpu_cores ?? 0 },
 		eligible: (l) => (l.cpu_cores ?? 0) > 0
 	},
@@ -59,7 +59,7 @@ export const DEAL_CATEGORIES: readonly DealCategory[] = [
 		id: 'per-ram',
 		anchor: 'ram',
 		title: 'Most memory for the money',
-		tagline: 'Fewest euros per GB of RAM, for virtual machines, databases and caches.',
+		tagline: 'For virtual machines, databases and caches.',
 		unit: { label: 'GB RAM', of: (l) => l.ram_size },
 		eligible: () => true
 	},
@@ -67,7 +67,7 @@ export const DEAL_CATEGORIES: readonly DealCategory[] = [
 		id: 'per-nvme',
 		anchor: 'nvme',
 		title: 'Most NVMe for the money',
-		tagline: 'Fewest euros per TB of NVMe, for databases, CI and anything that waits on the disk.',
+		tagline: 'For databases, CI and anything that waits on the disk.',
 		unit: { label: 'TB NVMe', of: (l) => nvme(l).size / 1000 },
 		eligible: (l) => nvme(l).size > 0
 	},
@@ -75,7 +75,7 @@ export const DEAL_CATEGORIES: readonly DealCategory[] = [
 		id: 'per-bulk-storage',
 		anchor: 'storage',
 		title: 'Most bulk storage for the money',
-		tagline: 'Fewest euros per TB of SATA and HDD capacity, for backups, media and archives.',
+		tagline: 'SATA and HDD capacity, for backups, media and archives.',
 		unit: { label: 'TB', of: (l) => bulk(l) / 1000 },
 		eligible: (l) => bulk(l) > 0
 	}

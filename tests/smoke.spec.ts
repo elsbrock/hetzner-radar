@@ -166,6 +166,15 @@ test('picking an identical server updates the price in view', async ({ page }) =
 	await expect(sheet.getByText(price, { exact: true }).first()).toBeInViewport();
 });
 
+test('a best deal opens its details from anywhere in its row', async ({ page }) => {
+	await page.goto('/configurations', { waitUntil: 'networkidle' });
+	const ranking = page.getByRole('region', { name: 'Most cores for the money' });
+	const winner = ranking.locator('tbody tr').first();
+	const cpu = await winner.getByRole('button').innerText();
+	await winner.locator('td').nth(3).click();
+	await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toContainText(cpu);
+});
+
 test('a comparable search shows as many servers as it says', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	await page.locator('tr.cursor-pointer').first().click();
