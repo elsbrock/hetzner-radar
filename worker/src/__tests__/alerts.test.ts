@@ -52,6 +52,8 @@ function alert(overrides: Partial<AlertRow> = {}): AlertRow {
 		discord_notifications: 0,
 		webhook_notifications: 0,
 		created_at: '2026-12-01T00:00:00.000Z',
+		keep_until: null,
+		keeps_watching: 0,
 		email: 'a@example.com',
 		discord_webhook_url: null,
 		webhook_url: null,
@@ -94,6 +96,14 @@ describe('selectTriggered', () => {
 
 	it('skips alerts whose filter cannot be read', () => {
 		expect(selectTriggered([alert({ filter: 'not json' })], [listing(1, 1)])).toEqual([]);
+	});
+
+	it('leaves out listings the alert has announced', () => {
+		const listings = [listing(1, 50), listing(2, 60)];
+		const [t] = selectTriggered([alert()], listings, new Map([[1, new Set([1])]]));
+		expect(t.matches.map((l) => l.id)).toEqual([2]);
+		expect(t.triggerPrice).toBe(60);
+		expect(selectTriggered([alert()], listings, new Map([[1, new Set([1, 2])]]))).toEqual([]);
 	});
 
 	it('handles several alerts independently', () => {

@@ -6,7 +6,7 @@
  * `cloud_alert.triggered`, version 1): keep field names and order.
  */
 
-import { consoleCreateUrl } from '@server-radar/core';
+import { ALERT_EMAILS_PER_DAY, consoleCreateUrl } from '@server-radar/core';
 import type { CloudMatch, Notification, PriceAlertEvent } from './types';
 
 export interface EmailMessage {
@@ -44,8 +44,8 @@ function jsonRequest(payload: unknown): WebhookRequest {
 	};
 }
 
-function alertLink(appUrl: string, alertId: number | string): string {
-	return `${appUrl}/alerts?view=${alertId}`;
+function firingLink(appUrl: string, firingId: number): string {
+	return `${appUrl}/alerts?view=${firingId}`;
 }
 
 function cloudStatusLink(appUrl: string): string {
@@ -77,6 +77,31 @@ function signature(appUrl: string): string[] {
 	return ['', '--', `Server Radar · ${appUrl}/`];
 }
 
+/** "18 January 2027", from a D1 timestamp. */
+function longDay(at: string): string {
+	return new Date(`${at.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric',
+		timeZone: 'UTC',
+	});
+}
+
+/** Whether the alert goes on, and how to change that. */
+function whatNext(alert: PriceAlertEvent, appUrl: string): string[] {
+	if (!alert.keepUntil) {
+		return ['This alert has fired and is now closed. To keep watching, open the link above and choose "Watch again".'];
+	}
+	const lines = [`This alert keeps watching until ${longDay(alert.keepUntil)}. Change or stop it at ${appUrl}/alerts`];
+	if (alert.lastEmailToday) {
+		lines.unshift(
+			`This is the last email for this alert today: it sends at most ${ALERT_EMAILS_PER_DAY} a day. The next can come after midnight UTC.`,
+			'',
+		);
+	}
+	return lines;
+}
+
 function priceAlertEmail(alert: PriceAlertEvent, appUrl: string): EmailMessage {
 	const count = alert.servers.length;
 	const listed = alert.servers.slice(0, EMAIL_MAX_SERVERS);
@@ -93,12 +118,12 @@ function priceAlertEmail(alert: PriceAlertEvent, appUrl: string): EmailMessage {
 	if (count > listed.length) lines.push(`  …and ${count - listed.length} more`);
 	lines.push(
 		'',
-		'All matches on Server Radar:',
-		`  ${alertLink(appUrl, alert.alertId)}`,
+		'Still there? Check before you rush:',
+		`  ${firingLink(appUrl, alert.firingId)}`,
 		'',
 		'Server Radar checks the auction every minute, but auctions move fast: a server may already be sold.',
 		'',
-		`This alert has fired and is now closed. To keep watching, set up a new one at ${appUrl}/alerts`,
+		...whatNext(alert, appUrl),
 		...signature(appUrl),
 	);
 	return {
@@ -154,8 +179,8 @@ export function renderEmail(notification: Notification, appUrl: string): EmailMe
 
 export function renderDiscord(notification: Notification, appUrl: string): DiscordPayload {
 	if (notification.kind === 'price-alert') {
-		const { alertId, alertName, targetPrice, vatRate, triggerPrice } = notification.alert;
-		const auctionUrl = alertLink(appUrl, alertId);
+		const { firingId, alertName, targetPrice, vatRate, triggerPrice } = notification.alert;
+		const auctionUrl = firingLink(appUrl, firingId);
 		return {
 			embeds: [
 				{
@@ -189,14 +214,14 @@ export function renderDiscord(notification: Notification, appUrl: string): Disco
 /** The JSON envelope for a webhook. */
 export function renderWebhook(notification: Notification, appUrl: string): WebhookRequest {
 	if (notification.kind === 'price-alert') {
-		const { alertId, alertName, targetPrice, vatRate, triggerPrice, lowestAuctionPrice, matches } = notification.alert;
+		const { alertId, firingId, alertName, targetPrice, vatRate, triggerPrice, lowestAuctionPrice, matches } = notification.alert;
 		return jsonRequest({
 			event: 'price_alert.triggered',
 			version: 1,
 			alert: { id: alertId, name: alertName, targetPrice, vatRate },
 			trigger: { price: Number(triggerPrice.toFixed(2)), lowestAuctionPrice },
 			auctions: matches.map((m) => ({ id: m.id, price: m.price, seen: m.seen })),
-			url: alertLink(appUrl, alertId),
+			url: firingLink(appUrl, firingId),
 			triggeredAt: new Date().toISOString(),
 		});
 	}

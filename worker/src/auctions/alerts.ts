@@ -1,8 +1,10 @@
 /**
- * Price alerts: select the alerts a snapshot satisfies, notify, and retire them.
+ * Price alerts: select the alerts a snapshot satisfies, record the firing, notify.
+ * A one-shot alert closes when it fires; one that keeps watching stays.
  */
 
 import {
+	ALERT_EMAILS_PER_DAY,
 	hetznerUrl,
 	matchesFilter,
 	meetsTarget,
@@ -29,6 +31,9 @@ export interface AlertRow {
 	discord_notifications: number;
 	webhook_notifications: number;
 	created_at: string;
+	keep_until: string | null;
+	/** `keep_until` lies ahead: the alert stays after firing. */
+	keeps_watching: number;
 	email: string | null;
 	discord_webhook_url: string | null;
 	webhook_url: string | null;
@@ -40,6 +45,12 @@ export interface TriggeredAlert {
 	matches: Listing[];
 	lowest: Listing;
 	triggerPrice: number;
+}
+
+/** A triggered alert that may send. */
+export interface DueAlert extends TriggeredAlert {
+	/** Emails it may still send today, this one included. */
+	emailsLeft: number;
 }
 
 export interface AlertSummary {
@@ -59,8 +70,15 @@ function viewOf(alert: AlertRow): PriceView {
  * when the alert includes it. v1 charged a fixed €1.19 for IPv4 here; each
  * listing now carries its live `ipv4_price`, which `meetsTarget` and
  * `monthlyPrice` use.
+ *
+ * Listings in `announced` (by alert id) are left out: an alert never announces
+ * one twice.
  */
-export function selectTriggered(alerts: AlertRow[], listings: Listing[]): TriggeredAlert[] {
+export function selectTriggered(
+	alerts: AlertRow[],
+	listings: Listing[],
+	announced: ReadonlyMap<number, ReadonlySet<number>> = new Map(),
+): TriggeredAlert[] {
 	const triggered: TriggeredAlert[] = [];
 	for (const alert of alerts) {
 		const filter = parseFilter(alert.filter);
@@ -68,7 +86,8 @@ export function selectTriggered(alerts: AlertRow[], listings: Listing[]): Trigge
 			console.warn(`[alerts] alert ${alert.id} has an unreadable filter; skipped`);
 			continue;
 		}
-		const matches = listings.filter((l) => matchesFilter(filter, l) && meetsTarget(alert, l));
+		const old = announced.get(alert.id);
+		const matches = listings.filter((l) => matchesFilter(filter, l) && meetsTarget(alert, l) && !old?.has(l.id));
 		if (matches.length === 0) continue;
 
 		const view = viewOf(alert);
@@ -83,6 +102,7 @@ export async function loadAlerts(db: D1Database): Promise<AlertRow[]> {
 		.prepare(
 			`SELECT pa.id, pa.name, pa.filter, pa.price, pa.vat_rate, pa.includes_ipv4_cost, pa.user_id,
 				pa.email_notifications, pa.discord_notifications, pa.webhook_notifications, pa.created_at,
+				pa.keep_until, (pa.keep_until IS NOT NULL AND pa.keep_until > current_timestamp) AS keeps_watching,
 				u.email, u.discord_webhook_url, u.webhook_url
 			FROM price_alert pa
 			INNER JOIN user u ON pa.user_id = u.id`,
@@ -91,7 +111,11 @@ export async function loadAlerts(db: D1Database): Promise<AlertRow[]> {
 	return results;
 }
 
-function notificationFor(t: TriggeredAlert): Notification {
+function hasInstantChannel(alert: AlertRow): boolean {
+	return Boolean((alert.discord_notifications && alert.discord_webhook_url) || (alert.webhook_notifications && alert.webhook_url));
+}
+
+function notificationFor(t: DueAlert, firingId: number): Notification {
 	const { alert } = t;
 	return {
 		kind: 'price-alert',
@@ -101,12 +125,13 @@ function notificationFor(t: TriggeredAlert): Notification {
 			webhookUrl: alert.webhook_url,
 		},
 		channels: {
-			email: Boolean(alert.email_notifications),
+			email: Boolean(alert.email_notifications) && t.emailsLeft > 0,
 			discord: Boolean(alert.discord_notifications),
 			webhook: Boolean(alert.webhook_notifications),
 		},
 		alert: {
 			alertId: alert.id,
+			firingId,
 			alertName: alert.name,
 			targetPrice: alert.price,
 			vatRate: alert.vat_rate,
@@ -115,6 +140,8 @@ function notificationFor(t: TriggeredAlert): Notification {
 			lowestAuctionPrice: t.lowest.price,
 			matches: t.matches.map((l) => ({ id: l.id, price: l.price, seen: l.seen })),
 			servers: matchedServers(t.matches, viewOf(alert)),
+			keepUntil: alert.keeps_watching ? alert.keep_until : null,
+			lastEmailToday: t.emailsLeft === 1,
 		},
 	};
 }
@@ -150,23 +177,34 @@ function matchedServers(listings: Listing[], view: PriceView): MatchedServer[] {
 		.sort((a, b) => a.price - b.price);
 }
 
-/** Notifies, then records history and matches and deletes the alert, in one batch. */
-async function fire(db: D1Database, t: TriggeredAlert, deliverers: Deliverers, appUrl: string): Promise<void> {
-	const { alert } = t;
-	await dispatch(notificationFor(t), deliverers, appUrl);
+/**
+ * Firings number from above this. Until migration 0019 a firing took the id of
+ * its alert, so ids in the alerts' range could be mistaken for one: by the MCP
+ * tool that deletes alerts, or by an engine rolled back to before it.
+ */
+const FIRING_IDS_FROM = 1_000_000;
 
-	const statements = [
+/**
+ * Records the firing and its matches and closes a one-shot alert, in one batch.
+ * Returns the id of the history row.
+ */
+async function record(db: D1Database, t: TriggeredAlert): Promise<number> {
+	const { alert } = t;
+	const [firing] = await db.batch<{ id: number }>([
 		db
 			.prepare(
-				`INSERT INTO price_alert_history (id, name, filter, price, vat_rate, trigger_price, user_id, created_at, triggered_at, email_notifications, discord_notifications, webhook_notifications)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, current_timestamp, ?, ?, ?)`,
+				`INSERT INTO price_alert_history (id, alert_id, name, filter, price, vat_rate, includes_ipv4_cost, trigger_price, user_id, created_at, triggered_at, email_notifications, discord_notifications, webhook_notifications)
+				VALUES ((SELECT MAX(COALESCE(MAX(id), 0), ?) + 1 FROM price_alert_history), ?, ?, ?, ?, ?, ?, ?, ?, ?, current_timestamp, ?, ?, ?)
+				RETURNING id`,
 			)
 			.bind(
+				FIRING_IDS_FROM,
 				alert.id,
 				alert.name,
 				alert.filter,
 				alert.price,
 				alert.vat_rate,
+				alert.includes_ipv4_cost ? 1 : 0,
 				t.triggerPrice,
 				alert.user_id,
 				alert.created_at,
@@ -174,36 +212,111 @@ async function fire(db: D1Database, t: TriggeredAlert, deliverers: Deliverers, a
 				alert.discord_notifications ? 1 : 0,
 				alert.webhook_notifications ? 1 : 0,
 			),
+		// The row just inserted is the alert's newest: ids only go up.
 		...t.matches.map((l) =>
 			db
 				.prepare(
-					'INSERT OR IGNORE INTO alert_auction_matches (alert_history_id, auction_id, auction_seen_at, match_price) VALUES (?, ?, ?, ?)',
+					`INSERT OR IGNORE INTO alert_auction_matches (alert_history_id, auction_id, auction_seen_at, match_price)
+					VALUES ((SELECT MAX(id) FROM price_alert_history WHERE alert_id = ?), ?, ?, ?)`,
 				)
 				.bind(alert.id, l.id, l.seen, l.price),
 		),
-		db.prepare('DELETE FROM price_alert WHERE id = ?').bind(alert.id),
-	];
-	await db.batch(statements);
+		// Checks again, in case its owner has just asked it to keep watching.
+		db.prepare('DELETE FROM price_alert WHERE id = ? AND (keep_until IS NULL OR keep_until <= current_timestamp)').bind(alert.id),
+	]);
+	return firing.results[0].id;
+}
+
+/**
+ * Records first, sends second: the other way round, a failed write would send
+ * the same message again on every import.
+ */
+async function fire(db: D1Database, t: DueAlert, deliverers: Deliverers, appUrl: string): Promise<void> {
+	const firingId = await record(db, t);
+	const results = await dispatch(notificationFor(t, firingId), deliverers, appUrl);
+	if (results.some((r) => r.channel === 'email' && r.success)) {
+		await db.prepare('UPDATE price_alert_history SET emailed = 1 WHERE id = ?').bind(firingId).run();
+	}
+}
+
+interface FiredBefore {
+	/**
+	 * Listing ids each alert has announced, among those asked about. One that
+	 * keeps watching also knows what the same alert (owner, filter and price)
+	 * announced before it was set up again.
+	 */
+	announced: Map<number, Set<number>>;
+	/** Emails each alert has sent this UTC day. */
+	emailsToday: Map<number, number>;
+}
+
+async function loadFiredBefore(db: D1Database, triggered: TriggeredAlert[]): Promise<FiredBefore> {
+	const alertIds = JSON.stringify(triggered.map((t) => t.alert.id));
+	const listingIds = JSON.stringify([...new Set(triggered.flatMap((t) => t.matches.map((l) => l.id)))]);
+	const [matches, emails] = await db.batch<{ alert_id: number; n: number }>([
+		db
+			.prepare(
+				`SELECT DISTINCT a.id AS alert_id, m.auction_id AS n
+				FROM price_alert a
+				INNER JOIN price_alert_history h
+					ON h.user_id = a.user_id AND (h.alert_id = a.id OR (a.keep_until IS NOT NULL AND h.filter = a.filter AND h.price = a.price))
+				INNER JOIN alert_auction_matches m ON m.alert_history_id = h.id
+				WHERE a.id IN (SELECT value FROM json_each(?)) AND m.auction_id IN (SELECT value FROM json_each(?))`,
+			)
+			.bind(alertIds, listingIds),
+		db
+			.prepare(
+				`SELECT alert_id, COUNT(*) AS n
+				FROM price_alert_history
+				WHERE alert_id IN (SELECT value FROM json_each(?)) AND emailed = 1 AND triggered_at >= date('now')
+				GROUP BY alert_id`,
+			)
+			.bind(alertIds),
+	]);
+	const announced = new Map<number, Set<number>>();
+	for (const { alert_id, n } of matches.results) {
+		announced.set(alert_id, (announced.get(alert_id) ?? new Set()).add(n));
+	}
+	return { announced, emailsToday: new Map(emails.results.map((r) => [r.alert_id, r.n])) };
+}
+
+/**
+ * Pure. What is left to announce: drops the listings an alert has announced
+ * before, and alerts that could only send an email but have none left today.
+ * The latter are not recorded, so the next day still announces what is offered.
+ */
+export function selectDue(triggered: TriggeredAlert[], listings: Listing[], before: FiredBefore): DueAlert[] {
+	const due = selectTriggered(
+		triggered.map((t) => t.alert),
+		listings,
+		before.announced,
+	).map((t) => ({
+		...t,
+		emailsLeft: Math.max(0, ALERT_EMAILS_PER_DAY - (before.emailsToday.get(t.alert.id) ?? 0)),
+	}));
+	return due.filter((t) => t.emailsLeft > 0 || hasInstantChannel(t.alert));
 }
 
 export async function processAlerts(env: Env, listings: Listing[], deliverers: Deliverers): Promise<AlertSummary> {
 	const triggered = selectTriggered(await loadAlerts(env.DB), listings);
+	if (triggered.length === 0) return { triggered: 0, fired: 0, failed: 0 };
+	const due = selectDue(triggered, listings, await loadFiredBefore(env.DB, triggered));
 
 	if (env.ALERTS_MODE === 'dry-run') {
-		for (const t of triggered) {
+		for (const t of due) {
 			console.log(`[alerts] dry-run: alert ${t.alert.id} would fire with ${t.matches.length} matches at €${t.triggerPrice.toFixed(2)}`);
 		}
-		return { triggered: triggered.length, fired: 0, failed: 0 };
+		return { triggered: due.length, fired: 0, failed: 0 };
 	}
 
 	// Independent: one failing alert must not stop the others.
-	const settled = await Promise.allSettled(triggered.map((t) => fire(env.DB, t, deliverers, env.MAIN_APP_URL)));
+	const settled = await Promise.allSettled(due.map((t) => fire(env.DB, t, deliverers, env.MAIN_APP_URL)));
 	let failed = 0;
 	settled.forEach((result, i) => {
 		if (result.status === 'rejected') {
 			failed++;
-			console.error(`[alerts] alert ${triggered[i].alert.id} failed`, result.reason);
+			console.error(`[alerts] alert ${due[i].alert.id} failed`, result.reason);
 		}
 	});
-	return { triggered: triggered.length, fired: triggered.length - failed, failed };
+	return { triggered: due.length, fired: due.length - failed, failed };
 }

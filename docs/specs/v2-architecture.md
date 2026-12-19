@@ -93,10 +93,30 @@ before they were deleted.
 Alert matching runs every import: all active alerts × all current listings,
 in TypeScript. With hundreds of listings and thousands of alerts this is a
 loop of a few million cheap comparisons, well inside a DO alarm's CPU budget.
-Alerts stay one-shot: on a match the engine notifies, records history and the
-matched listings, and deletes the alert, in one D1 batch. `ALERTS_MODE=dry-run`
-logs the matches it would act on and sends nothing; it exists for the cutover
-and for debugging.
+`ALERTS_MODE=dry-run` logs the matches it would act on and sends nothing; it
+exists for the cutover and for debugging.
+
+An alert fires once, unless its owner asks it to keep watching:
+
+- On a match the engine first records the firing and the matched listings and,
+  for a one-shot alert, deletes the alert, in one D1 batch. Then it sends. A
+  failed write can therefore never send the same message again every minute;
+  the price is that a crash between the two loses one message.
+- An alert whose `keep_until` lies ahead stays, and fires again for listings it
+  has not announced. No alert announces a listing twice, also not after its
+  owner turns keep-watching off. What it announced is read from its history. One
+  that keeps watching also skips what the same alert (owner, filter and price)
+  announced before, so setting it up again repeats nothing.
+- A firing has its own id, from 1,000,001 up, clear of the alert ids that
+  firings used before. A firing's id must never name an alert: MCP lists both.
+- `keep_until` is 30 days out and moves with every edit. After it the alert is
+  one-shot again, so one its owner forgot ends by itself.
+- An alert sends at most 3 emails per UTC day. Discord and webhooks are not
+  limited. Once the emails are used up, an alert without a Discord or webhook
+  channel does not fire until the next day, and then announces what is still
+  offered. The limit exists because every new server by email would be
+  thousands of mails a day, and a recipient who reports one as spam is blocked
+  for the sending domain for good.
 
 `recentlySeen` stays in the stored format and is ignored: matching is always
 against the current snapshot.

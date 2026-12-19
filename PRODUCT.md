@@ -19,10 +19,12 @@ page every hour.
 2. **Know whether a price is good.** For any filter, see how the cheapest
    matching price has moved over the last 90 days, or over a year and
    longer once the history reaches that far.
-3. **Get told when it appears.** Save a filter with a target price. Get one
+3. **Get told when it appears.** Save a filter with a target price. Get a
    notification (email, Discord or webhook) when a matching server
    reaches it. An alert whose target is already met fires on the next
-   import. Each alert fires once and then moves to the alert history.
+   import. An alert fires once and then moves to the alert history, or keeps
+   watching for 30 days if its owner asks it to: it then reports every new
+   matching server once, by email at most 3 times a day.
 4. **Get a cloud server type where it is sold out.** See which Hetzner Cloud
    server types are available in which location. Get notified when one
    becomes available.
@@ -33,7 +35,8 @@ page every hour.
 - A first-time visitor sees live servers and prices on the first screen.
 - The site works without an account. An account exists only for alerts.
 - Alerts fire within one import cycle (about a minute) of a matching
-  listing appearing, and never fire for a server that does not match.
+  listing appearing (one that has used up its emails waits for the next
+  day), and never fire for a server that does not match.
 
 ## Non-goals
 

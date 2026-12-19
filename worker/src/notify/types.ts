@@ -16,6 +16,8 @@ export interface ChannelPrefs {
 
 export interface PriceAlertEvent {
 	alertId: number;
+	/** The history row of this firing, which the links open. */
+	firingId: number;
 	alertName: string;
 	/** Target price in the alert's own price view. */
 	targetPrice: number;
@@ -27,6 +29,10 @@ export interface PriceAlertEvent {
 	matches: Array<{ id: number; price: number; seen: string }>;
 	/** The matches as the email lists them: cheapest first, priced in the alert's own view. */
 	servers: MatchedServer[];
+	/** When the alert stops watching; null when this firing closed it. */
+	keepUntil: string | null;
+	/** An email about this firing is the last the alert may send today. */
+	lastEmailToday: boolean;
 }
 
 export interface MatchedServer {

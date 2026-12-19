@@ -13,6 +13,7 @@ const priceAlert = (
 	channels: { email: true, discord: true, webhook: true },
 	alert: {
 		alertId: 7,
+		firingId: 70,
 		alertName: 'Cheap AX42',
 		targetPrice: 100,
 		vatRate: 19,
@@ -37,6 +38,8 @@ const priceAlert = (
 				url: 'https://www.hetzner.com/sb/?freetext=3122275',
 			},
 		],
+		keepUntil: null,
+		lastEmailToday: false,
 	},
 	...overrides,
 });
@@ -77,7 +80,7 @@ describe('webhook contracts', () => {
 				{ id: 3122274, price: 79.5, seen: '2026-12-07T10:00:00.000Z' },
 				{ id: 3122275, price: 81, seen: '2026-12-07T10:00:00.000Z' },
 			],
-			url: 'https://radar.iodev.org/alerts?view=7',
+			url: 'https://radar.iodev.org/alerts?view=70',
 		});
 		expect(req.headers['Content-Type']).toBe('application/json');
 	});
@@ -117,8 +120,19 @@ describe('email text', () => {
 		expect(text).toContain(
 			'  €96.42  Intel Core i7-6700 · 64 GB · 2 × 512 GB NVMe · FSN1-DC14\n          https://www.hetzner.com/sb/?freetext=3122274',
 		);
-		expect(text).toContain(`${APP}/alerts?view=7`);
+		expect(text).toContain(`Still there? Check before you rush:\n  ${APP}/alerts?view=70\n`);
 		expect(text).toContain('This alert has fired and is now closed.');
+	});
+
+	it('says until when an alert keeps watching, and when its emails for the day are used up', () => {
+		const kept = { ...priceAlert().alert, keepUntil: '2027-01-18 19:45:19' };
+		const { text } = renderEmail(priceAlert({ alert: kept }), APP);
+		expect(text).toContain(`This alert keeps watching until 18 January 2027. Change or stop it at ${APP}/alerts`);
+		expect(text).not.toContain('now closed');
+		expect(text).not.toContain('last email');
+
+		const last = renderEmail(priceAlert({ alert: { ...kept, lastEmailToday: true } }), APP).text;
+		expect(last).toContain('This is the last email for this alert today: it sends at most 3 a day.');
 	});
 
 	it('writes net prices as excl. VAT', () => {

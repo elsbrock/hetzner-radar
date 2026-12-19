@@ -16,7 +16,7 @@ src/
 │   ├── feed.ts           Fetches the Hetzner feeds (raw shapes)
 │   ├── normalize.ts      Raw records to Listing (pure)
 │   ├── publish.ts        Snapshot to KV, day file to R2, history to KV
-│   └── alerts.ts         Price alerts: select (pure), notify, one-shot D1 batch
+│   └── alerts.ts         Price alerts: select (pure), record in one D1 batch, then notify
 ├── cloud/
 │   ├── availability-do.ts  CloudAvailabilityDO: poll, detect changes, record, alert
 │   ├── hetzner-cloud.ts    Hetzner Cloud client, matrices, change detection
@@ -60,10 +60,12 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
    day file it cannot read stops it until fixed. A final month does not see a rewritten day file:
    delete `history:months` and every month rebuilds, starting with the next history rebuild.
    Failures are logged and do not fail the import.
-4. Match price alerts with `packages/core` (`matchesFilter`, `meetsTarget`). Each alert is
-   notified, then recorded and deleted in one D1 batch. `ALERTS_MODE=dry-run` only logs.
+4. Match price alerts with `packages/core` (`matchesFilter`, `meetsTarget`). Each firing is
+   recorded in one D1 batch, which also deletes a one-shot alert, and then sent.
+   `ALERTS_MODE=dry-run` only logs.
 
-Alerts are one-shot. The IPv4 cost is each listing's own `ipv4_price`, not a fixed figure.
+An alert is one-shot unless its `keep_until` lies ahead: then it stays. No alert announces a listing
+twice or sends more than `ALERT_EMAILS_PER_DAY` emails per UTC day. The IPv4 cost is each listing's own `ipv4_price`, not a fixed figure.
 
 ## Cloud availability (every `FETCH_INTERVAL_MS`, default 60 s)
 

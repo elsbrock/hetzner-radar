@@ -75,3 +75,8 @@ export const CPU_THREADS_CEILING = 256;
  * is only the fallback when it is missing.
  */
 export const IPV4_MONTHLY_FALLBACK_EUR = 1.7;
+
+/** How long a price alert asked to keep watching does so, from when it was last saved. */
+export const ALERT_KEEP_DAYS = 30;
+/** The most emails a price alert sends per UTC day. Discord and webhooks are not limited. */
+export const ALERT_EMAILS_PER_DAY = 3;
