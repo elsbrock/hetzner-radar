@@ -5,7 +5,9 @@ import {
 	cellStatus,
 	historyRows,
 	knownScope,
+	lowestPrice,
 	parseScope,
+	priceAt,
 	readView,
 	serialiseScope,
 	statusState,
@@ -51,6 +53,23 @@ describe('cloud status', () => {
 		expect(cellStatus(status, 10, 1)).toBe('available');
 		expect(cellStatus(status, 20, 1)).toBe('supported');
 		expect(cellStatus(status, 20, 2)).toBe('unsupported');
+	});
+
+	it('takes the lowest price where a type is in stock, or where it is offered', () => {
+		const at = (price: number) => ({ price, ipv4_price: 0.5 });
+		const priced: CloudStatusData = {
+			...status,
+			prices: { '10-1': at(6), '20-1': at(5), '10-2': at(7) }
+		};
+		expect(priceAt(priced, 20, 1)).toEqual(at(5));
+		expect(priceAt(priced, 20, 3)).toBeNull();
+		// Cheaper in Helsinki, but only Falkenstein has it.
+		expect(lowestPrice(priced, 1)).toEqual(at(6));
+		expect(lowestPrice({ ...priced, availability: {} }, 1)).toEqual(at(5));
+		expect(lowestPrice(priced, 2)).toEqual(at(7));
+		expect(lowestPrice(priced, 3)).toBeNull();
+		// An engine that has not read prices yet sends none.
+		expect(lowestPrice(status, 1)).toBeNull();
 	});
 
 	it('groups by family, drops deprecated and unoffered types, and filters', () => {

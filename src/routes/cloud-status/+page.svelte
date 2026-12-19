@@ -2,7 +2,12 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import type { AvailabilityDataPoint, CloudStatusData } from '@server-radar/core';
+	import {
+		monthlyPrice,
+		type AvailabilityDataPoint,
+		type CloudPrice,
+		type CloudStatusData
+	} from '@server-radar/core';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import Bell from '@lucide/svelte/icons/bell';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -26,6 +31,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import { formatDate, relativeTime } from '#lib/format.ts';
+	import { prefs } from '#lib/prefs.svelte.ts';
 	import { refreshEvery } from '#lib/live.ts';
 	import { scrollFade } from '#lib/ui/scroll-fade.ts';
 	import { SUPPORTED_VS_AVAILABLE_NOTE } from '#lib/cloud-insights.ts';
@@ -36,7 +42,9 @@
 		historyRows,
 		knownScope,
 		lastSeenAt,
+		lowestPrice,
 		parseScope,
+		priceAt,
 		readView,
 		scopeLabel,
 		serialiseScope,
@@ -141,11 +149,24 @@
 
 	function cellTitle(s: CloudStatusData, locationId: number, typeId: number, city: string): string {
 		const state = cellStatus(s, locationId, typeId);
-		if (state === 'available') return `In stock in ${city}`;
 		if (state === 'unsupported') return `Not offered in ${city}`;
+		const price = priceAt(s, locationId, typeId);
+		const cost = price ? ` · ${priceText(price)} a month` : '';
+		if (state === 'available') return `In stock in ${city}${cost}`;
 		const seen = lastSeenAt(s, locationId, typeId);
-		return `Out of stock in ${city}${seen ? ` · last in stock ${relativeTime(seen)}` : ''}`;
+		return `Out of stock in ${city}${seen ? ` · last in stock ${relativeTime(seen)}` : ''}${cost}`;
 	}
+
+	/** A price in the visitor's price view; from three digits on without cents, to fit a cell. */
+	function priceText(price: CloudPrice): string {
+		const amount = monthlyPrice(price, prefs.view);
+		return prefs.price(amount, amount >= 100);
+	}
+
+	const hasPrices = $derived(Object.keys(status?.prices ?? {}).length > 0);
+	const priceNote = $derived(
+		`per month, ${prefs.vatLabel}${prefs.includeIpv4 ? ', with IPv4' : ''}`
+	);
 
 	/** "3h", "2d": the age of the last sighting, short enough for a cell. */
 	function shortAge(at: string): string {
@@ -269,6 +290,16 @@
 					? 'One row per location offering this type.'
 					: 'Shaded by how much of each interval it was in stock.'
 	);
+
+	/** What the open history's type costs, there or at its cheapest. */
+	const scopePrice = $derived.by(() => {
+		if (!status || !scope || scope.kind === 'location') return null;
+		const price =
+			scope.kind === 'pair'
+				? priceAt(status, scope.locationId, scope.serverTypeId)
+				: lowestPrice(status, scope.serverTypeId);
+		return price && `${scope.kind === 'pair' ? '' : 'From '}${priceText(price)}`;
+	});
 
 	const pairLink = $derived.by(() => {
 		if (!status || scope?.kind !== 'pair') return null;
@@ -523,6 +554,7 @@
 								{@const offered = status.locations.filter((l) =>
 									status.supported[l.id]?.includes(type.id)
 								).length}
+								{@const from = lowestPrice(status, type.id)}
 								<tr>
 									<th
 										scope="row"
@@ -545,12 +577,21 @@
 												{type.name}
 												{#if type.deprecated}<Badge tone="warn">Deprecated</Badge>{/if}
 											</span>
-											<span class="text-xs text-ink-3">{typeSpecs(type)}</span>
+											<span class="text-xs text-ink-3 lg:flex lg:gap-1">
+												{typeSpecs(type)}
+												{#if from}
+													<span class="max-lg:block">
+														<span class="max-lg:hidden">·</span> from
+														<span class="figure text-ink-2">{priceText(from)}</span>
+													</span>
+												{/if}
+											</span>
 										</button>
 									</th>
 									{#each status.locations as location (location.id)}
 										{@const state = cellStatus(status, location.id, type.id)}
 										{@const seen = lastSeenAt(status, location.id, type.id)}
+										{@const price = priceAt(status, location.id, type.id)}
 										<td
 											class="text-center {selected(location.id, type.id) ? 'bg-accent-soft' : ''}"
 											data-state={state}
@@ -586,6 +627,11 @@
 														<span class="figure text-[11px] text-ink-3">
 															{seen ? shortAge(seen) : 'never'}
 														</span>
+													{:else if price}
+														<!-- Six prices do not fit across a phone; the row says from what price. -->
+														<span class="figure text-[11px] text-ink-2 max-sm:hidden">
+															{priceText(price)}
+														</span>
 													{/if}
 												</button>
 											{/if}
@@ -602,7 +648,11 @@
 			</div>
 			<p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-ink-3">
 				<span class="flex items-center gap-1.5">
-					<span class="dot" data-state="available"></span> In stock
+					<span class="dot" data-state="available"></span> In stock{#if hasPrices}<span
+							class="max-sm:hidden"
+						>
+							, with the price there
+						</span>{/if}
 				</span>
 				<span class="flex items-center gap-1.5">
 					<span class="dot" data-state="supported"></span> Out of stock, with time since last in stock
@@ -610,6 +660,7 @@
 				<span class="flex items-center gap-1.5">
 					<span aria-hidden="true">–</span> Not offered there
 				</span>
+				{#if hasPrices}<span>Prices {priceNote}</span>{/if}
 			</p>
 		{/if}
 
@@ -621,6 +672,12 @@
 			title={scope ? `${scopeLabel(status, scope)} · history` : 'History'}
 			description={historyHint}
 		>
+			{#if scopePrice}
+				<p class="mb-4 text-sm text-ink-2">
+					<span class="figure font-medium text-ink">{scopePrice}</span>
+					{priceNote}
+				</p>
+			{/if}
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<Segmented
 					bind:value={range}

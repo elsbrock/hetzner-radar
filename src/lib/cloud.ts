@@ -5,6 +5,7 @@
  */
 import type {
 	AvailabilityDataPoint,
+	CloudPrice,
 	CloudStatusData,
 	LocationInfo,
 	ServerTypeInfo,
@@ -62,6 +63,28 @@ export function lastSeenAt(
 	typeId: number
 ): string | null {
 	return status.lastSeenAvailable?.[`${locationId}-${typeId}`] ?? null;
+}
+
+/** What a type costs in a location; null when the engine has no price for the pair. */
+export function priceAt(
+	status: CloudStatusData,
+	locationId: number,
+	typeId: number
+): CloudPrice | null {
+	return status.prices?.[`${locationId}-${typeId}`] ?? null;
+}
+
+/**
+ * A type's lowest price: among the locations that have it in stock, or among
+ * all that offer it when none does. Null without prices.
+ */
+export function lowestPrice(status: CloudStatusData, typeId: number): CloudPrice | null {
+	const lowest = (among: Record<number, number[]>) =>
+		status.locations
+			.filter((l) => among[l.id]?.includes(typeId))
+			.flatMap((l) => priceAt(status, l.id, typeId) ?? [])
+			.toSorted((a, b) => a.price + a.ipv4_price - (b.price + b.ipv4_price))[0];
+	return lowest(status.availability) ?? lowest(status.supported) ?? null;
 }
 
 export { consoleCreateUrl } from '@server-radar/core';
