@@ -216,6 +216,7 @@
 				<div class="flex flex-wrap gap-2">
 					<Badge>Auction</Badge>
 					<Badge tone="accent">Price drop</Badge>
+					<Badge tone="good">90-day low</Badge>
 					<Badge tone="warn">Stale</Badge>
 					<Badge tone="danger">Unavailable</Badge>
 					<Badge tone="outline">ECC</Badge>

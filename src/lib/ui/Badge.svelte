@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { cn } from './cn';
 
-	type Tone = 'neutral' | 'accent' | 'warn' | 'danger' | 'outline';
+	type Tone = 'neutral' | 'accent' | 'good' | 'warn' | 'danger' | 'outline';
 
 	let {
 		tone = 'neutral',
@@ -14,6 +14,7 @@
 	const tones: Record<Tone, string> = {
 		neutral: 'bg-surface-2 text-ink-2',
 		accent: 'bg-accent-soft text-accent',
+		good: 'bg-good-soft text-good',
 		warn: 'bg-warn-soft text-warn',
 		danger: 'bg-danger-soft text-danger',
 		outline: 'border border-line-strong text-ink-2'

@@ -61,6 +61,8 @@ export function priceContexts(history: History, keys?: Set<string>): Record<stri
 export interface PriceVerdict {
 	/** Good news for a buyer, or a plain statement. */
 	tone: 'good' | 'plain';
+	/** Below usual and at the lowest of the 90 days. */
+	atLow: boolean;
 	text: string;
 	/** The usual and low prices in the visitor's view. */
 	usual: number;
@@ -77,9 +79,11 @@ export function priceVerdict(
 	const now = monthlyPrice(listing, view);
 	const usual = applyView(context.usual, listing.ipv4_price, view);
 	const low = applyView(context.low, listing.ipv4_price, view);
-	const base = { usual, low };
-	if (now <= low) return { ...base, tone: 'good', text: '90-day low' };
 	const pct = Math.round((now / usual - 1) * 100);
+	// A machine whose price never moves is always at its lowest, so a low counts only below usual.
+	const atLow = pct < 0 && now <= low;
+	const base = { usual, low, atLow };
+	if (atLow) return { ...base, tone: 'good', text: '90-day low' };
 	if (pct < 0) return { ...base, tone: 'good', text: `${-pct}% below usual` };
 	if (pct > 0) return { ...base, tone: 'plain', text: `${pct}% above usual` };
 	return { ...base, tone: 'plain', text: 'usual price' };

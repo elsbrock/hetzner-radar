@@ -79,7 +79,21 @@ describe('priceVerdict', () => {
 	const context = { usual: 50, low: 40, days: 30 };
 
 	it('calls a price at the low a 90-day low', () => {
-		expect(priceVerdict(listing(1, 40), context, net)?.text).toBe('90-day low');
+		expect(priceVerdict(listing(1, 40), context, net)).toMatchObject({
+			tone: 'good',
+			atLow: true,
+			text: '90-day low'
+		});
+	});
+
+	it('does not call a price that never moves a low', () => {
+		const flat = { usual: 50, low: 50, days: 30 };
+		expect(priceVerdict(listing(1, 50), flat, net)).toMatchObject({
+			tone: 'plain',
+			atLow: false,
+			text: 'usual price'
+		});
+		expect(priceVerdict(listing(1, 45), flat, net)?.text).toBe('90-day low');
 	});
 
 	it('says how far below or above usual a price is', () => {

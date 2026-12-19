@@ -95,7 +95,9 @@
 				verdict.low
 			)}"
 		>
-			{verdict.text}
+			{#if verdict.atLow}<Badge tone="good" class="h-[1.125rem] align-top">
+					{verdict.text}
+				</Badge>{:else}{verdict.text}{/if}
 		</p>
 	{:else if contexts === null && l.server_type === 'auction'}
 		<p class="text-label" aria-hidden="true">&nbsp;</p>
