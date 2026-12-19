@@ -108,6 +108,15 @@ describe('priceVerdict', () => {
 		expect(priceVerdict(listing(1, 50.1), context, net)?.text).toBe('usual price');
 	});
 
+	it('says how far above the low a price is', () => {
+		const lowText = (price: number, c = context) =>
+			priceVerdict(listing(1, price), c, net)?.lowText;
+		expect(lowText(40)).toBe('90-day low');
+		expect(lowText(50)).toBe('25% above 90-day low');
+		expect(lowText(40.1)).toBe('just above 90-day low');
+		expect(lowText(50, { usual: 50, low: 50, days: 30 })).toBe('usual price');
+	});
+
 	it('compares in the visitor’s price view', () => {
 		const gross = { vatRate: 19, includeIpv4: true };
 		const verdict = priceVerdict(listing(1, 45), context, gross)!;

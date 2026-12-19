@@ -145,6 +145,9 @@ test('the search opens on servers, and can show only the ones below usual', asyn
 	for (const text of await rows.allInnerTexts()) expect(text).toMatch(/90-day low|below usual/);
 	await page.getByRole('button', { name: /^Remove Below usual price/ }).click();
 	await expect(tab).toHaveText(all);
+	await page.getByRole('combobox', { name: 'Sort by' }).selectOption('Closest to 90-day low');
+	await expect(page).toHaveURL(/sort=low/);
+	await expect(rows.first()).toContainText('90-day low');
 });
 
 test('the price history and statistics show longer ranges', async ({ page }) => {

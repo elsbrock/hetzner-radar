@@ -17,7 +17,8 @@
 		groups,
 		onselect,
 		pageSize = 50,
-		contexts = {}
+		contexts = {},
+		against = 'usual'
 	}: {
 		groups: ListingGroup[];
 		onselect: (group: ListingGroup) => void;
@@ -28,6 +29,8 @@
 		 * when it arrives.
 		 */
 		contexts?: Record<string, PriceContext> | null;
+		/** What a row compares its price with: the usual one, or the 90-day low when sorted by it. */
+		against?: 'usual' | 'low';
 	} = $props();
 
 	// Back to the first page whenever the results change.
@@ -90,14 +93,16 @@
 	<p class="figure text-base font-medium text-ink">{prefs.price(price(l))}</p>
 	{#if verdict}
 		<p
-			class="text-label whitespace-nowrap {verdict.tone === 'good' ? 'text-good' : 'text-ink-3'}"
+			class="text-label whitespace-nowrap {verdict.tone === 'good' && against === 'usual'
+				? 'text-good'
+				: 'text-ink-3'}"
 			title="Usually {prefs.price(verdict.usual)} for this machine; 90-day low {prefs.price(
 				verdict.low
 			)}"
 		>
 			{#if verdict.atLow}<Badge tone="good" class="h-[1.125rem] align-top">
 					{verdict.text}
-				</Badge>{:else}{verdict.text}{/if}
+				</Badge>{:else}{against === 'low' ? verdict.lowText : verdict.text}{/if}
 		</p>
 	{:else if contexts === null && l.server_type === 'auction'}
 		<p class="text-label" aria-hidden="true">&nbsp;</p>

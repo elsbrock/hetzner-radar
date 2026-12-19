@@ -153,7 +153,8 @@
 	const limit = $derived(maxPrice.trim() === '' ? null : Number(maxPrice));
 	const underLimit = (l: Listing, max: number | null) =>
 		max === null || !Number.isFinite(max) || display(monthlyPrice(l, prefs.view)) <= max;
-	const verdict = (l: Listing) => contexts && priceVerdict(l, contexts[configKey(l)], prefs.view);
+	const verdict = (l: Listing) =>
+		contexts ? priceVerdict(l, contexts[configKey(l)], prefs.view) : null;
 	const isDeal = (l: Listing) => verdict(l)?.tone === 'good';
 	const fitting = $derived(
 		data.listings.filter((l) => matchesFilter(filter, l) && underLimit(l, limit))
@@ -207,7 +208,7 @@
 			.toSorted((a, b) => b.gain - a.gain)
 			.slice(0, 3)
 	);
-	const sorted = $derived(sortListings(matching, sort, prefs.view));
+	const sorted = $derived(sortListings(matching, sort, prefs.view, verdict));
 	const groups: ListingGroup[] = $derived(
 		grouped ? groupListings(sorted) : sorted.map((l) => ({ key: String(l.id), listings: [l] }))
 	);
@@ -382,7 +383,7 @@
 								aria-label="Sort by"
 								bind:value={sort}
 								options={SORT_OPTIONS}
-								class="w-40 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
+								class="w-44 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
 							/>
 							<!-- On phones these and Share live in the filter sheet, so the sort label fits one row. -->
 							<div class="contents max-sm:hidden">{@render viewControls()}</div>
@@ -428,7 +429,7 @@
 							aria-live="polite"
 						>
 							{#if view === 'list'}
-								{matching.length.toLocaleString('en-US')}
+								<span class="figure">{matching.length.toLocaleString('en-US')}</span>
 								{matching.length === 1 ? 'server' : 'servers'}{grouped
 									? ` in ${groups.length} ${groups.length === 1 ? 'configuration' : 'configurations'}`
 									: ''} · prices per month, {priceTerms}
@@ -445,9 +446,10 @@
 									<span aria-hidden="true">&nbsp;</span>
 								{:else if deals.length}
 									<span class="font-medium text-good">
+										<span class="figure">{deals.length}</span>
 										{deals.length === 1
-											? '1 is below its usual price'
-											: `${deals.length} are below their usual price`}
+											? 'is below its usual price'
+											: 'are below their usual price'}
 									</span>
 									<button type="button" class="link ml-1" onclick={showDeals}>
 										Show only {deals.length === 1 ? 'this one' : 'these'}
@@ -457,6 +459,8 @@
 									<button type="button" class="link ml-1" onclick={alertForSearch}>
 										Get an alert
 									</button>
+								{:else if sort === 'low'}
+									No 90-day low to compare with, so these are by price.
 								{/if}
 							</p>
 						{/if}
@@ -486,7 +490,12 @@
 							{/snippet}
 						</EmptyState>
 					{:else}
-						<ListingTable {groups} onselect={open} {contexts} />
+						<ListingTable
+							{groups}
+							onselect={open}
+							{contexts}
+							against={sort === 'low' ? 'low' : 'usual'}
+						/>
 					{/if}
 				</div>
 			</div>

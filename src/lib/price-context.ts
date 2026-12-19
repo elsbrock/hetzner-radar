@@ -64,6 +64,8 @@ export interface PriceVerdict {
 	/** Below usual and at the lowest of the 90 days. */
 	atLow: boolean;
 	text: string;
+	/** The same price against the low instead: "43% above 90-day low". */
+	lowText: string;
 	/** The usual and low prices in the visitor's view. */
 	usual: number;
 	low: number;
@@ -82,9 +84,15 @@ export function priceVerdict(
 	const pct = Math.round((now / usual - 1) * 100);
 	// A machine whose price never moves is always at its lowest, so a low counts only below usual.
 	const atLow = pct < 0 && now <= low;
-	const base = { usual, low, atLow };
-	if (atLow) return { ...base, tone: 'good', text: '90-day low' };
-	if (pct < 0) return { ...base, tone: 'good', text: `${-pct}% below usual` };
-	if (pct > 0) return { ...base, tone: 'plain', text: `${pct}% above usual` };
-	return { ...base, tone: 'plain', text: 'usual price' };
+	const text = atLow
+		? '90-day low'
+		: pct < 0
+			? `${-pct}% below usual`
+			: pct > 0
+				? `${pct}% above usual`
+				: 'usual price';
+	const over = Math.round((now / low - 1) * 100);
+	const lowText =
+		now <= low ? text : over > 0 ? `${over}% above 90-day low` : 'just above 90-day low';
+	return { usual, low, atLow, tone: pct < 0 ? 'good' : 'plain', text, lowText };
 }
