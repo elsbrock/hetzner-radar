@@ -48,6 +48,7 @@ export async function GET(event: RequestEvent) {
 			sessions,
 			priceAlerts,
 			priceAlertHistoryRaw,
+			priceAlertMatches,
 			cloudAlerts,
 			cloudAlertHistory,
 			connectedApps
@@ -60,8 +61,12 @@ export async function GET(event: RequestEvent) {
 				'SELECT id, name, filter, price, created_at, vat_rate, includes_ipv4_cost, email_notifications, discord_notifications, webhook_notifications FROM price_alert WHERE user_id = ?',
 				userId
 			),
-			rows<{ id: string }>(
+			rows<{ id: number }>(
 				'SELECT id, name, filter, price, trigger_price, created_at, triggered_at, vat_rate FROM price_alert_history WHERE user_id = ?',
+				userId
+			),
+			rows<{ alert_history_id: number }>(
+				'SELECT m.alert_history_id, m.auction_id, m.auction_seen_at, m.match_price, m.matched_at FROM alert_auction_matches m JOIN price_alert_history h ON h.id = m.alert_history_id WHERE h.user_id = ?',
 				userId
 			),
 			rows(
@@ -82,20 +87,13 @@ export async function GET(event: RequestEvent) {
 		]);
 
 		// Attach the auctions that triggered each historical price alert.
-		const priceAlertHistory = [];
-		for (const item of priceAlertHistoryRaw) {
-			if (typeof item.id !== 'string') {
-				console.warn('Skipping price alert history item with invalid ID:', item);
-				continue;
-			}
-			priceAlertHistory.push({
-				...item,
-				matches: await rows(
-					'SELECT auction_id, auction_seen_at, match_price, matched_at FROM alert_auction_matches WHERE alert_history_id = ?',
-					item.id
-				)
-			});
-		}
+		const matchesByFiring = Map.groupBy(priceAlertMatches, (m) => m.alert_history_id);
+		const priceAlertHistory = priceAlertHistoryRaw.map((item) => ({
+			...item,
+			matches: (matchesByFiring.get(item.id) ?? []).map(
+				({ alert_history_id: _firing, ...match }) => match
+			)
+		}));
 
 		const exportPayload = {
 			exported_at: new Date().toISOString(),
