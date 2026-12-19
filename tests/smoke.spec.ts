@@ -451,6 +451,21 @@ test('the search opens on servers, and can show only the ones below usual', asyn
 	await expect(rows.first()).toContainText('90-day low');
 });
 
+test('Back from another page restores the search', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await page.getByRole('slider', { name: /RAM/ }).first().focus();
+	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('ArrowRight');
+	const chip = page.getByRole('main').getByText('≥ 64 GB RAM');
+	await expect(chip).toBeVisible();
+	await expect(page).toHaveURL(/filter=/);
+	await page.getByRole('banner').getByRole('link', { name: 'Cloud', exact: true }).click();
+	await expect(page).toHaveURL(/cloud-status/);
+	await page.goBack();
+	await expect(chip).toBeVisible();
+	await expect(page).toHaveURL(/filter=/);
+});
+
 test('the price history and statistics show longer ranges', async ({ page }) => {
 	// npm run dev seeds 400 days, so the history offers 1 year and All.
 	const errors = collectErrors(page);
