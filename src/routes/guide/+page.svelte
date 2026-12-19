@@ -288,7 +288,8 @@
 						set a target price, and Server Radar notifies you by email or Discord webhook as soon as a
 						matching server is listed at or below your target. Because alerts are evaluated against every
 						snapshot, you hear about a match within minutes — usually early enough to actually get the
-						server.
+						server. An alert fires once and closes, or keeps watching for 30 days and tells you about
+						every new match, by email up to three times a day.
 					</p>
 					<p>
 						The same works for cloud capacity: cloud alerts notify you when a server type becomes

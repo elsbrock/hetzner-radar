@@ -1,4 +1,6 @@
 <script lang="ts" module>
+	import type { ServerFilter } from '#lib/filter.ts';
+
 	/** What the dialog needs of a stored alert to edit it. */
 	export interface EditableAlert {
 		id: string;
@@ -10,10 +12,16 @@
 		email_notifications: boolean;
 		discord_notifications: boolean;
 		webhook_notifications: boolean;
+		/** Until when it keeps watching after it fires; null or past: it fires once. */
+		keep_until: Date | null;
 	}
+
+	/** A fired alert to set up again, with its filter. */
+	export type AlertTemplate = Omit<EditableAlert, 'id' | 'keep_until'> & { filter: ServerFilter };
 </script>
 
 <script lang="ts">
+	import { ALERT_EMAILS_PER_DAY, ALERT_KEEP_DAYS } from '@server-radar/core';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -24,18 +32,18 @@
 	import Callout from '#lib/ui/Callout.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
-	import { USD_PER_EUR } from '#lib/format.ts';
-	import type { ServerFilter } from '#lib/filter.ts';
+	import { formatDate, USD_PER_EUR } from '#lib/format.ts';
 
 	/**
 	 * Creates a price alert for a filter, or edits one (`alert` given). A new
 	 * alert compares prices in the visitor's current view (VAT, IPv4) and keeps
-	 * it; an edited one keeps the view it was created with.
+	 * it; an edited one, or one set up `again`, keeps the view it was created with.
 	 */
 	let {
 		open = $bindable(false),
 		filter = null,
 		alert = null,
+		again = null,
 		suggestedPrice = null,
 		signedIn,
 		channels,
@@ -44,6 +52,7 @@
 		open?: boolean;
 		filter?: ServerFilter | null;
 		alert?: EditableAlert | null;
+		again?: AlertTemplate | null;
 		/** In the visitor's currency. */
 		suggestedPrice?: number | null;
 		signedIn: boolean;
@@ -57,6 +66,7 @@
 	let email = $state(true);
 	let discord = $state(false);
 	let webhook = $state(false);
+	let keep = $state(false);
 	let error: string | null = $state(null);
 	let submitting = $state(false);
 
@@ -71,18 +81,37 @@
 			email = alert.email_notifications;
 			discord = alert.discord_notifications;
 			webhook = alert.webhook_notifications;
+			keep = keptBefore;
+		} else if (again) {
+			name = again.name;
+			price = String(toDisplay(again.price));
+			// A channel may have been removed in settings since.
+			discord = again.discord_notifications && channels.discord;
+			webhook = again.webhook_notifications && channels.webhook;
+			email = again.email_notifications || (!discord && !webhook);
+			keep = true;
 		} else {
 			name = '';
 			price = suggestedPrice ? String(suggestedPrice) : '';
 			email = true;
 			discord = false;
 			webhook = false;
+			keep = false;
 		}
 	});
 
+	const keptUntil = formatDate(Date.now() + ALERT_KEEP_DAYS * 86_400_000, {
+		day: 'numeric',
+		month: 'long'
+	});
+	const keptBefore = $derived(
+		Boolean(alert?.keep_until && alert.keep_until.getTime() > Date.now())
+	);
+
+	const stored = $derived(alert ?? again);
 	const view = $derived(
-		alert
-			? { vat: alert.vat_rate, ipv4: alert.includes_ipv4_cost }
+		stored
+			? { vat: stored.vat_rate, ipv4: stored.includes_ipv4_cost }
 			: { vat: prefs.view.vatRate, ipv4: prefs.includeIpv4 }
 	);
 	const viewHint = $derived(
@@ -100,7 +129,7 @@
 	title={alert ? 'Edit price alert' : 'Create price alert'}
 	description={alert
 		? undefined
-		: 'We’ll tell you once a server matching this filter is offered at or below your price. Each alert fires once.'}
+		: 'We’ll tell you when a server matching this filter is offered at or below your price.'}
 	size="sm"
 >
 	{#if !signedIn}
@@ -130,6 +159,8 @@
 						const data = result.data as { error?: string; errors?: Record<string, string> };
 						error =
 							data?.error ?? Object.values(data?.errors ?? {})[0] ?? 'Could not save the alert.';
+						// The alert is gone: the list behind the dialog is out of date.
+						if (result.status === 409) onsaved?.();
 					} else if (result.type === 'redirect') {
 						window.location.href = result.location;
 					} else {
@@ -141,14 +172,15 @@
 			{#if alert}
 				<input type="hidden" name="alertId" value={alert.id} />
 			{:else}
-				<input type="hidden" name="filter" value={JSON.stringify(filter)} />
-				<input type="hidden" name="vatRate" value={prefs.view.vatRate} />
-				<input type="hidden" name="includesIpv4" value={prefs.includeIpv4 ? 'true' : 'false'} />
+				<input type="hidden" name="filter" value={JSON.stringify(again?.filter ?? filter)} />
+				<input type="hidden" name="vatRate" value={view.vat} />
+				<input type="hidden" name="includesIpv4" value={view.ipv4 ? 'true' : 'false'} />
 			{/if}
 			<input type="hidden" name="currency" value={prefs.currency} />
 			<input type="hidden" name="emailNotifications" value={email ? 'true' : 'false'} />
 			<input type="hidden" name="discordNotifications" value={discord ? 'true' : 'false'} />
 			<input type="hidden" name="webhookNotifications" value={webhook ? 'true' : 'false'} />
+			<input type="hidden" name="keepWatching" value={keep ? 'true' : 'false'} />
 
 			<Field label="Name" hint="So you recognise it in your alerts and emails.">
 				{#snippet children({ id, describedby })}
@@ -202,6 +234,30 @@
 						<a class="link" href="/settings#notifications">Settings</a>.
 					</p>
 				{/if}
+			</fieldset>
+			<fieldset class="grid gap-1">
+				<legend class="mb-1 text-label font-medium text-ink">After the first match</legend>
+				<Checkbox
+					bind:checked={keep}
+					label="Keep watching for {ALERT_KEEP_DAYS} days"
+					aria-describedby="keep-hint"
+				/>
+				<p id="keep-hint" class="text-label text-ink-2" aria-live="polite">
+					{#if keep}
+						You hear about every new matching server until {keptUntil}, each one once. By email at
+						most
+						{ALERT_EMAILS_PER_DAY} times a day; Discord and webhooks have no limit.
+						{#if again}
+							Servers you were already told about come again only if you change the price.
+						{:else if keptBefore}
+							Saving starts the {ALERT_KEEP_DAYS} days again.
+						{/if}
+					{:else if keptBefore}
+						The next match is the last one, then it closes. To stop it now, delete the alert.
+					{:else}
+						It fires once and closes.
+					{/if}
+				</p>
 			</fieldset>
 			{#if error}<Callout tone="danger">{error}</Callout>{/if}
 		</form>

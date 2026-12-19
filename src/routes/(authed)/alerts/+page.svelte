@@ -12,7 +12,10 @@
 	import Server from '@lucide/svelte/icons/server';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import Seo from '#lib/components/shell/Seo.svelte';
-	import AlertDialog, { type EditableAlert } from '#lib/components/alerts/AlertDialog.svelte';
+	import AlertDialog, {
+		type AlertTemplate,
+		type EditableAlert
+	} from '#lib/components/alerts/AlertDialog.svelte';
 	import CloudAlertDialog, {
 		type EditableCloudAlert
 	} from '#lib/components/alerts/CloudAlertDialog.svelte';
@@ -47,7 +50,7 @@
 			goto(url, { shallow: true, replace: true, state: page.state });
 	});
 
-	// `?view=<history id>`, the link in alert emails, opens the matched servers.
+	// `?view=<id of a firing>`, the link in alert emails, opens the matched servers.
 	let viewing: string | null = $state(page.url.searchParams.get('view'));
 	let matchesOpen = $state(page.url.searchParams.has('view'));
 	$effect(() => {
@@ -61,12 +64,16 @@
 	});
 
 	let editing: EditableAlert | null = $state(null);
+	let again: AlertTemplate | null = $state(null);
 	let editOpen = $state(false);
 	let cloudEditing: EditableCloudAlert | null = $state(null);
 	let cloudOpen = $state(false);
 	let deleting: { kind: 'price' | 'cloud'; id: string; name: string } | null = $state(null);
 	let deleteOpen = $state(false);
 	let deleteBusy = $state(false);
+
+	const keepsWatching = (a: EditableAlert) =>
+		a.keep_until !== null && a.keep_until.getTime() > Date.now();
 
 	const priceCount = $derived(data.alerts.active.length);
 	const cloudCount = $derived(data.cloudAlerts.active.length);
@@ -140,7 +147,7 @@
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
 		title="Your alerts"
-		lede="Price alerts fire once, when a matching server reaches your price. Cloud alerts tell you when Hetzner Cloud capacity changes, and can be re-armed."
+		lede="Price alerts fire when a matching server reaches your price: once, or for every new server if you ask them to keep watching. Cloud alerts tell you when Hetzner Cloud capacity changes, and can be re-armed."
 		rule={false}
 	/>
 
@@ -182,7 +189,10 @@
 						<li class="border-b border-line py-4">
 							<div class="flex flex-wrap items-start gap-x-6 gap-y-3">
 								<div class="min-w-0 flex-1 basis-64">
-									<h3 class="font-semibold text-ink">{alert.name}</h3>
+									<h3 class="flex flex-wrap items-center gap-2 font-semibold text-ink">
+										{alert.name}
+										{#if keepsWatching(alert)}<Badge tone="accent">Keeps watching</Badge>{/if}
+									</h3>
 									<div class="mt-1.5 flex flex-wrap gap-1">
 										{#if filter}
 											{#each describeFilter(filter) as part (part)}
@@ -212,6 +222,7 @@
 										label="Edit alert"
 										onclick={() => {
 											editing = alert;
+											again = null;
 											editOpen = true;
 										}}
 									>
@@ -226,7 +237,11 @@
 								</div>
 							</div>
 							<p class="mt-3 text-label text-ink-3">
-								{channelList(alert).join(', ')} · created {formatDay(alert.created_at)}
+								{channelList(alert).join(', ')} · created {formatDay(
+									alert.created_at
+								)}{alert.keep_until && keepsWatching(alert)
+									? ` · until ${formatDay(alert.keep_until)}`
+									: ''}
 							</p>
 						</li>
 					{/each}
@@ -250,7 +265,12 @@
 						{#each data.alerts.triggered as fired (fired.id)}
 							<tr>
 								<td class="font-medium">{fired.name}</td>
-								<td class="whitespace-nowrap text-ink-2">{relativeTime(fired.triggered_at)}</td>
+								<td class="whitespace-nowrap text-ink-2">
+									{relativeTime(fired.triggered_at)}
+									{#if fired.firings > 1}
+										<span class="block text-label text-ink-3">latest of {fired.firings}</span>
+									{/if}
+								</td>
 								<td class="figure text-right">
 									{prefs.price(fired.trigger_price)}
 									<span class="block text-label text-ink-3">
@@ -398,6 +418,7 @@
 <AlertDialog
 	bind:open={editOpen}
 	alert={editing}
+	{again}
 	signedIn
 	channels={data.channels}
 	onsaved={invalidateAll}
@@ -413,7 +434,16 @@
 	/>
 {/if}
 
-<AlertMatchesSheet bind:open={matchesOpen} alertId={viewing} />
+<AlertMatchesSheet
+	bind:open={matchesOpen}
+	alertId={viewing}
+	full={priceCount >= data.limits.price}
+	onagain={(alert) => {
+		again = alert;
+		editing = null;
+		editOpen = true;
+	}}
+/>
 
 <Dialog bind:open={deleteOpen} title="Delete this alert?" size="sm">
 	<p class="text-sm text-ink-2">

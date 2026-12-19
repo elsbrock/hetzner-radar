@@ -5,8 +5,8 @@ import { getHistory, getSnapshot } from '#lib/server/data.ts';
 import type { RequestHandler } from './$types';
 
 /**
- * The servers a fired price alert matched, for `/alerts?view=<id>` (the link
- * in alert emails). Matches come from D1; their details from the current
+ * The servers one firing of a price alert matched, for `/alerts?view=<id>` (the
+ * link in alert emails; the id is the firing's). Matches come from D1; their details from the current
  * snapshot when still offered, else from the 90-day history.
  */
 
@@ -18,6 +18,12 @@ type HistoryRow = {
 	vat_rate: number;
 	trigger_price: number;
 	triggered_at: string;
+	includes_ipv4_cost: number | null;
+	email_notifications: number;
+	discord_notifications: number;
+	webhook_notifications: number;
+	/** An active alert has this filter, so it cannot be set up again. */
+	watching: number;
 };
 
 type MatchRow = { auction_id: number; match_price: number; matched_at: string };
@@ -27,8 +33,10 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	if (!env?.DB) error(500, 'Database binding is not configured');
 
 	const alert = await env.DB.prepare(
-		`SELECT id, name, filter, price, vat_rate, trigger_price, triggered_at
-		 FROM price_alert_history WHERE id = ? AND user_id = ?`
+		`SELECT h.id, h.name, h.filter, h.price, h.vat_rate, h.trigger_price, h.triggered_at,
+			h.includes_ipv4_cost, h.email_notifications, h.discord_notifications, h.webhook_notifications,
+			EXISTS (SELECT 1 FROM price_alert a WHERE a.user_id = h.user_id AND a.filter = h.filter) AS watching
+		 FROM price_alert_history h WHERE h.id = ? AND h.user_id = ?`
 	)
 		.bind(params.alertId, locals.user.id)
 		.first<HistoryRow>();

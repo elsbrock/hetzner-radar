@@ -1,6 +1,9 @@
+import { ALERT_KEEP_DAYS } from '@server-radar/core';
 import { toDate } from '#lib/format.ts';
 export const MAX_NAME_LENGTH = 100;
 export const MAX_ALERTS = 5;
+/** SQLite date modifier. Null instead makes datetime() null: the alert is one-shot. */
+const KEEP = `+${ALERT_KEEP_DAYS} days`;
 
 export interface PriceAlert {
 	id: string;
@@ -15,6 +18,8 @@ export interface PriceAlert {
 	discord_notifications: boolean;
 	webhook_notifications: boolean;
 	created_at: Date;
+	/** Until when the alert stays after firing. Null or past: it fires once and closes. */
+	keep_until: Date | null;
 }
 
 export interface PriceAlertHistory {
@@ -30,6 +35,8 @@ export interface PriceAlertHistory {
 	discord_notifications: boolean;
 	webhook_notifications: boolean;
 	triggered_at: Date;
+	/** How often the alert has fired in all; this row is the latest. */
+	firings: number;
 }
 
 export interface UserAlerts {
@@ -49,6 +56,7 @@ type PriceAlertRow = {
 	discord_notifications: number | boolean;
 	webhook_notifications: number | boolean;
 	created_at: string;
+	keep_until: string | null;
 };
 
 type PriceAlertHistoryRow = {
@@ -64,6 +72,7 @@ type PriceAlertHistoryRow = {
 	discord_notifications: number | boolean;
 	webhook_notifications: number | boolean;
 	triggered_at: string;
+	firings: number;
 };
 
 function parsePriceAlert(raw: PriceAlertRow): PriceAlert {
@@ -74,7 +83,8 @@ function parsePriceAlert(raw: PriceAlertRow): PriceAlert {
 		email_notifications: Boolean(raw.email_notifications),
 		discord_notifications: Boolean(raw.discord_notifications),
 		webhook_notifications: Boolean(raw.webhook_notifications),
-		created_at: toDate(raw.created_at)
+		created_at: toDate(raw.created_at),
+		keep_until: raw.keep_until ? toDate(raw.keep_until) : null
 	};
 }
 
@@ -96,7 +106,13 @@ export async function getAlertsForUser(db: DB, userId: string): Promise<UserAler
 
 	const triggeredResultsRaw = await db
 		.prepare(
-			'SELECT * FROM price_alert_history WHERE user_id = ? ORDER BY triggered_at DESC LIMIT 10'
+			// One row per alert, its latest firing: one that keeps watching would fill the list.
+			`SELECT * FROM (
+				SELECT h.*,
+					COUNT(*) OVER (PARTITION BY COALESCE(alert_id, id)) AS firings,
+					ROW_NUMBER() OVER (PARTITION BY COALESCE(alert_id, id) ORDER BY id DESC) AS newest
+				FROM price_alert_history h WHERE user_id = ?
+			) WHERE newest = 1 ORDER BY triggered_at DESC LIMIT 10`
 		)
 		.bind(userId)
 		.all<PriceAlertHistoryRow>();
@@ -130,7 +146,8 @@ export async function createAlert(
 	emailNotifications: boolean = true,
 	discordNotifications: boolean = false,
 	webhookNotifications: boolean = false,
-	includesIpv4: boolean = true
+	includesIpv4: boolean = true,
+	keepWatching: boolean = false
 ): Promise<void> {
 	try {
 		// Whole euros.
@@ -141,7 +158,7 @@ export async function createAlert(
 
 		await db
 			.prepare(
-				'INSERT INTO price_alert (user_id, name, filter, price, vat_rate, includes_ipv4_cost, email_notifications, discord_notifications, webhook_notifications) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+				"INSERT INTO price_alert (user_id, name, filter, price, vat_rate, includes_ipv4_cost, email_notifications, discord_notifications, webhook_notifications, keep_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))"
 			)
 			.bind(
 				userId,
@@ -152,7 +169,8 @@ export async function createAlert(
 				includesIpv4 ? 1 : 0,
 				emailNotifications,
 				discordNotifications,
-				webhookNotifications
+				webhookNotifications,
+				keepWatching ? KEEP : null
 			)
 			.run();
 	} catch (error) {
@@ -163,6 +181,7 @@ export async function createAlert(
 	}
 }
 
+/** False when there is no such alert, e.g. because it has fired and closed. */
 export async function updateAlert(
 	db: DB,
 	userId: string,
@@ -171,8 +190,10 @@ export async function updateAlert(
 	price: string,
 	emailNotifications?: boolean,
 	discordNotifications?: boolean,
-	webhookNotifications?: boolean
-): Promise<void> {
+	webhookNotifications?: boolean,
+	/** True renews the time it keeps watching; false makes it one-shot. */
+	keepWatching?: boolean
+): Promise<boolean> {
 	try {
 		// Convert price from string to integer (cents)
 		const priceInt = parseInt(price, 10);
@@ -181,7 +202,7 @@ export async function updateAlert(
 		}
 
 		let sql = 'UPDATE price_alert SET name = ?, price = ?';
-		const params = [name, priceInt];
+		const params: Array<string | number | null> = [name, priceInt];
 
 		// Add notification preferences if provided
 		if (emailNotifications !== undefined) {
@@ -196,14 +217,19 @@ export async function updateAlert(
 			sql += ', webhook_notifications = ?';
 			params.push(webhookNotifications ? 1 : 0);
 		}
+		if (keepWatching !== undefined) {
+			sql += ", keep_until = datetime('now', ?)";
+			params.push(keepWatching ? KEEP : null);
+		}
 
-		sql += ' WHERE user_id = ? AND id = ?';
+		sql += ' WHERE user_id = ? AND id = ? RETURNING id';
 		params.push(userId, alertId);
 
-		await db
+		const updated = await db
 			.prepare(sql)
 			.bind(...params)
-			.run();
+			.first();
+		return Boolean(updated);
 	} catch (error) {
 		console.error(`Failed to update alert ${alertId} for user ${userId}:`, error);
 		throw new Error('Could not update alert. Please try again later.', {

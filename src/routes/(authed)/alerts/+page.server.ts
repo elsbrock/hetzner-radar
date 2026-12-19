@@ -77,6 +77,15 @@ function validate(name: string, price: number, channels: Channels): Record<strin
 	return errors;
 }
 
+/** The error when a unique index refused the alert: a user has one per name and per filter. */
+function taken(e: unknown): string | null {
+	const cause = String(e instanceof Error ? e.cause : e);
+	if (!cause.includes('UNIQUE constraint failed')) return null;
+	return cause.includes('price_alert.name')
+		? 'You already have an alert with this name. Pick another one.'
+		: 'You already have an alert for this filter. Edit that one under Alerts.';
+}
+
 export const actions: Actions = {
 	add: async ({ request, locals }) => {
 		const db = env.DB;
@@ -114,11 +123,15 @@ export const actions: Actions = {
 				channels.email,
 				channels.discord,
 				channels.webhook,
-				includesIpv4
+				includesIpv4,
+				form.get('keepWatching') === 'true'
 			);
 		} catch (e) {
 			console.error(e);
-			return fail(500, { error: 'Could not create the alert. Please try again.' });
+			const error = taken(e);
+			return error
+				? fail(400, { error })
+				: fail(500, { error: 'Could not create the alert. Please try again.' });
 		}
 		return { success: true };
 	},
@@ -138,7 +151,7 @@ export const actions: Actions = {
 		if (Object.keys(errors).length) return fail(400, { errors });
 
 		try {
-			await updateAlert(
+			const found = await updateAlert(
 				db,
 				locals.user!.id.toString(),
 				alertId,
@@ -146,11 +159,21 @@ export const actions: Actions = {
 				String(price),
 				channels.email,
 				channels.discord,
-				channels.webhook
+				channels.webhook,
+				form.get('keepWatching') === 'true'
 			);
+			if (!found) {
+				return fail(409, {
+					error:
+						'This alert has fired and closed in the meantime. To watch again, open its servers under “Recently fired”.'
+				});
+			}
 		} catch (e) {
 			console.error(e);
-			return fail(500, { error: 'Could not save the alert. Please try again.' });
+			const error = taken(e);
+			return error
+				? fail(400, { error })
+				: fail(500, { error: 'Could not save the alert. Please try again.' });
 		}
 		return { success: true };
 	},

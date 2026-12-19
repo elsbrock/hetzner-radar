@@ -10,6 +10,7 @@
 
 	type Entry = { headline: string; datePublished: string };
 	const entries: Entry[] = [
+		{ headline: 'Price alerts that keep watching', datePublished: '2026-12-19' },
 		{ headline: 'Price history beyond 90 days', datePublished: '2026-12-07' },
 		{ headline: 'Server Radar, rebuilt', datePublished: '2026-12-07' },
 		{ headline: 'Ask your AI assistant about Hetzner servers', datePublished: '2026-07-26' },
@@ -98,6 +99,18 @@
 		<section class="mb-12">
 			<h2 class="eyebrow mb-6 border-b border-line pb-2">2026</h2>
 			<div class="space-y-8">
+				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
+					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 19</time>
+					<div>
+						<h3 class="mb-2 text-lg font-semibold text-ink">Price alerts that keep watching</h3>
+						<p class="text-base text-ink-2">
+							A <a href="/alerts" class="link">price alert</a> no longer has to close when it fires. Ask
+							it to keep watching and it tells you about every new matching server for 30 days, each one
+							once: by email up to three times a day, on Discord and webhooks without a limit. An alert
+							that has already fired can be set up again from its list of servers.
+						</p>
+					</div>
+				</article>
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 7</time>
 					<div>

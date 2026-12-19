@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { applyView, hetznerUrl, type Listing } from '@server-radar/core';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Bell from '@lucide/svelte/icons/bell';
 	import Search from '@lucide/svelte/icons/search';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
@@ -8,13 +9,26 @@
 	import Callout from '#lib/ui/Callout.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
-	import { datacenterName, formatDay, storageLines } from '#lib/format.ts';
+	import { datacenterName, relativeTime, storageLines } from '#lib/format.ts';
 	import { describeFilter } from '#lib/filter-summary.ts';
-	import { encodeFilter } from '#lib/filter.ts';
+	import { encodeFilter, type ServerFilter } from '#lib/filter.ts';
 	import { parseFilter } from '@server-radar/core';
+	import type { AlertTemplate } from './AlertDialog.svelte';
 
-	/** The servers a fired price alert matched (`/alerts?view=<id>`). */
-	let { open = $bindable(false), alertId }: { open?: boolean; alertId: string | null } = $props();
+	/** The servers one firing of a price alert matched (`/alerts?view=<id>`). */
+	let {
+		open = $bindable(false),
+		alertId,
+		full,
+		onagain
+	}: {
+		open?: boolean;
+		alertId: string | null;
+		/** The user has as many price alerts as they can. */
+		full: boolean;
+		/** Sets the alert up again; offered when it is closed. */
+		onagain: (alert: AlertTemplate) => void;
+	} = $props();
 
 	type Match = {
 		id: number;
@@ -32,6 +46,12 @@
 			vat_rate: number;
 			trigger_price: number;
 			triggered_at: string;
+			/** Null for firings from before it was recorded. */
+			includes_ipv4_cost: number | null;
+			email_notifications: number;
+			discord_notifications: number;
+			webhook_notifications: number;
+			watching: number;
 		};
 		matches: Match[];
 	};
@@ -58,6 +78,20 @@
 
 	const filter = $derived(result ? parseFilter(result.alert.filter) : null);
 
+	function watchAgain(filter: ServerFilter, fired: Result['alert']) {
+		open = false;
+		onagain({
+			filter,
+			name: fired.name,
+			price: fired.price,
+			vat_rate: fired.vat_rate,
+			includes_ipv4_cost: fired.includes_ipv4_cost !== 0,
+			email_notifications: Boolean(fired.email_notifications),
+			discord_notifications: Boolean(fired.discord_notifications),
+			webhook_notifications: Boolean(fired.webhook_notifications)
+		});
+	}
+
 	function price(m: Match) {
 		return applyView(m.price, m.listing?.ipv4_price ?? 1.7, prefs.view);
 	}
@@ -68,7 +102,7 @@
 	variant="sheet"
 	title={result?.alert.name ?? 'Matched servers'}
 	description={result
-		? `Fired ${formatDay(result.alert.triggered_at)} at ${prefs.price(result.alert.trigger_price)}, target ${prefs.price(result.alert.price, true)}`
+		? `Fired ${relativeTime(result.alert.triggered_at)} at ${prefs.price(result.alert.trigger_price)}, target ${prefs.price(result.alert.price, true)}`
 		: undefined}
 >
 	{#if failed}
@@ -86,9 +120,29 @@
 					<div class="flex flex-wrap gap-1">
 						{#each describeFilter(filter) as part (part)}<Badge tone="outline">{part}</Badge>{/each}
 					</div>
-					<Button size="sm" class="mt-3" href="/analyze?filter={encodeFilter(filter)}">
-						<Search class="size-4" /> Search with this filter
-					</Button>
+					<div class="mt-3 flex flex-wrap items-center gap-2">
+						{#if result.alert.watching}
+							<p class="w-full text-label text-ink-2">You have an active alert for this filter.</p>
+						{:else}
+							{@const fired = result.alert}
+							<Button
+								size="sm"
+								variant="primary"
+								disabled={full}
+								onclick={() => watchAgain(filter, fired)}
+							>
+								<Bell class="size-4" /> Watch again
+							</Button>
+						{/if}
+						<Button size="sm" href="/analyze?filter={encodeFilter(filter)}">
+							<Search class="size-4" /> Search with this filter
+						</Button>
+						{#if full && !result.alert.watching}
+							<p class="w-full text-label text-ink-2">
+								You have as many price alerts as you can. Delete one to watch this again.
+							</p>
+						{/if}
+					</div>
 				</div>
 			{/if}
 

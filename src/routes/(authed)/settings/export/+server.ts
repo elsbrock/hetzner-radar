@@ -58,11 +58,11 @@ export async function GET(event: RequestEvent) {
 				userId
 			),
 			rows(
-				'SELECT id, name, filter, price, created_at, vat_rate, includes_ipv4_cost, email_notifications, discord_notifications, webhook_notifications FROM price_alert WHERE user_id = ?',
+				'SELECT id, name, filter, price, created_at, vat_rate, includes_ipv4_cost, email_notifications, discord_notifications, webhook_notifications, keep_until FROM price_alert WHERE user_id = ?',
 				userId
 			),
 			rows<{ id: number }>(
-				'SELECT id, name, filter, price, trigger_price, created_at, triggered_at, vat_rate FROM price_alert_history WHERE user_id = ?',
+				'SELECT id, alert_id, name, filter, price, trigger_price, created_at, triggered_at, vat_rate, includes_ipv4_cost, emailed FROM price_alert_history WHERE user_id = ?',
 				userId
 			),
 			rows<{ alert_history_id: number }>(
