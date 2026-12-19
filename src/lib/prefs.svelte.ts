@@ -6,8 +6,8 @@ import { DEFAULT_VAT_COUNTRY, VAT_RATES, vatPercent } from './vat';
 /**
  * Per-browser preferences, persisted in localStorage under `sr-settings`
  * (the same key, `vatSelection` and `currencySelection` shapes v1 used, so
- * returning visitors keep their choices). app.html reads `theme` before first
- * paint.
+ * returning visitors keep their choices). app.html reads `theme` and `newsSeen`
+ * before first paint.
  */
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -16,6 +16,7 @@ interface Stored {
 	vatSelection?: { countryCode: string };
 	currencySelection?: { code: string };
 	includeIpv4?: boolean;
+	newsSeen?: string;
 	[key: string]: unknown;
 }
 
@@ -36,6 +37,8 @@ class Prefs {
 	vatCountry: string = $state(DEFAULT_VAT_COUNTRY);
 	currency: Currency = $state('EUR');
 	includeIpv4: boolean = $state(true);
+	/** The last news line (News.svelte) the visitor dismissed. */
+	newsSeen: string = $state('');
 
 	constructor() {
 		const stored = read();
@@ -44,6 +47,7 @@ class Prefs {
 		if (country && country in VAT_RATES) this.vatCountry = country;
 		if (stored.currencySelection?.code === 'USD') this.currency = 'USD';
 		if (typeof stored.includeIpv4 === 'boolean') this.includeIpv4 = stored.includeIpv4;
+		if (typeof stored.newsSeen === 'string') this.newsSeen = stored.newsSeen;
 	}
 
 	/** A euro amount in the visitor's currency. Apply `view` first for VAT and IPv4. */
@@ -67,6 +71,7 @@ class Prefs {
 		stored.vatSelection = { countryCode: this.vatCountry };
 		stored.currencySelection = { code: this.currency };
 		stored.includeIpv4 = this.includeIpv4;
+		if (this.newsSeen) stored.newsSeen = this.newsSeen;
 		localStorage.setItem(KEY, JSON.stringify(stored));
 		applyTheme(this.theme);
 	}

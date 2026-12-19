@@ -9,10 +9,17 @@
 		<meta name="theme-color" content="#0f0d0b" media="(prefers-color-scheme: dark)" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
 		<script>
-			// Apply a stored light/dark choice before first paint; no choice follows the OS.
+			// Before first paint: apply a stored light/dark choice (no choice follows the OS)
+			// and hide the news line if it was dismissed.
 			try {
-				var theme = JSON.parse(localStorage.getItem('sr-settings') || '{}').theme;
+				var stored = JSON.parse(localStorage.getItem('sr-settings') || '{}');
+				var theme = stored.theme;
 				if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+				if (/^[\w-]+$/.test(stored.newsSeen || '')) {
+					var style = document.createElement('style');
+					style.textContent = '#news-' + stored.newsSeen + '{display:none}';
+					document.head.appendChild(style);
+				}
 			} catch (e) {}
 		</script>
 		%sveltekit.head%

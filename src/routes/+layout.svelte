@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import Header from '#lib/components/shell/Header.svelte';
+	import News from '#lib/components/shell/News.svelte';
 	import Footer from '#lib/components/shell/Footer.svelte';
 	import DataStatus from '#lib/components/shell/DataStatus.svelte';
 	import Toaster from '#lib/ui/Toaster.svelte';
@@ -30,6 +31,7 @@
 	Skip to content
 </a>
 <div class="flex min-h-svh flex-col">
+	<News signedIn={Boolean(data.session)} />
 	<Header signedIn={Boolean(data.session)} />
 	<DataStatus state={data.data.state} generatedAt={data.data.generatedAt} />
 	<!-- A centred page (the auth layout) fills the space between header and footer. -->

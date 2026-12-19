@@ -50,6 +50,21 @@ test('no page scrolls sideways on a phone', async ({ page }) => {
 	}
 });
 
+test('the news line stays away once dismissed', async ({ page }) => {
+	const errors = collectErrors(page);
+	await page.goto('/', { waitUntil: 'networkidle' });
+	const news = page.getByRole('complementary', { name: 'News' });
+	await news.getByRole('button', { name: 'Dismiss' }).click();
+	await expect(news).toBeHidden();
+	// Hidden before the app starts, so nothing jumps.
+	await page.goto('/about', { waitUntil: 'commit' });
+	await expect(page.locator('#main')).toBeAttached();
+	expect(await news.isVisible()).toBe(false);
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await expect(news).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
 test('a CPU page opens from the index', async ({ page }) => {
 	await page.goto('/servers/cpu');
 	const first = page.locator('main a[href^="/servers/cpu/"]').first();
