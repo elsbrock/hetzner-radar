@@ -5,7 +5,12 @@ export interface EmailBinding {
 	send(message: { from: { name: string; email: string }; to: string; subject: string; text: string }): Promise<unknown>;
 }
 
-const FROM = { name: 'Server Radar', email: 'no-reply@radar.iodev.org' };
+/**
+ * A domain of its own: Cloudflare blocks an address for good, per sending
+ * domain, once its owner reports a mail as spam. Sign-in codes come from
+ * radar.iodev.org and must still arrive then.
+ */
+const FROM = { name: 'Server Radar', email: 'no-reply@alerts.radar.iodev.org' };
 
 /**
  * Delivers mail; throws on failure. Without a binding (development) the message
