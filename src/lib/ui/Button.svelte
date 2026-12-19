@@ -3,7 +3,7 @@
 	export type ButtonSize = 'sm' | 'md' | 'lg';
 
 	const base =
-		'inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap select-none transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50';
+		'inline-flex items-center justify-center gap-2 rounded-md whitespace-nowrap select-none transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50';
 
 	const sizes: Record<ButtonSize, string> = {
 		sm: 'h-8 px-2.5 text-label',
@@ -12,10 +12,10 @@
 	};
 
 	const variants: Record<ButtonVariant, string> = {
-		primary: 'bg-signal text-signal-ink hover:bg-signal-strong',
-		secondary: 'border border-line-strong bg-bg text-ink hover:bg-surface-2',
-		ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
-		danger: 'bg-danger-fill text-white hover:opacity-90'
+		primary: 'button-primary font-semibold',
+		secondary: 'border border-line-strong font-medium bg-bg text-ink hover:bg-surface-2',
+		ghost: 'font-medium text-ink-2 hover:bg-surface-2 hover:text-ink',
+		danger: 'bg-danger-fill font-medium text-white hover:opacity-90'
 	};
 
 	export function buttonClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md') {

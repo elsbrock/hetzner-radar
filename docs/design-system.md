@@ -142,7 +142,9 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
     `flush` drops the space above the content, for a table that brings its own (the CPU
     index is `Panel flush` around a `.table-ui`).
 - **Actions and status:**
-  - `Button`: `primary`, `secondary`, `ghost` or `danger`, in sizes `sm`, `md` and `lg`;
+  - `Button`: `primary`, `secondary`, `ghost` or `danger`, in sizes `sm`, `md` and `lg`. The
+    primary one is a lit key (`.button-primary`): it has a bright top edge and a dark lower one,
+    sinks while pressed, and glows on a console;
   - `IconButton`;
   - `Badge`, `Callout`, `EmptyState`, `Skeleton`, `Spinner`, and toasts (`toast()` and
     `Toaster`).
