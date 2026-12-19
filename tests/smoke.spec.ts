@@ -146,6 +146,21 @@ test('a comparable search shows as many servers as it says', async ({ page }) =>
 	).toBeVisible();
 });
 
+test('a group in the filter tree opens by its row, and is picked by its checkbox', async ({
+	page
+}) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const tree = page.getByRole('tree', { name: 'Locations' }).first();
+	const germany = tree.getByRole('treeitem').first();
+	const box = germany.getByRole('checkbox', { name: 'Germany' });
+	await germany.locator('> div').click();
+	await expect(germany).toHaveAttribute('aria-expanded', 'true');
+	await expect(box).toBeChecked();
+	await box.click();
+	await expect(box).not.toBeChecked();
+	await expect(germany).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('the search opens on servers, and can show only the ones below usual', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	const tab = page.getByRole('tab', { name: /Available now/ });

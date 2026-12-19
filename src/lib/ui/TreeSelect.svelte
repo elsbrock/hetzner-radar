@@ -16,7 +16,8 @@
 	/**
 	 * A checkbox tree: picking a group picks everything under it, and a
 	 * partly picked group shows as indeterminate. Selection is the set of leaf
-	 * ids; groups are derived.
+	 * ids; groups are derived. Clicking a group's row opens or closes it; only
+	 * its checkbox picks.
 	 */
 	let {
 		nodes,
@@ -41,6 +42,16 @@
 	let query = $state('');
 	// Every group starts closed, so only the top level shows; a search opens what matches.
 	const expanded = new SvelteSet<string>();
+	/** Groups closed by hand during the current search. */
+	const folded = new SvelteSet<string>();
+	const searching = $derived(Boolean(query.trim()));
+
+	const isOpen = (id: string) => (searching ? !folded.has(id) : expanded.has(id));
+
+	function flip(id: string) {
+		const set = searching ? folded : expanded;
+		if (!set.delete(id)) set.add(id);
+	}
 
 	function leaves(node: TreeSelectNode): string[] {
 		return node.children?.length ? node.children.flatMap(leaves) : [node.id];
@@ -84,10 +95,37 @@
 	const total = $derived(nodes.flatMap(leaves).length);
 </script>
 
+{#snippet checkbox(node: TreeSelectNode, state: 'all' | 'some' | 'none')}
+	<input
+		type="checkbox"
+		class="size-4 shrink-0 accent-(--signal-strong)"
+		aria-label={node.label}
+		checked={state === 'all'}
+		{@attach (el: HTMLInputElement) => {
+			el.indeterminate = state === 'some';
+		}}
+		onchange={() => toggle(node)}
+	/>
+{/snippet}
+
+{#snippet text(node: TreeSelectNode, count: number | undefined)}
+	<span
+		class={cn(
+			'min-w-0 flex-1 truncate text-sm select-none',
+			node.children?.length ? 'text-ink' : 'text-ink-2'
+		)}
+	>
+		{node.label}
+	</span>
+	{#if count !== undefined}
+		<span class="figure text-label text-ink-3">{count}</span>
+	{/if}
+{/snippet}
+
 {#snippet branch(list: TreeSelectNode[], depth: number)}
 	{#each list as node (node.id)}
 		{@const hasChildren = Boolean(node.children?.length)}
-		{@const open = Boolean(query.trim()) || expanded.has(node.id)}
+		{@const open = isOpen(node.id)}
 		{@const state = stateOf(node)}
 		{@const count = countOf(node)}
 		<li
@@ -96,39 +134,34 @@
 			aria-selected={state === 'all'}
 		>
 			<div
-				class="flex min-h-8 items-center gap-1 rounded pr-1 hover:bg-surface-2"
+				class="relative flex min-h-8 items-center gap-1 rounded pr-1 hover:bg-surface-2"
 				style:padding-left="{depth * 1.25}rem"
 			>
 				{#if hasChildren}
 					<button
 						type="button"
-						class="inline-flex size-6 shrink-0 items-center justify-center rounded text-ink-3 hover:text-ink"
+						class="inline-flex size-6 shrink-0 items-center justify-center rounded text-ink-3 after:absolute after:inset-0 after:rounded hover:text-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)"
 						aria-label="{open ? 'Collapse' : 'Expand'} {node.label}"
-						onclick={() =>
-							expanded.has(node.id) ? expanded.delete(node.id) : expanded.add(node.id)}
+						onclick={() => flip(node.id)}
 					>
 						<ChevronRight class={cn('size-3.5 transition-transform', open && 'rotate-90')} />
 					</button>
+					<!-- Above the button that covers the row, with some room to hit it. -->
+					<label
+						class="relative z-10 -ml-1 flex h-8 shrink-0 cursor-pointer items-center pr-1.5 pl-1"
+					>
+						{@render checkbox(node, state)}
+					</label>
+					{@render text(node, count)}
 				{:else}
 					<span class="w-6 shrink-0"></span>
+					<label
+						class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-sm select-none"
+					>
+						{@render checkbox(node, state)}
+						{@render text(node, count)}
+					</label>
 				{/if}
-				<label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-sm select-none">
-					<input
-						type="checkbox"
-						class="size-4 shrink-0 accent-(--signal-strong)"
-						checked={state === 'all'}
-						{@attach (el: HTMLInputElement) => {
-							el.indeterminate = state === 'some';
-						}}
-						onchange={() => toggle(node)}
-					/>
-					<span class={cn('min-w-0 flex-1 truncate', hasChildren ? 'text-ink' : 'text-ink-2')}>
-						{node.label}
-					</span>
-					{#if count !== undefined}
-						<span class="figure text-label text-ink-3">{count}</span>
-					{/if}
-				</label>
 			</div>
 			{#if hasChildren && open}
 				<ul role="group">{@render branch(node.children!, depth + 1)}</ul>
@@ -146,6 +179,7 @@
 			<input
 				type="search"
 				bind:value={query}
+				oninput={() => folded.clear()}
 				placeholder={searchLabel}
 				aria-label={searchLabel}
 				class="h-full w-full min-w-0 bg-transparent text-base outline-none placeholder:text-ink-3 sm:text-label"
