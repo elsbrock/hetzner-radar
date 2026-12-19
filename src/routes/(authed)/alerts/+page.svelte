@@ -45,12 +45,16 @@
 
 	/*
 	 * Active and past alerts share one set of columns, so they line up down the
-	 * page. Below lg a row is two columns: the alert across, then its cells.
+	 * page. Below lg the alert goes across and its cells under it, in one line on
+	 * tablets and two a line on phones.
 	 */
 	const ROW =
 		'grid grid-cols-2 gap-x-5 gap-y-3 border-b border-line py-4 lg:items-start lg:px-3 lg:py-3';
-	const PRICE_GRID = 'lg:grid-cols-[minmax(0,1fr)_9rem_10rem_9rem_7rem]';
-	const CLOUD_GRID = 'lg:grid-cols-[minmax(0,1fr)_9rem_10rem_9rem_11rem]';
+	const PRICE_GRID =
+		'sm:grid-cols-[repeat(3,minmax(0,1fr))_7rem] lg:grid-cols-[minmax(0,1fr)_9rem_10rem_9rem_7rem]';
+	const CLOUD_GRID =
+		'sm:grid-cols-[repeat(3,minmax(0,1fr))_11rem] lg:grid-cols-[minmax(0,1fr)_9rem_10rem_9rem_11rem]';
+	const ACROSS = 'col-span-2 min-w-0 sm:col-span-4 lg:col-span-1';
 	const ACTIONS = 'flex items-center justify-end self-end lg:self-center';
 
 	type Tab = 'price-alerts' | 'cloud-alerts';
@@ -112,9 +116,9 @@
 	const cloudAlertName = $derived(new Map(data.cloudAlerts.active.map((a) => [a.id, a.name])));
 
 	const FIRES_WHEN = {
-		available: 'Available',
-		unavailable: 'Unavailable',
-		both: 'Available or unavailable'
+		available: 'Becomes available',
+		unavailable: 'Becomes unavailable',
+		both: 'Stock changes'
 	};
 
 	function vatLabel(vat: number) {
@@ -135,16 +139,26 @@
 	type Standing = { value: string; note: string; tone?: string };
 
 	/** How far the market is from a price alert's target. */
-	function standing(alert: { filter: string; price: number; cheapest: number | null }): Standing {
+	function standing(alert: {
+		filter: string;
+		price: number;
+		cheapest: number | null;
+		vat_rate: number;
+		includes_ipv4_cost: boolean;
+	}): Standing {
 		if (!parseFilter(alert.filter))
 			return { value: '–', note: 'can’t be matched', tone: 'text-ink-3' };
 		if (data.auction.state === 'unavailable')
 			return { value: '–', note: 'prices unavailable', tone: 'text-ink-3' };
 		if (alert.cheapest === null) return { value: '–', note: 'nothing listed', tone: 'text-ink-3' };
 		const gap = alert.cheapest - alert.price;
+		const note = gap > 0 ? `${prefs.price(gap)} above target` : 'meets your target';
+		// In the alert's own price view; say so where the rest of the site shows another.
+		const sameView =
+			alert.vat_rate === prefs.view.vatRate && alert.includes_ipv4_cost === prefs.view.includeIpv4;
 		return {
 			value: prefs.price(alert.cheapest),
-			note: gap > 0 ? `${prefs.price(gap)} above target` : 'meets your target',
+			note: sameView ? note : `${note}, ${viewLabel(alert.vat_rate, alert.includes_ipv4_cost)}`,
 			tone: gap > 0 ? undefined : 'text-good'
 		};
 	}
@@ -154,14 +168,15 @@
 		const status = data.cloudStatus;
 		if (!status) return { value: '–', note: 'unavailable', tone: 'text-ink-3' };
 		const cells = alert.location_ids
-			.flatMap((l) => alert.server_type_ids.map((t) => cellStatus(status, l, t)))
-			.filter((cell) => cell !== 'unsupported');
+			.flatMap((l) => alert.server_type_ids.map((t) => ({ t, state: cellStatus(status, l, t) })))
+			.filter((cell) => cell.state !== 'unsupported');
 		if (cells.length === 0) return { value: '–', note: 'not offered there', tone: 'text-ink-3' };
-		const inStock = cells.filter((cell) => cell === 'available').length;
+		const inStock = cells.filter((cell) => cell.state === 'available');
+		const types = alert.server_type_ids.filter((t) => inStock.some((cell) => cell.t === t));
 		return {
-			value: `${inStock} of ${cells.length}`,
-			note: 'type × location pairs',
-			tone: inStock ? 'text-good' : undefined
+			value: `${inStock.length} of ${cells.length}`,
+			note: types.length ? names(types, typeName, 2) : 'all sold out',
+			tone: types.length ? 'text-good' : undefined
 		};
 	}
 
@@ -223,22 +238,27 @@
 {/snippet}
 
 {#snippet actions()}
-	{#if tab === 'cloud-alerts'}
-		<Button
-			variant="primary"
-			disabled={!data.cloudStatus || cloudCount >= data.limits.cloud}
-			onclick={() => {
-				cloudEditing = null;
-				cloudOpen = true;
-			}}
-		>
-			<Plus class="size-4" /> New cloud alert
-		</Button>
-	{:else if priceCount > 0}
-		<Button variant="primary" href="/analyze" disabled={priceCount >= data.limits.price}>
-			<Plus class="size-4" /> New alert from a search
-		</Button>
-	{/if}
+	<div class="flex flex-col items-start gap-2 sm:items-end">
+		{#if tab === 'cloud-alerts' ? cloudCount >= data.limits.cloud : priceCount >= data.limits.price}
+			<p class="text-label text-ink-2">Limit reached. Delete one to add another.</p>
+		{/if}
+		{#if tab === 'cloud-alerts'}
+			<Button
+				variant="primary"
+				disabled={!data.cloudStatus || cloudCount >= data.limits.cloud}
+				onclick={() => {
+					cloudEditing = null;
+					cloudOpen = true;
+				}}
+			>
+				<Plus class="size-4" /> New cloud alert
+			</Button>
+		{:else if priceCount > 0}
+			<Button variant="primary" href="/analyze" disabled={priceCount >= data.limits.price}>
+				<Plus class="size-4" /> New alert from a search
+			</Button>
+		{/if}
+	</div>
 {/snippet}
 
 <!-- Column names over a list on wide screens; on phones each cell shows its own. -->
@@ -270,7 +290,7 @@
 
 {#snippet watched(name: string, stored: string, keeps = false)}
 	{@const filter = parseFilter(stored)}
-	<div class="col-span-2 min-w-0 lg:col-span-1">
+	<div class={ACROSS}>
 		<h3 class="flex flex-wrap items-center gap-x-2 font-medium wrap-anywhere text-ink">
 			{name}
 			{#if keeps}<Badge tone="accent">Keeps watching</Badge>{/if}
@@ -342,7 +362,7 @@
 								channelList(alert).join(', '),
 								alert.keep_until && keepsWatching(alert)
 									? `until ${formatDay(alert.keep_until)}`
-									: `since ${formatDay(alert.created_at)}`
+									: `created ${formatDay(alert.created_at)}`
 							)}
 							<div class={ACTIONS}>
 								<IconButton
@@ -437,7 +457,7 @@
 				<ul>
 					{#each data.cloudAlerts.active as alert (alert.id)}
 						<li class="{ROW} {CLOUD_GRID}">
-							<div class="col-span-2 min-w-0 lg:col-span-1">
+							<div class={ACROSS}>
 								<h3 class="flex flex-wrap items-center gap-x-2 font-medium wrap-anywhere text-ink">
 									{alert.name}
 									{#if alert.is_armed}
@@ -460,7 +480,7 @@
 							{@render textCell(
 								'Notifies by',
 								channelList(alert).join(', '),
-								`since ${formatDay(alert.created_at)}`
+								`created ${formatDay(alert.created_at)}`
 							)}
 							<div class={ACTIONS}>
 								{#if !alert.is_armed}
@@ -506,10 +526,10 @@
 							<p class={event.event_type === 'available' ? 'text-good' : 'text-ink-2'}>
 								{event.event_type}
 							</p>
-							<p class="text-label text-ink-3 lg:text-sm lg:text-ink-2">
+							<p class="text-label text-ink-3 sm:text-sm sm:text-ink-2">
 								{relativeTime(event.triggered_at)}
 							</p>
-							<p class="hidden truncate text-ink-2 lg:col-span-2 lg:block">
+							<p class="hidden truncate text-ink-2 sm:block lg:col-span-2">
 								{cloudAlertName.get(event.alert_id) ?? ''}
 							</p>
 						</li>
