@@ -62,7 +62,7 @@ export default class Engine extends WorkerEntrypoint<Env> implements EngineRpc {
 
 	/** Settings' Test buttons: the channel's test message to a URL the app validated. */
 	async sendTestNotification(channel: TestChannel, url: string) {
-		return sendTest(channel, url, this.env.MAIN_APP_URL);
+		return sendTest(channel, url);
 	}
 
 	async fetch(request: Request): Promise<Response> {

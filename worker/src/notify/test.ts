@@ -10,12 +10,7 @@ const MAX_REASON = 200;
  * user learns why a test failed (rate limit, auth, format) instead of a bare
  * "check your URL". The app validates the URL; this refuses anything not HTTPS.
  */
-export async function sendTest(
-	channel: TestChannel,
-	url: string,
-	appUrl: string,
-	fetcher: typeof fetch = fetch,
-): Promise<TestNotificationResult> {
+export async function sendTest(channel: TestChannel, url: string, fetcher: typeof fetch = fetch): Promise<TestNotificationResult> {
 	let parsed: URL;
 	try {
 		parsed = new URL(url);
@@ -27,7 +22,7 @@ export async function sendTest(
 	const request: WebhookRequest =
 		channel === 'discord'
 			? { body: JSON.stringify(renderTestDiscord()), headers: { 'Content-Type': 'application/json' } }
-			: renderTestWebhook(url, appUrl);
+			: renderTestWebhook();
 
 	try {
 		const response = await fetcher(url, {

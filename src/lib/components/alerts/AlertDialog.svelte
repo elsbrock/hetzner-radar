@@ -189,7 +189,7 @@
 				<Checkbox
 					bind:checked={webhook}
 					disabled={!channels.webhook && !webhook}
-					label="Webhook / ntfy"
+					label="Webhook"
 					aside={channels.webhook ? undefined : 'not set up'}
 				/>
 				{#if !channels.discord || !channels.webhook}

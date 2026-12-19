@@ -37,45 +37,6 @@ export interface WebhookRequest {
 
 const USER_AGENT = 'ServerRadar-Webhook/1.0 (+https://radar.iodev.org)';
 
-/**
- * Hosts served by the hosted ntfy instance. Self-hosted ntfy lives on arbitrary
- * domains and keeps receiving the JSON envelope.
- */
-const NTFY_HOSTS = new Set(['ntfy.sh']);
-
-export function isNtfyUrl(webhookUrl: string): boolean {
-	try {
-		return NTFY_HOSTS.has(new URL(webhookUrl).hostname.toLowerCase());
-	} catch {
-		return false;
-	}
-}
-
-/**
- * HTTP header values are ISO-8859-1. Alert names are user-supplied, so anything
- * outside printable ASCII goes out as an RFC 2047 encoded word, which ntfy reads.
- */
-function encodeHeaderValue(value: string): string {
-	if (/^[\x20-\x7E]*$/.test(value)) return value;
-	let binary = '';
-	for (const byte of new TextEncoder().encode(value)) binary += String.fromCharCode(byte);
-	return `=?UTF-8?B?${btoa(binary)}?=`;
-}
-
-/** Native ntfy publish: the message is the body, metadata goes in X-* headers. */
-function ntfyRequest(title: string, message: string, click: string, tags: string[]): WebhookRequest {
-	return {
-		body: message,
-		headers: {
-			'Content-Type': 'text/plain; charset=utf-8',
-			'User-Agent': USER_AGENT,
-			'X-Title': encodeHeaderValue(title),
-			'X-Click': click,
-			'X-Tags': tags.join(','),
-		},
-	};
-}
-
 function jsonRequest(payload: unknown): WebhookRequest {
 	return {
 		body: JSON.stringify(payload),
@@ -225,21 +186,10 @@ export function renderDiscord(notification: Notification, appUrl: string): Disco
 	return { content };
 }
 
-/** The wire format for a webhook: ntfy's for ntfy.sh, our JSON envelope otherwise. */
-export function renderWebhook(notification: Notification, webhookUrl: string, appUrl: string): WebhookRequest {
-	const ntfy = isNtfyUrl(webhookUrl);
+/** The JSON envelope for a webhook. */
+export function renderWebhook(notification: Notification, appUrl: string): WebhookRequest {
 	if (notification.kind === 'price-alert') {
 		const { alertId, alertName, targetPrice, vatRate, triggerPrice, lowestAuctionPrice, matches } = notification.alert;
-		if (ntfy) {
-			const count = matches.length;
-			return ntfyRequest(
-				`Price alert: ${alertName}`,
-				`${count} matching server${count === 1 ? '' : 's'} from €${triggerPrice.toFixed(2)} ` +
-					`(target €${targetPrice.toFixed(2)}, incl. ${vatRate}% VAT)`,
-				alertLink(appUrl, alertId),
-				['moneybag'],
-			);
-		}
 		return jsonRequest({
 			event: 'price_alert.triggered',
 			version: 1,
@@ -251,27 +201,16 @@ export function renderWebhook(notification: Notification, webhookUrl: string, ap
 		});
 	}
 
-	const matches = notification.matches;
-	const statusUrl = cloudStatusLink(appUrl);
-	if (ntfy) {
-		const lines = matches.map(({ change }) => `${change.serverTypeName} ${describeAction(change.eventType)} in ${change.locationName}`);
-		return ntfyRequest(
-			matches.length === 1 ? 'Cloud availability' : `Cloud availability: ${matches.length} changes`,
-			lines.join('\n'),
-			statusUrl,
-			['cloud'],
-		);
-	}
 	return jsonRequest({
 		event: 'cloud_alert.triggered',
 		version: 1,
-		changes: matches.map(({ alert, change }) => ({
+		changes: notification.matches.map(({ alert, change }) => ({
 			alert: { id: alert.id, name: alert.name },
 			serverType: { id: change.serverTypeId, name: change.serverTypeName },
 			location: { id: change.locationId, name: change.locationName },
 			eventType: change.eventType,
 		})),
-		url: statusUrl,
+		url: cloudStatusLink(appUrl),
 		triggeredAt: new Date().toISOString(),
 	});
 }
@@ -296,9 +235,6 @@ export function renderTestDiscord(): DiscordPayload {
 }
 
 /** The webhook request behind Settings' Test button, in the same wire format as a real alert. */
-export function renderTestWebhook(webhookUrl: string, appUrl: string): WebhookRequest {
-	if (isNtfyUrl(webhookUrl)) {
-		return ntfyRequest('Server Radar test', TEST_MESSAGE, `${appUrl}/alerts`, ['white_check_mark']);
-	}
+export function renderTestWebhook(): WebhookRequest {
 	return jsonRequest({ event: 'test', version: 1, message: TEST_MESSAGE, triggeredAt: new Date().toISOString() });
 }

@@ -184,7 +184,7 @@
 			<Checkbox
 				bind:checked={webhook}
 				disabled={!channels.webhook && !webhook}
-				label="Webhook / ntfy"
+				label="Webhook"
 				aside={channels.webhook ? undefined : 'set up in Settings'}
 			/>
 		</fieldset>

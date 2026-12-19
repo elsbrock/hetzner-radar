@@ -149,8 +149,10 @@ settings, which is what the alert price rule below uses.
 ### One notification layer
 
 One set of deliverers in the engine (`worker/src/notify`): email, Discord and
-webhook (ntfy is a webhook format). Price alerts and cloud alerts are two event
-types sent through the same channels.
+webhook. Price alerts and cloud alerts are two event types sent through the same
+channels. ntfy.sh is not supported: it limits senders without a paid account by
+IP address, and Workers share theirs, so messages were refused. Settings rejects
+its URLs. Self-hosted ntfy gets the JSON envelope like any other webhook.
 
 ### UI stack
 

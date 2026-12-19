@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { renderEmail, renderWebhook, type WebhookRequest } from '../notify/render';
+import { renderEmail, renderWebhook } from '../notify/render';
 import { dispatch, type Deliverers } from '../notify/dispatch';
 import type { ChannelPrefs, Notification } from '../notify/types';
 
@@ -64,7 +64,7 @@ function fakeDeliverers(overrides: Partial<Deliverers> = {}): Deliverers & { ema
 
 describe('webhook contracts', () => {
 	it('price-alert JSON has the envelope and field names pinned by the contract', () => {
-		const req = renderWebhook(priceAlert(), 'https://hooks.example.com/r', APP);
+		const req = renderWebhook(priceAlert(), APP);
 		const payload = JSON.parse(req.body);
 
 		expect(Object.keys(payload)).toEqual(['event', 'version', 'alert', 'trigger', 'auctions', 'url', 'triggeredAt']);
@@ -83,7 +83,7 @@ describe('webhook contracts', () => {
 	});
 
 	it('cloud-alert JSON has the envelope and field names pinned by the contract', () => {
-		const req = renderWebhook(cloudAlert({ email: true, discord: true, webhook: true }), 'https://hooks.example.com/r', APP);
+		const req = renderWebhook(cloudAlert({ email: true, discord: true, webhook: true }), APP);
 		const payload = JSON.parse(req.body);
 
 		expect(Object.keys(payload)).toEqual(['event', 'version', 'changes', 'url', 'triggeredAt']);
@@ -96,29 +96,6 @@ describe('webhook contracts', () => {
 			},
 		]);
 		expect(payload.url).toBe('https://radar.iodev.org/alerts?tab=cloud-alerts');
-	});
-
-	it('sends ntfy.sh as a plain-text publish with X-* headers', () => {
-		const req: WebhookRequest = renderWebhook(priceAlert(), 'https://ntfy.sh/topic', APP);
-
-		expect(req.headers['Content-Type']).toBe('text/plain; charset=utf-8');
-		expect(req.headers['X-Title']).toBe('Price alert: Cheap AX42');
-		expect(req.headers['X-Click']).toBe('https://radar.iodev.org/alerts?view=7');
-		expect(req.headers['X-Tags']).toBe('moneybag');
-		expect(req.body).toBe('2 matching servers from €96.42 (target €100.00, incl. 19% VAT)');
-		expect(() => JSON.parse(req.body)).toThrow();
-	});
-
-	it('uses the ntfy wording for a single cloud change', () => {
-		const req = renderWebhook(cloudAlert({ email: true, discord: true, webhook: true }), 'https://ntfy.sh/topic', APP);
-		expect(req.headers['X-Title']).toBe('Cloud availability');
-		expect(req.body).toBe('cax11 is now available in fsn1');
-		expect(req.headers['X-Tags']).toBe('cloud');
-	});
-
-	it('keeps the JSON envelope for self-hosted ntfy hosts', () => {
-		const req = renderWebhook(priceAlert(), 'https://ntfy.example.com/topic', APP);
-		expect(JSON.parse(req.body).event).toBe('price_alert.triggered');
 	});
 });
 

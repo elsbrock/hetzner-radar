@@ -195,8 +195,8 @@
 					</div>
 					<p class="text-label text-ink-3">
 						A JSON payload sent via HTTP POST to your own endpoint — ideal for home automation or
-						custom bots. Must be a public HTTPS URL. ntfy.sh topic URLs are detected automatically
-						and sent as native ntfy notifications instead.
+						custom bots. Must be a public HTTPS URL. ntfy.sh is not supported: it rate-limits our
+						servers, so messages do not arrive.
 					</p>
 					<Field label="Endpoint URL">
 						{#snippet children({ id, describedby })}

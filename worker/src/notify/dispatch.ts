@@ -51,7 +51,7 @@ export async function dispatch(notification: Notification, deliverers: Deliverer
 	}
 	if (channels.webhook && recipient.webhookUrl) {
 		const url = recipient.webhookUrl;
-		instant.push(attempt('webhook', () => deliverers.webhook(url, renderWebhook(notification, url, appUrl))));
+		instant.push(attempt('webhook', () => deliverers.webhook(url, renderWebhook(notification, appUrl))));
 	}
 
 	const results = await Promise.all(instant);

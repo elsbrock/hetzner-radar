@@ -82,6 +82,8 @@ export function validateDiscordWebhookUrl(url: string): boolean {
 /**
  * Validate a generic webhook URL: https only, and no localhost or
  * private-range IP literals (basic SSRF hygiene for server-side delivery).
+ * ntfy.sh is refused: it limits senders by IP, and the engine's are shared, so
+ * nothing sent there arrives.
  */
 export function validateWebhookUrl(url: string): boolean {
 	try {
@@ -90,6 +92,7 @@ export function validateWebhookUrl(url: string): boolean {
 
 		const host = urlObj.hostname.toLowerCase();
 		if (host === 'localhost' || host.endsWith('.localhost')) return false;
+		if (host === 'ntfy.sh') return false;
 
 		const privateIpPattern =
 			/^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[?::1\]?$|\[?f[cd])/;

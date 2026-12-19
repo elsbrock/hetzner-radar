@@ -166,7 +166,8 @@ export const actions: Actions = {
 			urlField: 'webhook_url',
 			enabledField: 'webhook_notifications',
 			validate: validateWebhookUrl,
-			invalidMessage: 'Invalid webhook URL. Please provide a public HTTPS endpoint.',
+			invalidMessage:
+				'Invalid webhook URL. Please provide a public HTTPS endpoint; ntfy.sh is not supported.',
 			removedMessage: 'Webhook removed.',
 			persistUrl: updateUserWebhookUrl
 		}),
@@ -225,7 +226,8 @@ export const actions: Actions = {
 		if (!validateWebhookUrl(webhookUrl)) {
 			return {
 				success: false,
-				error: 'Invalid webhook URL. Please provide a public HTTPS endpoint.'
+				error:
+					'Invalid webhook URL. Please provide a public HTTPS endpoint; ntfy.sh is not supported.'
 			};
 		}
 		return sendTest(env, 'webhook', webhookUrl);
