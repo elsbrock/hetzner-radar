@@ -2,7 +2,7 @@
 	import { refreshEvery } from '#lib/live.ts';
 	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { matchesFilter, monthlyPrice, type HistoryRange, type Listing } from '@server-radar/core';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -41,9 +41,8 @@
 		createDefaultFilter,
 		defaultFilter,
 		encodeFilter,
-		loadStoredFilter,
+		decodeFilterString,
 		sameFilter,
-		storeFilter,
 		type ServerFilter
 	} from '#lib/filter.ts';
 	import {
@@ -59,16 +58,14 @@
 
 	// The page owns the filter from here on; the server only seeds it.
 	let filter: ServerFilter = $state(untrack(() => data.urlFilter ?? createDefaultFilter()));
-	let sort: SortKey = $state(
-		SORT_OPTIONS.some((o) => o.value === page.url.searchParams.get('sort'))
-			? (page.url.searchParams.get('sort') as SortKey)
-			: 'price'
-	);
+	const sortIn = (params: Pick<URLSearchParams, 'get'>): SortKey =>
+		SORT_OPTIONS.find((o) => o.value === params.get('sort'))?.value ?? 'price';
+	const viewIn = (params: Pick<URLSearchParams, 'get'>) =>
+		params.get('view') === 'history' ? 'history' : 'list';
+	let sort: SortKey = $state(sortIn(page.url.searchParams));
 	let grouped = $state(page.url.searchParams.get('group') === '1');
 	/** What is available now, or what such servers have cost. */
-	let view: 'list' | 'history' = $state(
-		page.url.searchParams.get('view') === 'history' ? 'history' : 'list'
-	);
+	let view: 'list' | 'history' = $state(viewIn(page.url.searchParams));
 	let maxPrice = $state('');
 	/** Only servers below their usual price. */
 	let dealsOnly = $state(page.url.searchParams.get('deals') === '1');
@@ -96,26 +93,38 @@
 	onMount(() => {
 		if (data.invalidFilter) {
 			toast('The filter in this link could not be read, so all servers are shown.', 'warn');
-		} else if (!data.urlFilter) {
-			const stored = loadStoredFilter();
-			if (stored) filter = stored;
 		}
 		ready = true;
 		return refreshEvery('app:listings');
 	});
 
-	// A link to this page with another filter, such as "Same configuration" in the
-	// sheet, replaces the current filter, and Back restores the one before: the
-	// address carries every filter but the default. The page's own address
-	// updates (shallow goto) and the minute's refresh are not navigations.
+	// Closing a sheet goes back over its history entry, within the same search.
+	let leftSheet = false;
+	beforeNavigate(() => {
+		leftSheet = Boolean(page.state.sheet);
+	});
+
+	// The address is the search. A link to this page with another filter, such as
+	// "Same configuration" in the sheet, replaces the current one and keeps the
+	// order; a link without one starts over, and Back restores what was there.
+	// The page's own address updates (shallow goto) and the minute's refresh are
+	// not navigations.
 	afterNavigate(({ type, shallow, to }) => {
-		if (shallow && type === 'goto') return;
-		if (type === 'enter') return;
-		if (data.urlFilter) filter = data.urlFilter;
-		else if (type === 'popstate') filter = createDefaultFilter();
-		dealsOnly = to?.url.searchParams.get('deals') === '1';
+		if ((shallow && type === 'goto') || type === 'enter' || !to) return;
+		const back = type === 'popstate';
+		if (back && leftSheet) return;
+		const params = to.url.searchParams;
+		const encoded = params.get('filter');
+		const linked = encoded ? decodeFilterString(encoded) : null;
+		filter = linked ?? createDefaultFilter();
+		dealsOnly = params.get('deals') === '1';
+		if (back || !linked) {
+			sort = sortIn(params);
+			grouped = params.get('group') === '1';
+			view = viewIn(params);
+		}
 		// A link says how many servers it shows; a price limit left from before would hide some.
-		if (type === 'link' && maxPrice) {
+		if (!back && maxPrice) {
 			maxPrice = '';
 			toast('Max price cleared, to show all matches.');
 		}
@@ -125,20 +134,23 @@
 	/** The address bar's URL: a shallow navigation leaves `page.url` as it was and records the new one in `page.shallow`. */
 	const address = $derived(page.shallow?.url ?? page.url);
 
-	// Keep the address and local storage in step, so a reload or a shared
-	// link shows the same view.
+	// Keep the address in step, so a reload or a shared link shows the same view.
 	$effect(() => {
 		const current = $state.snapshot(filter) as ServerFilter;
 		const sortKey = sort;
 		const group = grouped;
 		const shown = view;
 		const only = dealsOnly;
+		// Back out of the filter sheet lands on the address from before it.
+		void address.href;
 		if (!ready) return;
 		const timer = setTimeout(() => {
-			storeFilter(current);
 			const url = new URL(address.href);
+			const encoded = url.searchParams.get('filter');
 			if (sameFilter(current, defaultFilter)) url.searchParams.delete('filter');
-			else url.searchParams.set('filter', encodeFilter(current));
+			// A link's filter can be written another way and mean the same.
+			else if (!encoded || !sameFilter(current, decodeFilterString(encoded) ?? defaultFilter))
+				url.searchParams.set('filter', encodeFilter(current));
 			if (sortKey === 'price') url.searchParams.delete('sort');
 			else url.searchParams.set('sort', sortKey);
 			if (group) url.searchParams.set('group', '1');

@@ -8,13 +8,11 @@ import {
 } from '@server-radar/core';
 
 /**
- * The filter's two outside forms, both contracts: `?filter=` in shared URLs
- * (lz-string of the JSON) and `radar-filter` in localStorage.
+ * The filter's outside form is a contract: `?filter=` in shared URLs, the
+ * lz-string of its JSON.
  */
 export type { ServerFilter } from '@server-radar/core';
 export { createDefaultFilter, defaultFilter } from '@server-radar/core';
-
-const STORAGE_KEY = 'radar-filter';
 
 export function encodeFilter(filter: ServerFilter): string {
 	return LZString.compressToEncodedURIComponent(JSON.stringify(filter));
@@ -26,22 +24,6 @@ export function decodeFilterString(value: string): ServerFilter | null {
 		return json ? parseFilter(json) : null;
 	} catch {
 		return null;
-	}
-}
-
-export function loadStoredFilter(): ServerFilter | null {
-	try {
-		return parseFilter(localStorage.getItem(STORAGE_KEY));
-	} catch {
-		return null;
-	}
-}
-
-export function storeFilter(filter: ServerFilter) {
-	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(filter));
-	} catch {
-		// Private mode or full storage: the URL still carries the filter.
 	}
 }
 

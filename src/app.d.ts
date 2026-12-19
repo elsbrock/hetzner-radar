@@ -97,8 +97,10 @@ declare global {
 		// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 		interface PageData {}
 
-		// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-		interface PageState {}
+		interface PageState {
+			/** The open sheet whose history entry this is (Dialog). */
+			sheet?: string;
+		}
 
 		interface Error {
 			message: string;
