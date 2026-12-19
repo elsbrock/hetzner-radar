@@ -61,7 +61,8 @@
 		signedIn: boolean;
 		/** Which instant channels the user has set up in settings. */
 		channels: { discord: boolean; webhook: boolean };
-		onsaved?: () => void;
+		/** Runs before the dialog closes, which goes back in the history and so cancels a refresh. */
+		onsaved?: () => unknown;
 	} = $props();
 
 	let name = $state('');
@@ -150,6 +151,7 @@
 				submitting = true;
 				error = null;
 				return async ({ result }) => {
+					if (result.type === 'success') await onsaved?.();
 					submitting = false;
 					if (result.type === 'success') {
 						open = false;
@@ -157,7 +159,6 @@
 							alert ? 'Alert saved.' : 'Alert created. You’ll find it under Alerts.',
 							'success'
 						);
-						onsaved?.();
 					} else if (result.type === 'failure') {
 						const data = result.data as { error?: string; errors?: Record<string, string> };
 						error =

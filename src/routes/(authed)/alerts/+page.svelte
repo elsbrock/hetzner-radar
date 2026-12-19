@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll, goto } from '$app/navigation';
+	import { afterNavigate, refreshAll, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { parseFilter } from '@server-radar/core';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -37,7 +37,7 @@
 	import { encodeFilter } from '#lib/filter.ts';
 	import { cellStatus, statusState } from '#lib/cloud.ts';
 	import { refreshEvery } from '#lib/live.ts';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 
 	let { data } = $props();
 
@@ -69,6 +69,11 @@
 		else url.searchParams.delete('tab');
 		if (url.search !== address.search)
 			goto(url, { shallow: true, replace: true, state: page.state });
+	});
+
+	// A link to the cloud alerts while this page is open, like the one in the news line.
+	afterNavigate(({ type, to }) => {
+		if (type === 'link' && to?.url.searchParams.get('tab') === 'cloud-alerts') tab = 'cloud-alerts';
 	});
 
 	// `?view=<id of a firing>`, the link in alert emails, opens the matched servers.
@@ -216,8 +221,15 @@
 		cloudOpen = true;
 	}
 
+	/**
+	 * Before closing a dialog, not after: closing goes back in the history, which
+	 * cancels a refresh. A failed one keeps the page as it is.
+	 */
+	const refresh = () => refreshAll().catch(() => {});
+
 	/** Deleting or re-arming removes the button that had the focus; carry on from the list. */
-	function focusList() {
+	async function focusList() {
+		await tick(); // the dialog has closed
 		const heading = tab === 'price-alerts' ? 'price-active' : 'cloud-active';
 		document.getElementById(heading)?.focus({ preventScroll: true });
 	}
@@ -228,11 +240,11 @@
 		const response = await fetch(`/cloud-alerts/${deleting.id}`, { method: 'DELETE' }).catch(
 			() => null
 		);
+		if (response?.ok) await refresh();
 		deleteBusy = false;
 		if (!response?.ok) return toast('Could not delete the alert. Please try again.', 'danger');
 		deleteOpen = false;
 		toast('Cloud alert deleted.', 'success');
-		await invalidateAll();
 		focusList();
 	}
 </script>
@@ -564,7 +576,7 @@
 	{again}
 	signedIn
 	channels={data.channels}
-	onsaved={invalidateAll}
+	onsaved={refresh}
 />
 
 {#if data.cloudStatus}
@@ -575,7 +587,8 @@
 		status={data.cloudStatus}
 		channels={data.channels}
 		onsaved={async () => {
-			await invalidateAll();
+			await refresh();
+			cloudOpen = false;
 			if (cloudRearm) focusList();
 		}}
 	/>
@@ -604,12 +617,12 @@
 				action="?/delete"
 				use:enhance={() => {
 					deleteBusy = true;
-					return async ({ result, update }) => {
+					return async ({ result }) => {
+						if (result.type === 'success') await refresh();
 						deleteBusy = false;
 						if (result.type === 'success') {
 							deleteOpen = false;
 							toast('Price alert deleted.', 'success');
-							await update();
 							focusList();
 						} else {
 							toast('Could not delete the alert. Please try again.', 'danger');

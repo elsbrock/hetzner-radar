@@ -53,7 +53,8 @@
 		channels: { discord: boolean; webhook: boolean };
 		/** Preselection for a new alert, e.g. from the cloud status page. */
 		initial?: { serverTypeIds?: number[]; locationIds?: number[] } | null;
-		onsaved?: () => void;
+		/** Runs before the dialog closes, which goes back in the history and so cancels a refresh. */
+		onsaved?: () => unknown;
 	} = $props();
 
 	let name = $state('');
@@ -138,12 +139,16 @@
 				error = body?.error ?? 'Could not save the alert. Please try again.';
 				return;
 			}
+			await onsaved?.();
 			open = false;
 			toast(
-				rearm ? 'Alert re-armed.' : alert ? 'Cloud alert saved.' : 'Cloud alert created.',
+				rearm
+					? `Alert re-armed${keep ? `, watching until ${keptUntil}` : ''}.`
+					: alert
+						? 'Cloud alert saved.'
+						: 'Cloud alert created.',
 				'success'
 			);
-			onsaved?.();
 		} catch {
 			error = 'Could not save the alert. Please try again.';
 		} finally {
@@ -162,8 +167,9 @@
 		/>
 		<p id="cloud-keep-hint" class="text-label text-ink-2" aria-live="polite">
 			{#if keep}
-				It stays on until {keptUntil}. Discord and webhooks tell you every time; email at most every {CLOUD_ALERT_EMAIL_GAP_HOURS}
-				hours, as stock can change all day.
+				It stays on until {keptUntil}, then fires once more and pauses. Discord and webhooks tell
+				you every time. Emails come at most every {CLOUD_ALERT_EMAIL_GAP_HOURS} hours and include what
+				came back in between, if it is still in stock.
 				{#if keptBefore}
 					Saving starts the {ALERT_KEEP_DAYS} days again.
 				{:else if alert && !alert.is_armed && !rearm}
@@ -228,6 +234,7 @@
 				]}
 			/>
 		</div>
+		{#if !rearm}{@render after()}{/if}
 		<fieldset class="grid gap-1">
 			<legend class="mb-1 text-label font-medium text-ink">Notify me by</legend>
 			<Checkbox bind:checked={email} label="Email" />
@@ -244,10 +251,10 @@
 				aside={channels.webhook ? undefined : 'set up in Settings'}
 			/>
 		</fieldset>
-		{#if !rearm}{@render after()}{/if}
-		{#if error}<Callout tone="danger">{error}</Callout>{/if}
 	</div>
 	{#snippet footer()}
+		<!-- Here and not at the end of the form, which is out of sight. -->
+		{#if error}<Callout tone="danger" class="w-full">{error}</Callout>{/if}
 		<Button onclick={() => (open = false)}>Cancel</Button>
 		<Button variant="primary" loading={saving} onclick={save}>
 			{rearm ? 'Re-arm' : alert ? 'Save' : 'Create alert'}
