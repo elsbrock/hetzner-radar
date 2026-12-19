@@ -1,5 +1,22 @@
+<script lang="ts" module>
+	/** Pending while the browser goes back over the entry of a closed dialog. One that opens meanwhile waits for it. */
+	let returning: Promise<void> | null = null;
+	/** Called once the router has applied the state from before that entry, which is after the popstate event. */
+	let returned: (() => void) | null = null;
+
+	function goBack(steps = 1) {
+		returning = new Promise((resolve) => {
+			returned = () => {
+				returning = returned = null;
+				resolve();
+			};
+		});
+		window.history.go(-steps);
+	}
+</script>
+
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import X from '@lucide/svelte/icons/x';
@@ -7,8 +24,8 @@
 
 	/**
 	 * Modal dialog on the native <dialog> element: focus trap, Escape and the
-	 * top layer come from the browser. `variant="sheet"` slides in from the
-	 * right on wide screens and from the bottom on phones, and Back closes it.
+	 * top layer come from the browser, and Back closes it. `variant="sheet"`
+	 * slides in from the right on wide screens and from the bottom on phones.
 	 */
 	let {
 		open = $bindable(false),
@@ -45,52 +62,70 @@
 			dialog.showModal();
 			openedAt = performance.now();
 			// Once the router has started, and after the page's own effects, which may
-			// put the open sheet in the address.
-			if (variant === 'sheet') setTimeout(enter);
+			// put the open dialog in the address.
+			setTimeout(enter);
 		}
-		if (!open && dialog.open) dialog.close();
+		if (!open && dialog.open) {
+			dialog.close();
+			// Not only on the close event, which can come after another dialog has opened.
+			leave();
+		}
 	});
 
 	/*
-	 * An open sheet has a history entry of its own, so Back closes it instead of
-	 * leaving the page. Closing it any other way goes back over that entry.
+	 * An open dialog has a history entry of its own, so Back closes it instead of
+	 * leaving the page. Closing it any other way goes back over that entry. The
+	 * entry lists every dialog open in it: one opened over another adds itself,
+	 * and Back closes the upper one first.
 	 */
-	const entered = $derived(variant === 'sheet' && page.state.sheet === uid);
+	const entered = $derived(page.state.dialogs?.includes(uid) ?? false);
 	let wasEntered = false;
-	/** Where a link in the sheet leads, followed once its entry is gone. */
+	/** Where a link in the dialog leads, followed once its entry is gone. */
 	let next: URL | null = null;
 
-	function enter() {
+	async function enter() {
+		while (returning) await returning;
 		if (!dialog?.open || entered) return;
-		goto(window.location.href, { shallow: true, state: { ...page.state, sheet: uid } });
+		const dialogs = [...(page.state.dialogs ?? []), uid];
+		goto(window.location.href, { shallow: true, state: { ...page.state, dialogs } });
+	}
+
+	async function leave() {
+		do await returning;
+		while (returning);
+		if (entered && !open && !next) goBack();
 	}
 
 	$effect(() => {
 		if (entered) {
+			wasEntered = true;
 			// Closed before its entry was there, or Forward onto an old one.
-			if (!untrack(() => open)) window.history.back();
-			else wasEntered = true;
+			if (!untrack(() => open)) leave();
 		} else if (wasEntered) {
 			wasEntered = false;
+			returned?.();
 			if (next) goto(next);
 			else dialog?.close();
 			next = null;
 		}
 	});
 
-	// A link inside leaves from the page under the sheet, so Back returns there and
-	// does not stop at a closed sheet. (Replacing the entry would not do: the router
+	onDestroy(() => wasEntered && returned?.());
+
+	// A link inside leaves from the page under the dialogs, so Back returns there and
+	// does not stop at a closed one. (Replacing the entry would not do: the router
 	// takes both for one page and would not load the first again.)
 	beforeNavigate(({ type, to, shallow, willUnload, cancel }) => {
-		if (!entered || shallow || willUnload || !to || type !== 'link') return;
+		const dialogs = page.state.dialogs ?? [];
+		if (dialogs.at(-1) !== uid || shallow || willUnload || !to || type !== 'link') return;
 		next = new URL(to.url);
 		cancel();
-		window.history.back();
+		goBack(dialogs.length);
 	});
 
 	function handleClose() {
 		open = false;
-		if (entered && !next) window.history.back();
+		leave();
 		onclose?.();
 	}
 

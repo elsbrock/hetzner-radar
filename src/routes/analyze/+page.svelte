@@ -98,10 +98,10 @@
 		return refreshEvery('app:listings');
 	});
 
-	// Closing a sheet goes back over its history entry, within the same search.
-	let leftSheet = false;
+	// Closing a dialog goes back over its history entry, within the same search.
+	let leftDialog = false;
 	beforeNavigate(() => {
-		leftSheet = Boolean(page.state.sheet);
+		leftDialog = Boolean(page.state.dialogs?.length);
 	});
 
 	// The address is the search. A link to this page with another filter, such as
@@ -112,7 +112,7 @@
 	afterNavigate(({ type, shallow, to }) => {
 		if ((shallow && type === 'goto') || type === 'enter' || !to) return;
 		const back = type === 'popstate';
-		if (back && leftSheet) return;
+		if (back && leftDialog) return;
 		const params = to.url.searchParams;
 		const encoded = params.get('filter');
 		const linked = encoded ? decodeFilterString(encoded) : null;

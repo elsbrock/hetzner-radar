@@ -198,7 +198,7 @@ test('Back closes the sidebar and keeps the search', async ({ page }) => {
 	const tab = page.getByRole('tab', { name: /Available now/ });
 	const sheet = page.getByRole('dialog');
 	const row = page.locator('tr.cursor-pointer').first();
-	const inEntry = () => page.evaluate(() => JSON.stringify(history.state).includes('sheet'));
+	const inEntry = () => page.evaluate(() => JSON.stringify(history.state).includes('dialogs'));
 	await page.getByRole('button', { name: /^Lots of memory/ }).click();
 	await page.clock.runFor(500);
 	await expect(page).toHaveURL(/filter=/);
@@ -227,6 +227,46 @@ test('Back closes the sidebar and keeps the search', async ({ page }) => {
 	await expect(tab).toHaveText(narrowed);
 	await page.goBack();
 	await expect(page).toHaveURL(/\/$/);
+});
+
+test('Back closes a window and stays on the page', async ({ page }) => {
+	const dialog = page.getByRole('dialog');
+	const closes = async (title: string) => {
+		await expect(dialog).toHaveCount(1);
+		await expect(dialog.getByRole('heading', { name: title })).toBeVisible();
+		await expect.poll(() => page.evaluate(() => history.length)).toBe(entries + 1);
+		await page.goBack();
+		await expect(dialog).toHaveCount(0);
+		await expect(page).toHaveURL(/\/analyze$/);
+	};
+	await page.goto('/guide', { waitUntil: 'networkidle' });
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const entries = await page.evaluate(() => history.length);
+
+	// From the sidebar: one closes as the other opens.
+	await page.locator('tr.cursor-pointer').first().click();
+	await expect.poll(() => page.evaluate(() => history.length)).toBe(entries + 1);
+	await dialog.getByRole('button', { name: /lert me/ }).click();
+	await closes('Create price alert');
+
+	await page.getByRole('button', { name: /VAT/ }).click();
+	await closes('Price display');
+
+	// Closed by its own button, it goes back over its entry once, not twice.
+	const inEntry = () => page.evaluate(() => JSON.stringify(history.state).includes('dialogs'));
+	await page.getByRole('button', { name: /VAT/ }).click();
+	await expect.poll(inEntry).toBe(true);
+	await dialog.getByRole('button', { name: 'Done' }).click();
+	await expect.poll(inEntry).toBe(false);
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.getByRole('button', { name: 'Menu' }).click();
+	await dialog.getByRole('button', { name: /^Prices/ }).click();
+	await closes('Price display');
+
+	// No entry is left behind: the next Back leaves the page.
+	await page.goBack();
+	await expect(page).toHaveURL(/\/guide$/);
 });
 
 test('filters set in the phone sheet survive closing it with Back', async ({ page }) => {

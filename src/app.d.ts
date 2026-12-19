@@ -98,8 +98,8 @@ declare global {
 		interface PageData {}
 
 		interface PageState {
-			/** The open sheet whose history entry this is (Dialog). */
-			sheet?: string;
+			/** The dialogs open in this history entry, the top one last (Dialog). */
+			dialogs?: string[];
 		}
 
 		interface Error {
