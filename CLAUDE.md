@@ -39,7 +39,7 @@ node scripts/update-cpu-specs.ts   # Regenerate packages/core/data/cpu-specs.jso
 - `src/lib/ui/` - UI primitives (Button, Panel, Dialog, Field, Segmented, ...); `/design` shows
   them in development
 - `src/lib/charts/` - LineChart, BarList, Heatmap
-- `src/lib/components/` - feature components (alerts, filter, listings, landing, shell)
+- `src/lib/components/` - feature components (alerts, cloud, filter, listings, landing, shell)
 - `src/lib/server/` - server-only code: data reads (`data.ts`), auth, the MCP server
 - `src/lib/api/backend/` - D1 access for users and alerts
 - `packages/core/` - code shared by app and engine

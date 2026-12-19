@@ -24,6 +24,8 @@
 	import ListingSheet from '#lib/components/listings/ListingSheet.svelte';
 	import PriceHistory from '#lib/components/listings/PriceHistory.svelte';
 	import AlertDialog from '#lib/components/alerts/AlertDialog.svelte';
+	import CloudMatches from '#lib/components/cloud/CloudMatches.svelte';
+	import { closestCloud, cloudNeed, statesSize } from '#lib/cloud-compare.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -251,6 +253,19 @@
 				? prices[prices.length >> 1]
 				: (prices[prices.length / 2 - 1] + prices[prices.length / 2]) / 2
 	);
+	/** Cloud types that would do, once the search says what size it needs or finds nothing. */
+	const cloudMatch = $derived(
+		statesSize(filter) || fitting.length === 0
+			? closestCloud(
+					data.cloud,
+					cloudNeed(filter),
+					prefs.view,
+					(price) => limit === null || display(monthlyPrice(price, prefs.view)) <= limit
+				)
+			: null
+	);
+	/** The list has nothing to show, so the cloud types go under that message instead of beside it. */
+	const emptyList = $derived(view === 'list' && matching.length === 0);
 	const isDefault = $derived(
 		sameFilter(filter, defaultFilter) && maxPrice.trim() === '' && !dealsOnly
 	);
@@ -386,6 +401,8 @@
 			<aside class="hidden pt-1 lg:block" aria-label="Filter">
 				{@render filterHeader()}
 				<FilterPanel bind:filter listings={data.listings} />
+				<!-- Last, so a block that comes and goes with the filter never moves its controls. -->
+				{#if cloudMatch && !emptyList}<CloudMatches match={cloudMatch} class="mt-6" />{/if}
 			</aside>
 
 			<div class="min-w-0">
@@ -530,7 +547,10 @@
 								</Button>
 							{/snippet}
 						</EmptyState>
+						{#if cloudMatch}<CloudMatches match={cloudMatch} class="mx-auto mt-8 max-w-md" />{/if}
 					{:else}
+						<!-- Under the count, so "Show servers" in the phone's filter sheet still lands on the chips. -->
+						{#if cloudMatch}<CloudMatches match={cloudMatch} class="mt-4 mb-6 lg:hidden" />{/if}
 						<ListingTable
 							{groups}
 							onselect={open}

@@ -13,6 +13,8 @@ import {
 	sliceHistory,
 	snapshotState,
 	utcDay,
+	type CloudStatusData,
+	type EngineRpc,
 	type History,
 	type HistoryMeta,
 	type HistoryMonths,
@@ -34,6 +36,9 @@ export interface DataNamespace {
 }
 
 const SNAPSHOT_TTL_MS = 30_000;
+const CLOUD_TTL_MS = 30_000;
+/** Cloud status is an extra on the pages that use this; they do not wait longer for it. */
+const CLOUD_TIMEOUT_MS = 1_000;
 const HISTORY_TTL_MS = 10 * 60_000;
 /** KV's own edge cache, in seconds (minimum 30). */
 const KV_CACHE_TTL_S = 30;
@@ -47,6 +52,7 @@ interface Entry<T> {
 let snapshotEntry: Entry<Snapshot | null> | null = null;
 let historyEntry: Entry<History | null> | null = null;
 let monthsEntry: Entry<HistoryMonths | null> | null = null;
+let cloudEntry: Entry<CloudStatusData | null> | null = null;
 
 async function cached<T>(
 	entry: Entry<T> | null,
@@ -102,6 +108,38 @@ export async function getSnapshot(
 		snapshot = snapshotEntry?.value ?? null;
 	}
 	return { snapshot, state: snapshotState(snapshot, now) };
+}
+
+/**
+ * The engine's cloud status for pages that only add it to something else: the
+ * last good one when the engine is slow or does not answer, null without any.
+ */
+export async function getCloudStatus(
+	engine: Pick<EngineRpc, 'getStatus'> | undefined,
+	now: number = Date.now()
+): Promise<CloudStatusData | null> {
+	if (!engine) return null;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await cached(
+			cloudEntry,
+			CLOUD_TTL_MS,
+			now,
+			() =>
+				Promise.race([
+					engine.getStatus(),
+					new Promise<never>((_, reject) => {
+						timer = setTimeout(() => reject(new Error('timed out')), CLOUD_TIMEOUT_MS);
+					})
+				]),
+			(e) => (cloudEntry = e)
+		);
+	} catch (error) {
+		console.error('cloud status read failed', error);
+		return cloudEntry?.value ?? null;
+	} finally {
+		clearTimeout(timer);
+	}
 }
 
 export interface HistoryResult {
@@ -241,4 +279,5 @@ export function resetDataCache() {
 	snapshotEntry = null;
 	historyEntry = null;
 	monthsEntry = null;
+	cloudEntry = null;
 }

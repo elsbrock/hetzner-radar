@@ -10,10 +10,12 @@ import {
 	historyMeta,
 	historyMonthKey,
 	monthOf,
+	type CloudStatusData,
 	type DayFile,
 	type Listing
 } from '@server-radar/core';
 import {
+	getCloudStatus,
 	getHistory,
 	getHistoryRange,
 	getSnapshot,
@@ -35,6 +37,32 @@ describe('data layer', () => {
 		expect((await getSnapshot(undefined)).state).toBe('unavailable');
 		expect((await getSnapshot(kvWith({}).kv)).state).toBe('unavailable');
 		expect((await getHistory(kvWith({}).kv)).state).toBe('unavailable');
+	});
+
+	it('keeps the last cloud status when the engine fails or is slow', async () => {
+		vi.useFakeTimers();
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		try {
+			const now = Date.parse('2026-12-07T12:00:00Z');
+			const status = { lastUpdated: '2026-12-07T11:59:30Z' } as CloudStatusData;
+			const getStatus = vi.fn(async () => status);
+
+			expect(await getCloudStatus(undefined, now)).toBeNull();
+			expect(
+				await getCloudStatus({ getStatus: () => Promise.reject(new Error('down')) })
+			).toBeNull();
+
+			expect(await getCloudStatus({ getStatus }, now)).toBe(status);
+			expect(await getCloudStatus({ getStatus }, now + 1000)).toBe(status);
+			expect(getStatus).toHaveBeenCalledTimes(1);
+
+			const slow = getCloudStatus({ getStatus: () => new Promise(() => {}) }, now + 60_000);
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(await slow).toBe(status);
+		} finally {
+			error.mockRestore();
+			vi.useRealTimers();
+		}
 	});
 
 	it('classifies snapshot age and caches it per isolate', async () => {
