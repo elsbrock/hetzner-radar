@@ -9,7 +9,7 @@
 		{
 			href: '/configurations',
 			label: 'Best deals',
-			use: 'Rankings by price for performance, cores, memory and storage.'
+			use: 'The cheapest server for what you need, auction against standard.'
 		},
 		{
 			href: '/servers/cpu',

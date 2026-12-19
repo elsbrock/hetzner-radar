@@ -16,8 +16,8 @@ It runs at **[radar.iodev.org](https://radar.iodev.org)**.
 
 - **Search** every auction and standard server by CPU, memory, drives, location and price, with
   the price history of any filter over 90 days, a year or all of it.
-- **Best deals**: the auction ranked by price per benchmark point, per core, per GB of memory and
-  per TB of storage.
+- **Best deals**: whether the auction is worth it right now. The cheapest servers for storage,
+  memory, NVMe, many cores and a fast CPU, next to Hetzner's standard servers.
 - **CPU pages**: every CPU model seen in the auction, with prices, history and common
   configurations.
 - **Cloud availability**: which Hetzner Cloud server types can be ordered where, checked every
