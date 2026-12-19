@@ -66,6 +66,11 @@ export function enrichCpu(rawName: string): CpuEnrichment {
 	};
 }
 
+/** The CPUs known to score at least this much with all their cores. */
+export function cpusScoring(min: number): string[] {
+	return Object.keys(SPECS).filter((cpu) => SPECS[cpu].multicore_score >= min);
+}
+
 /** URL slug for a CPU page: "Intel Core i7-6700" → "core-i7-6700". */
 export function slugifyCpu(cpu: string): string {
 	return cpu

@@ -274,23 +274,35 @@ test('picking an identical server updates the price in view', async ({ page }) =
 
 test('a best deal opens its details from anywhere in its row', async ({ page }) => {
 	await page.goto('/configurations', { waitUntil: 'networkidle' });
-	const ranking = page.getByRole('region', { name: 'Most cores for the money' });
-	const winner = ranking.locator('tbody tr').first();
+	const winner = page.getByRole('region', { name: '16+ cores' }).locator('tbody tr').first();
 	const cpu = await winner.getByRole('button').innerText();
 	await winner.locator('td').nth(1).click();
 	await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toContainText(cpu);
 });
 
-test('every ranking sets the auction against a standard server', async ({ page }) => {
+test('best deals compares by need, and its counts are what the search shows', async ({ page }) => {
 	await page.goto('/configurations', { waitUntil: 'networkidle' });
-	const ranking = page.getByRole('region', { name: 'Most cores for the money' });
-	const standard = ranking.locator('tbody tr', { hasText: 'Standard' });
+	const memory = page.getByRole('region', { name: '128 GB+ of memory' });
+	const standard = memory.locator('tbody tr', { hasText: 'Standard' });
 	await expect(standard).toHaveCount(1);
 	const product = (await standard.getByText(/^Standard /).innerText()).trim();
 	await standard.getByRole('button').click();
 	await expect(page.getByRole('dialog')).toContainText(
 		product.replace('Standard', 'Standard server')
 	);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	await memory.getByRole('button', { name: 'Alert me' }).click();
+	await expect(page.getByRole('dialog')).toContainText('Alerts need an account');
+	await page.keyboard.press('Escape');
+
+	const all = memory.getByRole('link', { name: /^Show all \d+ in the auction/ });
+	const total = (await all.innerText()).match(/\d+/)![0];
+	await all.click();
+	await expect(
+		page.getByRole('tab', { name: `Available now ${total}`, exact: true })
+	).toBeVisible();
 });
 
 test('a comparable search shows as many servers as it says', async ({ page }) => {

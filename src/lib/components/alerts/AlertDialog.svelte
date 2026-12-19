@@ -135,7 +135,7 @@
 	{#if !signedIn}
 		<p class="text-sm text-ink-2">
 			Alerts need an account so we know where to send them. Sign in with your email; no password
-			needed. You’ll come back to this search afterwards.
+			needed. You’ll come back here afterwards.
 		</p>
 	{:else}
 		<form

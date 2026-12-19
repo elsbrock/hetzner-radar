@@ -1,206 +1,178 @@
-import { hdd, nvme, sata, totalStorage, type Listing } from '@server-radar/core';
+import {
+	cpusScoring,
+	createDefaultFilter,
+	dailyPrices,
+	matchesFilter,
+	type History,
+	type Listing,
+	type ServerFilter
+} from '@server-radar/core';
+import { configKey } from './listings';
+import { MIN_DAYS } from './price-context';
+import { SETUPS } from './setups';
 
 /**
  * Best deals: is the auction worth it right now, and which server would you
- * pick? It is ranked six ways, each by euros per unit of something (benchmark
- * points, cores, memory, storage), next to the best of Hetzner's standard
- * servers, which is what makes the figure mean something. Ranks use the net
- * price with the IPv4 address, which every server needs; the page shows the
- * visitor's price view.
+ * pick? For five needs, the cheapest servers in the auction that meet each,
+ * next to the cheapest of Hetzner's standard servers that does. A need is a
+ * search filter, so its counts are what the search shows. Comparing by need
+ * and not by price per core or TB keeps a server ten times too big from
+ * winning.
  */
+export type NeedId = 'storage' | 'memory' | 'nvme' | 'cores' | 'cpu';
 
-export type DealCategoryId =
-	'price-performance' | 'affordable' | 'per-core' | 'per-ram' | 'per-nvme' | 'per-bulk-storage';
-
-export interface DealCategory {
-	id: DealCategoryId;
+export interface Need {
+	id: NeedId;
 	/** Fragment id, kept from the first site so old links land. */
 	anchor: string;
 	title: string;
-	/** The need in a word or two, as the summary names it. */
-	need: string;
-	/** One line on who it is for; the table's heading names the unit. */
+	/** In a sentence: "Yes for storage." */
+	name: string;
+	/** Who it is for. */
 	tagline: string;
-	/** What one unit is, for "€0.42 per core". Null ranks on price alone. */
-	unit: { label: string; of: (l: Listing) => number } | null;
-	eligible: (l: Listing) => boolean;
+	/** The auction servers that meet it. */
+	filter: () => ServerFilter;
+	/** What the need is measured by, where a row's memory and drives do not say it. */
+	measure?: (l: Listing) => string | null;
 }
 
-export const DEALS_PER_CATEGORY = 4;
+/** Geekbench 5, all cores: a current eight-core desktop CPU and up. */
+const FAST = 12_000;
 
-/** Below this Geekbench 5 multicore score, old Atom-class chips would win "cheapest". */
-export const AFFORDABLE_SCORE_FLOOR = 4000;
+const setup = (id: string) => SETUPS.find((s) => s.id === id)!.filter;
 
-const score = (l: Listing) => l.cpu_multicore_score ?? 0;
-const bulk = (l: Listing) => sata(l).size + hdd(l).size;
-
-export const DEAL_CATEGORIES: readonly DealCategory[] = [
+export const NEEDS: readonly Need[] = [
 	{
-		id: 'price-performance',
-		anchor: 'price-performance',
-		title: 'Best price for performance',
-		need: 'performance',
-		tagline: 'The best all-rounders, by Geekbench 5 multi-core score.',
-		unit: { label: '1k points', of: (l) => score(l) / 1000 },
-		eligible: (l) => score(l) > 0
-	},
-	{
-		id: 'affordable',
-		anchor: 'affordable',
-		title: 'Most affordable',
-		need: 'lowest price',
-		tagline: `The lowest prices, for CPUs with at least ${AFFORDABLE_SCORE_FLOOR.toLocaleString('en-US')} points in Geekbench 5.`,
-		unit: null,
-		eligible: (l) => score(l) >= AFFORDABLE_SCORE_FLOOR
-	},
-	{
-		id: 'per-core',
-		anchor: 'cores',
-		title: 'Most cores for the money',
-		need: 'cores',
-		tagline: 'For parallel work: CI runners, build farms and batch jobs.',
-		unit: { label: 'core', of: (l) => l.cpu_cores ?? 0 },
-		eligible: (l) => (l.cpu_cores ?? 0) > 0
-	},
-	{
-		id: 'per-ram',
-		anchor: 'ram',
-		title: 'Most memory for the money',
-		need: 'memory',
-		tagline: 'For virtual machines, databases and caches.',
-		unit: { label: 'GB RAM', of: (l) => l.ram_size },
-		eligible: () => true
-	},
-	{
-		id: 'per-nvme',
-		anchor: 'nvme',
-		title: 'Most NVMe for the money',
-		need: 'NVMe',
-		tagline: 'For databases, CI and anything that waits on the disk.',
-		unit: { label: 'TB NVMe', of: (l) => nvme(l).size / 1000 },
-		eligible: (l) => nvme(l).size > 0
-	},
-	{
-		id: 'per-bulk-storage',
+		id: 'storage',
 		anchor: 'storage',
-		title: 'Most bulk storage for the money',
-		need: 'bulk storage',
-		tagline: 'SATA and HDD capacity, for backups, media and archives.',
-		unit: { label: 'TB', of: (l) => bulk(l) / 1000 },
-		eligible: (l) => bulk(l) > 0
+		title: '16 TB+ of hard disk',
+		name: 'storage',
+		tagline: 'For backups, media and archives.',
+		filter: setup('storage')
+	},
+	{
+		id: 'memory',
+		anchor: 'ram',
+		title: '128 GB+ of memory',
+		name: 'memory',
+		tagline: 'For virtual machines, databases and caches.',
+		filter: setup('memory')
+	},
+	{
+		id: 'nvme',
+		anchor: 'nvme',
+		title: '2+ NVMe drives of 1 TB+',
+		name: 'NVMe',
+		tagline: 'For databases, CI and anything that waits on the disk.',
+		filter: setup('nvme')
+	},
+	{
+		id: 'cores',
+		anchor: 'cores',
+		title: '16+ cores',
+		name: 'many cores',
+		tagline: 'For parallel work: CI runners, build farms and batch jobs.',
+		filter: setup('cores'),
+		measure: (l) => (l.cpu_cores ? `${l.cpu_cores} cores, ${l.cpu_threads} threads` : null)
+	},
+	{
+		id: 'cpu',
+		anchor: 'price-performance',
+		title: 'A fast CPU',
+		name: 'a fast CPU',
+		tagline: `At least ${FAST.toLocaleString('en-US')} points in Geekbench 5 with all cores.`,
+		filter: () => ({ ...createDefaultFilter(), selectedCpuModels: cpusScoring(FAST).sort() }),
+		measure: (l) =>
+			l.cpu_multicore_score ? `${l.cpu_multicore_score.toLocaleString('en-US')} points` : null
 	}
 ];
 
-/** Net monthly price with the IPv4 address. */
-const effectivePrice = (l: Listing) => l.price + l.ipv4_price;
+/** Auction servers shown per need. */
+const ROWS = 3;
 
-/** What makes two listings the same deal for a buyer. */
-function configKey(l: Listing) {
-	return [l.cpu, l.ram_size, l.is_ecc, nvme(l).size, sata(l).size, hdd(l).size].join('|');
-}
-
-function metric(category: DealCategory, l: Listing) {
-	return category.unit ? effectivePrice(l) / category.unit.of(l) : effectivePrice(l);
-}
-
-/** The eligible listings, best first. */
-function ranked(category: DealCategory, pool: Listing[]): Listing[] {
-	return pool
-		.filter(category.eligible)
-		.toSorted(
-			(a, b) =>
-				metric(category, a) - metric(category, b) ||
-				effectivePrice(a) - effectivePrice(b) ||
-				a.id - b.id
-		);
-}
-
-/** The top auction listings of every category, best first. */
-export function bestDeals(listings: Listing[]): Record<DealCategoryId, Listing[]> {
-	// One listing per configuration: the cheapest, then the most recently seen.
-	const unique = new Map<string, Listing>();
-	for (const l of listings) {
-		if (l.server_type !== 'auction' || l.ram_size <= 0 || totalStorage(l) <= 0) continue;
-		const key = configKey(l);
-		const kept = unique.get(key);
-		if (
-			!kept ||
-			effectivePrice(l) < effectivePrice(kept) ||
-			(effectivePrice(l) === effectivePrice(kept) && l.seen > kept.seen)
-		) {
-			unique.set(key, l);
-		}
-	}
-	const pool = [...unique.values()];
-
-	return Object.fromEntries(
-		DEAL_CATEGORIES.map((c) => [c.id, ranked(c, pool).slice(0, DEALS_PER_CATEGORY)])
-	) as Record<DealCategoryId, Listing[]>;
-}
-
-/** Closer than this, the two are about even: a setup fee alone can make the difference. */
+/** Closer than this, the two cost about the same. */
 const EVEN = 0.05;
 
-export interface Comparison {
-	cheaper: 'auction' | 'standard' | 'even';
-	/** How much less the cheaper one costs per unit, in percent. */
-	pct: number;
+export interface Offer {
+	/** The cheapest in the auction, one per configuration. */
+	auction: Listing[];
+	/** How many in the auction meet the need. */
+	count: number;
+	/** The cheapest standard server that does. */
+	standard: Listing | null;
+	/** Null when either side has nothing. */
+	cheaper: 'auction' | 'standard' | 'even' | null;
 }
 
-export interface Ranking {
-	/** The auction's best, with the best standard server where its price puts it. */
-	rows: Listing[];
-	/** The auction's first against that standard server; null when either is missing. */
-	comparison: Comparison | null;
-}
+/** Net, with the IPv4 address every server needs; the page shows the visitor's price view. */
+const cost = (l: Listing) => l.price + l.ipv4_price;
 
-/** Every category ranked, next to the standard server the auction has to beat there. */
-export function rankings(listings: Listing[]): Record<DealCategoryId, Ranking> {
-	const deals = bestDeals(listings);
-	const catalogue = listings.filter((l) => l.server_type === 'standard' && l.ram_size > 0);
+export function offers(listings: Listing[]): Record<NeedId, Offer> {
+	const sorted = listings.toSorted((a, b) => cost(a) - cost(b) || a.id - b.id);
 	return Object.fromEntries(
-		DEAL_CATEGORIES.map((c): [DealCategoryId, Ranking] => {
-			const rows = deals[c.id];
-			const standard = ranked(c, catalogue)[0];
-			if (!rows.length || !standard) return [c.id, { rows, comparison: null }];
-			const price = metric(c, standard);
-			const worse = rows.findIndex((l) => metric(c, l) > price);
+		NEEDS.map((need): [NeedId, Offer] => {
+			const filter = need.filter();
+			const fitting = sorted.filter((l) => matchesFilter(filter, l));
+			const seen = new Set<string>();
+			const auction = fitting
+				.filter((l) => {
+					const key = configKey(l);
+					return !seen.has(key) && seen.add(key);
+				})
+				.slice(0, ROWS);
+			const catalogue = { ...filter, showAuction: false, showStandard: true };
+			const standard = sorted.find((l) => matchesFilter(catalogue, l)) ?? null;
 			return [
-				c.id,
-				{
-					rows: rows.toSpliced(worse === -1 ? rows.length : worse, 0, standard),
-					comparison: compare(metric(c, rows[0]), price)
-				}
+				need.id,
+				{ auction, count: fitting.length, standard, cheaper: compare(auction[0], standard) }
 			];
 		})
-	) as Record<DealCategoryId, Ranking>;
+	) as Record<NeedId, Offer>;
 }
 
-function compare(auction: number, standard: number): Comparison {
-	const less = 1 - Math.min(auction, standard) / Math.max(auction, standard);
-	return {
-		cheaper: less < EVEN ? 'even' : auction < standard ? 'auction' : 'standard',
-		pct: Math.round(less * 100)
-	};
+function compare(auction: Listing | undefined, standard: Listing | null): Offer['cheaper'] {
+	if (!auction || !standard) return null;
+	const [a, s] = [cost(auction), cost(standard)];
+	if (1 - Math.min(a, s) / Math.max(a, s) < EVEN) return 'even';
+	return a < s ? 'auction' : 'standard';
 }
 
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
-/** "Is the auction worth it right now?", answered. Null when there is nothing to compare with. */
-export function answer(results: Record<DealCategoryId, Ranking>): string | null {
-	const needs = (cheaper: Comparison['cheaper']) =>
-		list.format(
-			DEAL_CATEGORIES.filter((c) => results[c.id].comparison?.cheaper === cheaper).map(
-				(c) => c.need
-			)
-		);
-	const [auction, standard, even] = [needs('auction'), needs('standard'), needs('even')];
+/** "Is the auction worth it right now?", answered. Null when there is nothing to compare. */
+export function answer(result: Record<NeedId, Offer>): string | null {
+	const names = (test: (o: Offer) => boolean) =>
+		list.format(NEEDS.filter((n) => test(result[n.id])).map((n) => n.name));
+	const auction = names((o) => o.cheaper === 'auction');
+	const standard = names((o) => o.cheaper === 'standard');
+	const even = names((o) => o.cheaper === 'even');
 	if (!auction && !standard && !even) return null;
+	const none = names((o) => o.auction.length === 0);
 	return [
 		auction ? `Yes for ${auction}.` : standard && 'Not right now.',
-		standard && `For ${standard}, one of Hetzner’s standard servers gives you more for the money.`,
-		even && `About the same for ${even}.`
+		standard && `For ${standard}, a standard server costs less.`,
+		even && `About the same for ${even}.`,
+		none && `Nothing in the auction fits for ${none}.`
 	]
 		.filter(Boolean)
 		.join(' ');
+}
+
+/**
+ * What the cheapest auction server for each need costs on a typical day of the
+ * history: the median of the daily lows, net and without IPv4. Needs met on
+ * too few days are left out.
+ */
+export function usualPrices(history: History): Partial<Record<NeedId, number>> {
+	return Object.fromEntries(
+		NEEDS.flatMap((need) => {
+			const filter = need.filter();
+			const lows = dailyPrices(history, (l) => matchesFilter(filter, l))
+				.map((d) => d.min)
+				.sort((a, b) => a - b);
+			if (lows.length < MIN_DAYS) return [];
+			const mid = lows.length >> 1;
+			return [[need.id, lows.length % 2 ? lows[mid] : (lows[mid - 1] + lows[mid]) / 2]];
+		})
+	);
 }
