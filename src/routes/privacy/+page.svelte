@@ -32,14 +32,11 @@
 				</p>
 				<ul>
 					<li>
-						<strong>What We Store:</strong> Website settings and search filters are stored locally. While
-						search filters can be deleted by you at any time, some other settings may persist to maintain
-						optimal functionality.
+						<strong>What We Store:</strong> Website settings, such as the theme and how prices are shown.
 					</li>
 					<li>
-						<strong>Your Control:</strong> You have full control over your data stored in localStorage.
-						You can delete your saved search filters and certain settings at any time through our user
-						interface.
+						<strong>Your Control:</strong> You can change these settings at any time, and delete them
+						by clearing this site's data in your browser.
 					</li>
 				</ul>
 
