@@ -236,19 +236,30 @@ function toMatrix(sets: Map<number, Set<number>>): Record<number, number[]> {
 
 /**
  * What each type costs in each location, or null when the catalogue cannot say:
- * the pricing is missing, or not in euro (it follows the account). A type's own
- * price leaves the IPv4 address out, so a pair without a price for both is
- * skipped rather than shown too cheap.
+ * the pricing is missing, malformed, or not in euro (it follows the account).
+ * Never throws, as the availability in the same poll must not depend on it.
  */
 export function buildPrices(catalogue: CloudCatalogue): CloudPriceMatrix | null {
-	const { pricing } = catalogue;
+	try {
+		return readPrices(catalogue);
+	} catch (error) {
+		console.error('[hetzner-cloud] unreadable pricing', error);
+		return null;
+	}
+}
+
+/**
+ * A type's own price leaves the IPv4 address out, so a pair without a price for
+ * both is skipped rather than shown too cheap.
+ */
+function readPrices({ pricing, server_types, locations }: CloudCatalogue): CloudPriceMatrix | null {
 	if (pricing?.currency !== 'EUR') return null;
 
 	const ipv4 = monthlyByLocation(pricing.primary_ips.find((p) => p.type === 'ipv4')?.prices);
 	const prices: CloudPriceMatrix = {};
-	for (const st of catalogue.server_types) {
+	for (const st of server_types) {
 		const server = monthlyByLocation(st.prices);
-		for (const loc of catalogue.locations) {
+		for (const loc of locations) {
 			const price = server.get(loc.name);
 			const ipv4_price = ipv4.get(loc.name);
 			if (price === undefined || ipv4_price === undefined) continue;

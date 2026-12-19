@@ -114,6 +114,15 @@ describe('buildPrices', () => {
 		expect(buildPrices({ ...catalogue, pricing: { ...pricing, currency: 'USD' } })).toBeNull();
 		expect(buildPrices({ ...catalogue, pricing: { ...pricing, primary_ips: [] } })).toBeNull();
 	});
+
+	it('gives no prices instead of throwing on a malformed answer', () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		for (const primary_ips of [[null], [{ type: 'ipv4', prices: null }], [{ type: 'ipv4', prices: [null] }]]) {
+			expect(buildPrices({ ...catalogue, pricing: { ...pricing, primary_ips: primary_ips as never } })).toBeNull();
+		}
+		expect(error).toHaveBeenCalledTimes(3);
+		error.mockRestore();
+	});
 });
 
 describe('hetznerCatalogueSource', () => {
