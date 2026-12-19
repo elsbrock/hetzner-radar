@@ -10,6 +10,7 @@
 
 	type Entry = { headline: string; datePublished: string };
 	const entries: Entry[] = [
+		{ headline: 'Cloud prices, next to the auction', datePublished: '2026-12-19' },
 		{ headline: 'Is the auction worth it right now?', datePublished: '2026-12-19' },
 		{ headline: 'Alerts that keep watching', datePublished: '2026-12-19' },
 		{ headline: 'Price history beyond 90 days', datePublished: '2026-12-07' },
@@ -100,6 +101,19 @@
 		<section class="mb-12">
 			<h2 class="eyebrow mb-6 border-b border-line pb-2">2026</h2>
 			<div class="space-y-8">
+				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
+					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 19</time>
+					<div>
+						<h3 class="mb-2 text-lg font-semibold text-ink">Cloud prices, next to the auction</h3>
+						<p class="text-base text-ink-2">
+							<a href="/cloud-status" class="link">Cloud availability</a> now shows what each server
+							type costs in each location, and from what size a dedicated server from the auction is
+							the cheaper choice. Set a memory or CPU size in the
+							<a href="/analyze" class="link">search</a>, and it shows the closest Hetzner Cloud
+							types beside the servers it found.
+						</p>
+					</div>
+				</article>
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 19</time>
 					<div>
