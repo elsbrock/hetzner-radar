@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildHistory, cpusScoring, type Listing } from '@server-radar/core';
-import { answer, NEEDS, offers, usualPrices } from './deals';
+import { answer, NEEDS, offers, priceLevel, usualPrices } from './deals';
 
 /** Meets no need: 64 GB, small drives, eight cores, a slow CPU. */
 function listing(id: number, price: number, extra: Partial<Listing> = {}): Listing {
@@ -105,19 +105,30 @@ describe('answer', () => {
 				])
 			)
 		).toBe(
-			'Yes for memory. For many cores, a standard server costs less. Nothing in the auction fits for storage, NVMe and a fast CPU.'
+			'It’s cheaper than a standard server for memory, but not for many cores. It has nothing for storage, NVMe or a fast CPU.'
 		);
 	});
 
 	it('says no when the auction wins nothing', () => {
 		expect(
 			answer(offers([listing(1, 300, memory), listing(2, 200, { ...memory, ...standard })]))
-		).toMatch(/^Not right now\. For memory, a standard server costs less\./);
+		).toMatch(/^Not on price: a standard server is cheaper for memory\./);
 	});
 
 	it('has none without both sides', () => {
 		expect(answer(offers([]))).toBeNull();
 		expect(answer(offers([listing(1, 50, memory)]))).toBeNull();
+	});
+});
+
+describe('priceLevel', () => {
+	it('compares the middle need with its usual price', () => {
+		const result = offers([listing(1, 90, { ram_size: 128 }), listing(2, 100, { cpu_cores: 16 })]);
+		expect(priceLevel(result, { memory: 50, cores: 60 })).toContain('well above usual');
+		expect(priceLevel(result, { memory: 90 })).toContain('about as usual');
+		expect(priceLevel(result, { memory: 130 })).toContain('well below usual');
+		expect(priceLevel(result, {})).toBeNull();
+		expect(priceLevel(offers([]), { memory: 50 })).toBeNull();
 	});
 });
 

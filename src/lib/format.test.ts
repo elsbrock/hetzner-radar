@@ -35,6 +35,8 @@ describe('format', () => {
 	it('summarises drives', () => {
 		expect(formatDrives([3840, 3840])).toBe('2 × 3.84 TB');
 		expect(formatDrives([512, 1000])).toBe('512 GB + 1 TB');
+		expect(formatDrives([240, 480, 480, 480])).toBe('240 GB + 3 × 480 GB');
+		expect(formatDrives([])).toBe('');
 		expect(
 			storageLines({
 				nvme_drives: [512, 512],

@@ -28,8 +28,8 @@ export interface Need {
 	title: string;
 	/** In a sentence: "Yes for storage." */
 	name: string;
-	/** Who it is for. */
-	tagline: string;
+	/** What the title leaves open. */
+	note?: string;
 	/** The auction servers that meet it. */
 	filter: () => ServerFilter;
 	/** What the need is measured by, where a row's memory and drives do not say it. */
@@ -47,7 +47,6 @@ export const NEEDS: readonly Need[] = [
 		anchor: 'storage',
 		title: '16 TB+ of hard disk',
 		name: 'storage',
-		tagline: 'For backups, media and archives.',
 		filter: setup('storage')
 	},
 	{
@@ -55,7 +54,6 @@ export const NEEDS: readonly Need[] = [
 		anchor: 'ram',
 		title: '128 GB+ of memory',
 		name: 'memory',
-		tagline: 'For virtual machines, databases and caches.',
 		filter: setup('memory')
 	},
 	{
@@ -63,7 +61,6 @@ export const NEEDS: readonly Need[] = [
 		anchor: 'nvme',
 		title: '2+ NVMe drives of 1 TB+',
 		name: 'NVMe',
-		tagline: 'For databases, CI and anything that waits on the disk.',
 		filter: setup('nvme')
 	},
 	{
@@ -71,16 +68,15 @@ export const NEEDS: readonly Need[] = [
 		anchor: 'cores',
 		title: '16+ cores',
 		name: 'many cores',
-		tagline: 'For parallel work: CI runners, build farms and batch jobs.',
 		filter: setup('cores'),
-		measure: (l) => (l.cpu_cores ? `${l.cpu_cores} cores, ${l.cpu_threads} threads` : null)
+		measure: (l) => (l.cpu_cores ? `${l.cpu_cores} cores` : null)
 	},
 	{
 		id: 'cpu',
 		anchor: 'price-performance',
 		title: 'A fast CPU',
 		name: 'a fast CPU',
-		tagline: `At least ${FAST.toLocaleString('en-US')} points in Geekbench 5 with all cores.`,
+		note: `At least ${FAST.toLocaleString('en-US')} points in Geekbench 5 with all cores.`,
 		filter: () => ({ ...createDefaultFilter(), selectedCpuModels: cpusScoring(FAST).sort() }),
 		measure: (l) =>
 			l.cpu_multicore_score ? `${l.cpu_multicore_score.toLocaleString('en-US')} points` : null
@@ -137,25 +133,59 @@ function compare(auction: Listing | undefined, standard: Listing | null): Offer[
 	return a < s ? 'auction' : 'standard';
 }
 
-const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+const every = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+const any = new Intl.ListFormat('en-GB', { type: 'disjunction' });
 
-/** "Is the auction worth it right now?", answered. Null when there is nothing to compare. */
+/**
+ * "Is the auction worth it right now?", answered against the standard servers.
+ * Null when there is nothing to compare.
+ */
 export function answer(result: Record<NeedId, Offer>): string | null {
 	const names = (test: (o: Offer) => boolean) =>
-		list.format(NEEDS.filter((n) => test(result[n.id])).map((n) => n.name));
+		NEEDS.filter((n) => test(result[n.id])).map((n) => n.name);
 	const auction = names((o) => o.cheaper === 'auction');
 	const standard = names((o) => o.cheaper === 'standard');
 	const even = names((o) => o.cheaper === 'even');
-	if (!auction && !standard && !even) return null;
 	const none = names((o) => o.auction.length === 0);
-	return [
-		auction ? `Yes for ${auction}.` : standard && 'Not right now.',
-		standard && `For ${standard}, a standard server costs less.`,
-		even && `About the same for ${even}.`,
-		none && `Nothing in the auction fits for ${none}.`
-	]
-		.filter(Boolean)
-		.join(' ');
+	if (!auction.length && !standard.length && !even.length) return null;
+	const out: string[] = [];
+	if (auction.length) {
+		const but = standard.length ? `, but not for ${any.format(standard)}` : '';
+		out.push(`It’s cheaper than a standard server for ${every.format(auction)}${but}.`);
+	} else if (standard.length) {
+		out.push(`Not on price: a standard server is cheaper for ${every.format(standard)}.`);
+	}
+	if (even.length) out.push(`It costs about the same for ${every.format(even)}.`);
+	if (none.length) out.push(`It has nothing for ${any.format(none)}.`);
+	return out.join(' ');
+}
+
+/**
+ * How the cheapest auction servers compare with what each need usually costs:
+ * the middle of the needs. Null without usual prices.
+ */
+export function priceLevel(
+	result: Record<NeedId, Offer>,
+	usual: Partial<Record<NeedId, number>>
+): string | null {
+	const ratios = NEEDS.flatMap(({ id }) => {
+		const price = result[id].auction[0]?.price;
+		const typical = usual[id];
+		return price && typical ? [price / typical] : [];
+	}).sort((a, b) => a - b);
+	if (!ratios.length) return null;
+	const middle = ratios[ratios.length >> 1];
+	const how =
+		middle >= 1.25
+			? 'well above usual'
+			: middle >= 1.05
+				? 'above usual'
+				: middle > 0.95
+					? 'about as usual'
+					: middle > 0.75
+						? 'below usual'
+						: 'well below usual';
+	return `Auction prices are ${how} right now.`;
 }
 
 /**

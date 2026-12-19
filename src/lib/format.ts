@@ -38,13 +38,14 @@ export function formatSize(gb: number): string {
 	return `${gb} GB`;
 }
 
-/** "2 × 3.84 TB" for equal drives, "512 GB + 1 TB" otherwise. */
+/** "2 × 3.84 TB" for equal drives, "512 GB + 2 × 1 TB" for a mix. */
 export function formatDrives(sizes: number[]): string {
-	if (sizes.length === 0) return '';
-	if (sizes.every((s) => s === sizes[0])) {
-		return sizes.length === 1 ? formatSize(sizes[0]) : `${sizes.length} × ${formatSize(sizes[0])}`;
-	}
-	return sizes.map(formatSize).join(' + ');
+	return [...new Set(sizes)]
+		.map((size) => {
+			const count = sizes.filter((s) => s === size).length;
+			return count === 1 ? formatSize(size) : `${count} × ${formatSize(size)}`;
+		})
+		.join(' + ');
 }
 
 /** One line per drive type, e.g. ["2 × 3.84 TB NVMe", "2 × 16 TB HDD"]. */

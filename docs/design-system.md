@@ -39,7 +39,8 @@ in the page container, or in the main column where a page has a sidebar (`/analy
 `class="mt-6"` (`mb-6` in a main column) and a `label` naming the set for screen readers. Leave
 out a figure that is not known, and the whole bar when there is no data, rather than showing
 dashes. `/configurations` has a small table there instead: its prices mean something only side by
-side.
+side, on one scale. The scale's marks stand in the column heads, which makes them its legend, and
+each row of it has a tooltip.
 
 `Readout` takes `label`, `value`, `note` and `tone`. The tone is `ink` (the default), `signal`
 for the figure that matters, `good` for a gain to the buyer, or `warn`. One figure per page is
@@ -146,7 +147,8 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
   - `Badge`, `Callout`, `EmptyState`, `Skeleton`, `Spinner`, and toasts (`toast()` and
     `Toaster`).
 - **Forms:** `Field` (label, hint and error wiring), `Input`, `Select`, `Checkbox`, `Switch`,
-  `Segmented`, `Tabs`, `RangeSlider`, `OptionList`, `TreeSelect` and `Hint`.
+  `Segmented`, `Tabs`, `RangeSlider`, `OptionList`, `TreeSelect` and `Hint` (a "?", or a tooltip
+  around something small given as `children`).
 - **Overlays:** `Dialog`, a `modal` or a `sheet`.
 
 **`src/lib/charts`:** `LineChart`, `ColumnChart`, `BarList` and `Heatmap`. Each has a table view

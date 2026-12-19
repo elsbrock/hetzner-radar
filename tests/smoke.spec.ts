@@ -292,16 +292,17 @@ test('picking an identical server updates the price in view', async ({ page }) =
 
 test('a best deal opens its details from anywhere in its row', async ({ page }) => {
 	await page.goto('/configurations', { waitUntil: 'networkidle' });
-	const winner = page.getByRole('region', { name: '16+ cores' }).locator('tbody tr').first();
+	const winner = page.getByRole('region', { name: '16+ cores' }).getByRole('listitem').first();
 	const cpu = await winner.getByRole('button').innerText();
-	await winner.locator('td').nth(1).click();
+	const box = (await winner.boundingBox())!;
+	await winner.click({ position: { x: box.width - 4, y: box.height - 4 } });
 	await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toContainText(cpu);
 });
 
 test('best deals compares by need, and its counts are what the search shows', async ({ page }) => {
 	await page.goto('/configurations', { waitUntil: 'networkidle' });
 	const memory = page.getByRole('region', { name: '128 GB+ of memory' });
-	const standard = memory.locator('tbody tr', { hasText: 'Standard' });
+	const standard = memory.getByRole('listitem').filter({ hasText: 'Standard' });
 	await expect(standard).toHaveCount(1);
 	const product = (await standard.getByText(/^Standard /).innerText()).trim();
 	await standard.getByRole('button').click();
@@ -312,7 +313,7 @@ test('best deals compares by need, and its counts are what the search shows', as
 	await expect(page.getByRole('dialog')).toBeHidden();
 
 	await memory.getByRole('button', { name: 'Alert me' }).click();
-	await expect(page.getByRole('dialog')).toContainText('Alerts need an account');
+	await expect(page.getByRole('dialog')).toContainText('a server with 128 GB+ of memory');
 	await page.keyboard.press('Escape');
 
 	const all = memory.getByRole('link', { name: /^Show all \d+ in the auction/ });
@@ -321,6 +322,21 @@ test('best deals compares by need, and its counts are what the search shows', as
 	await expect(
 		page.getByRole('tab', { name: `Available now ${total}`, exact: true })
 	).toBeVisible();
+});
+
+test('the price scale on best deals explains itself', async ({ page }) => {
+	await page.goto('/configurations', { waitUntil: 'networkidle' });
+	const scale = page.getByRole('button', { name: 'Prices for 128 GB+ of memory' });
+	const tip = page.getByRole('tooltip').filter({ hasText: 'Auction now' });
+	await expect(tip).toHaveCount(0);
+	await scale.hover();
+	await expect(tip).toHaveCount(1);
+	await expect(tip).toContainText('Usually in the auction');
+	await expect(tip).toContainText(/a month cheaper|about the same/);
+	await page.mouse.move(0, 0);
+	await expect(tip).toHaveCount(0);
+	await scale.focus();
+	await expect(tip).toHaveCount(1);
 });
 
 test('a comparable search shows as many servers as it says', async ({ page }) => {

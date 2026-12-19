@@ -42,6 +42,7 @@
 	let {
 		open = $bindable(false),
 		filter = null,
+		subject = 'matching this filter',
 		alert = null,
 		again = null,
 		suggestedPrice = null,
@@ -51,6 +52,8 @@
 	}: {
 		open?: boolean;
 		filter?: ServerFilter | null;
+		/** Which servers the filter finds, after "a server": "with 16+ cores". */
+		subject?: string;
 		alert?: EditableAlert | null;
 		again?: AlertTemplate | null;
 		/** In the visitor's currency. */
@@ -129,7 +132,7 @@
 	title={alert ? 'Edit price alert' : 'Create price alert'}
 	description={alert
 		? undefined
-		: 'We’ll tell you when a server matching this filter is offered at or below your price.'}
+		: `We’ll tell you when a server ${subject} is offered at or below your price.`}
 	size="sm"
 >
 	{#if !signedIn}
