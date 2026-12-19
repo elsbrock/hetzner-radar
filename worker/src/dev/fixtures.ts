@@ -89,5 +89,6 @@ export function cloudCatalogueAt(now: Date): CloudCatalogue {
 			})),
 		})),
 		locations: CLOUD_FIXTURE.locations,
+		pricing: CLOUD_FIXTURE.pricing,
 	};
 }

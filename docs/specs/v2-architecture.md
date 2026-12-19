@@ -45,7 +45,8 @@ minute (`AUCTION_IMPORT_INTERVAL_MS`) `AuctionImportDO`:
 7. matches price alerts (below).
 
 `CloudAvailabilityDO` polls the Hetzner Cloud API every 60 seconds, writes
-state changes to Analytics Engine and matches cloud alerts.
+state changes to Analytics Engine and matches cloud alerts. It keeps the
+current price of each type in each location; cloud prices have no history.
 
 Both objects re-arm their own alarms. A cron trigger every 15 minutes only
 makes sure each chain is running, so a first deploy or a broken chain starts

@@ -318,6 +318,7 @@ export const cloudAvailabilityTool: ToolDefinition = {
 	description:
 		'Current availability of Hetzner Cloud server types per location — which cloud plans (CX, CPX, CAX, CCX) can actually be ordered right now. ' +
 		'This is Hetzner Cloud, which is separate from the dedicated server auction covered by search_auctions. ' +
+		'prices is keyed "<locationId>-<serverTypeId>": the monthly price in EUR, net of VAT, with the IPv4 address separate as ipv4_price. ' +
 		'Also the lookup table for cloud alerts: it returns the numeric server type and location IDs that create_cloud_alert requires.',
 	inputSchema: {
 		type: 'object',

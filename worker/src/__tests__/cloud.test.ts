@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { buildStatus, detectChanges, updateLastSeen, type CloudCatalogue, type HetznerServerType } from '../cloud/hetzner-cloud';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	buildPrices,
+	buildStatus,
+	detectChanges,
+	hetznerCatalogueSource,
+	updateLastSeen,
+	type CloudCatalogue,
+	type HetznerPrice,
+	type HetznerServerType,
+} from '../cloud/hetzner-cloud';
 import { analyticsEngineHistory, memoryHistory } from '../cloud/history';
 import { cloudCatalogueAt, CLOUD_FIXTURE } from '../dev/fixtures';
 
@@ -47,6 +56,7 @@ describe('buildStatus', () => {
 			serverType(1, 'cx22', [[1, false]]),
 		],
 		locations: [location(1), location(2), location(3), location(1)],
+		pricing: null,
 	};
 
 	it('separates available from supported, sorts, and seeds every location', () => {
@@ -63,11 +73,78 @@ describe('buildStatus', () => {
 		const withUnknown: CloudCatalogue = {
 			server_types: [serverType(5, 'cpx11', [[99, true]])],
 			locations: [location(1)],
+			pricing: null,
 		};
 		const status = buildStatus(withUnknown, (m) => warnings.push(m));
 
 		expect(status.supported).toEqual({ 1: [] });
 		expect(warnings).toHaveLength(1);
+	});
+});
+
+const monthly = (location: string, net: string): HetznerPrice => ({ location, price_monthly: { net, gross: '999' } });
+
+describe('buildPrices', () => {
+	const pricing = {
+		currency: 'EUR',
+		primary_ips: [
+			{ type: 'ipv6' as const, prices: [monthly('loc1', '0.0000')] },
+			{ type: 'ipv4' as const, prices: [monthly('loc1', '0.5000000000'), monthly('loc2', '0.6000')] },
+		],
+	};
+	const catalogue: CloudCatalogue = {
+		server_types: [
+			{ ...serverType(7, 'cx23', [[1, true]]), prices: [monthly('loc1', '5.4900000000'), monthly('loc2', '6.4900')] },
+			{ ...serverType(8, 'ccx13', [[1, true]]), prices: [monthly('loc3', '36.49'), monthly('loc1', 'n/a')] },
+			serverType(9, 'cpx11', [[1, true]]),
+		],
+		locations: [location(1), location(2), location(3)],
+		pricing,
+	};
+
+	it('keys net monthly prices by location and type, each with its IPv4 price', () => {
+		expect(buildPrices(catalogue)).toEqual({
+			'1-7': { price: 5.49, ipv4_price: 0.5 },
+			'2-7': { price: 6.49, ipv4_price: 0.6 },
+		});
+	});
+
+	it('gives no prices without pricing, in another currency, or when none is readable', () => {
+		expect(buildPrices({ ...catalogue, pricing: null })).toBeNull();
+		expect(buildPrices({ ...catalogue, pricing: { ...pricing, currency: 'USD' } })).toBeNull();
+		expect(buildPrices({ ...catalogue, pricing: { ...pricing, primary_ips: [] } })).toBeNull();
+	});
+});
+
+describe('hetznerCatalogueSource', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	const answer = (pricing: () => Response) =>
+		vi.stubGlobal('fetch', async (input: string) => {
+			const path = new URL(input).pathname;
+			if (path === '/v1/pricing') return pricing();
+			return path === '/v1/locations'
+				? Response.json({ locations: [location(1)] })
+				: Response.json({ server_types: [serverType(1, 'cx22', [[1, true]])] });
+		});
+
+	it('keeps the availability when the pricing request fails or is malformed', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		for (const pricing of [() => new Response('busy', { status: 503 }), () => Response.json({})]) {
+			answer(pricing);
+			const catalogue = await hetznerCatalogueSource('token').fetchCatalogue(new Date());
+			expect(catalogue.pricing).toBeNull();
+			expect(buildStatus(catalogue).availability).toEqual({ 1: [1] });
+		}
+	});
+
+	it('reads the pricing', async () => {
+		answer(() => Response.json({ pricing: { currency: 'EUR', primary_ips: [] } }));
+		const catalogue = await hetznerCatalogueSource('token').fetchCatalogue(new Date());
+		expect(catalogue.pricing?.currency).toBe('EUR');
 	});
 });
 
@@ -128,6 +205,12 @@ describe('development catalogue', () => {
 		const catalogue = cloudCatalogueAt(new Date('2026-12-07T10:00:00.000Z'));
 		expect(catalogue.server_types).toHaveLength(CLOUD_FIXTURE.server_types.length);
 		expect(catalogue.locations).toHaveLength(6);
+	});
+
+	it('prices every type in every location that offers it', () => {
+		const catalogue = cloudCatalogueAt(new Date('2026-12-07T10:00:00.000Z'));
+		const pairs = catalogue.server_types.flatMap((t) => t.locations.map((l) => `${l.id}-${t.id}`));
+		expect(Object.keys(buildPrices(catalogue) ?? {}).sort()).toEqual(pairs.sort());
 	});
 
 	it('flips availability over time, deterministically', () => {

@@ -34,6 +34,18 @@ export type SupportMatrix = Record<number, number[]>;
 /** "<locationId>-<serverTypeId>" to when it was last seen available (ISO 8601). */
 export type LastSeenMatrix = Record<string, string>;
 
+/**
+ * Monthly prices in EUR, net of VAT, under the names a Listing uses, so
+ * `monthlyPrice` shows them in the visitor's price view.
+ */
+export interface CloudPrice {
+	/** The server alone, excluding the IPv4 address. */
+	price: number;
+	ipv4_price: number;
+}
+/** "<locationId>-<serverTypeId>" to what the type costs there. */
+export type CloudPriceMatrix = Record<string, CloudPrice>;
+
 export interface CloudStatusData {
 	serverTypes: ServerTypeInfo[];
 	locations: LocationInfo[];
@@ -41,6 +53,8 @@ export interface CloudStatusData {
 	supported: SupportMatrix;
 	lastUpdated: string | null;
 	lastSeenAvailable?: LastSeenMatrix;
+	/** Missing until the engine has read the prices once; pairs without one are left out. */
+	prices?: CloudPriceMatrix;
 }
 
 export interface CloudHistoryQuery {

@@ -28,6 +28,20 @@ export interface HetznerServerType {
 	architecture: string;
 	deprecation: { unavailable_after: string; announced: string } | null;
 	locations: HetznerServerTypeLocation[];
+	prices?: HetznerPrice[];
+}
+
+/** What something costs in one location. Amounts are decimal strings. */
+export interface HetznerPrice {
+	/** Location name, such as "fsn1". */
+	location: string;
+	price_monthly: { net: string; gross: string };
+}
+
+/** The part of `GET /v1/pricing` we read: the address a server's own price leaves out. */
+export interface HetznerPricing {
+	currency: string;
+	primary_ips: { type: 'ipv4' | 'ipv6'; prices: HetznerPrice[] }[];
 }
 
 export interface HetznerLocation {
@@ -45,6 +59,8 @@ export interface HetznerLocation {
 export interface CloudCatalogue {
 	server_types: HetznerServerType[];
 	locations: HetznerLocation[];
+	/** Null when it could not be read; availability does not depend on it. */
+	pricing: HetznerPricing | null;
 }
 
 /** Where the catalogue comes from: the Hetzner API, or the development fixtures. */
@@ -52,10 +68,18 @@ export interface CatalogueSource {
 	fetchCatalogue(now: Date): Promise<CloudCatalogue>;
 }
 
-import type { AvailabilityMatrix, CloudStatusData, LastSeenMatrix, LocationInfo, ServerTypeInfo, SupportMatrix } from '@server-radar/core';
+import type {
+	AvailabilityMatrix,
+	CloudPriceMatrix,
+	CloudStatusData,
+	LastSeenMatrix,
+	LocationInfo,
+	ServerTypeInfo,
+	SupportMatrix,
+} from '@server-radar/core';
 
 // Shared with the app through core; re-exported for the engine's own modules.
-export type { AvailabilityMatrix, CloudStatusData, LastSeenMatrix, LocationInfo, ServerTypeInfo, SupportMatrix };
+export type { AvailabilityMatrix, CloudPriceMatrix, CloudStatusData, LastSeenMatrix, LocationInfo, ServerTypeInfo, SupportMatrix };
 
 export interface AvailabilityChange {
 	serverTypeId: number;
@@ -85,13 +109,27 @@ export function hetznerCatalogueSource(token: string | undefined): CatalogueSour
 				Authorization: `Bearer ${token}`,
 				'User-Agent': 'server-radar (+https://radar.iodev.org)',
 			};
-			const [server_types, locations] = await Promise.all([
+			const [server_types, locations, pricing] = await Promise.all([
 				fetchAllPages<HetznerServerType>('server_types', 'server_types', headers),
 				fetchAllPages<HetznerLocation>('locations', 'locations', headers),
+				fetchPricing(headers).catch((error) => {
+					console.error('[hetzner-cloud] pricing failed', error);
+					return null;
+				}),
 			]);
-			return { server_types, locations };
+			return { server_types, locations, pricing };
 		},
 	};
+}
+
+async function fetchPricing(headers: Record<string, string>): Promise<HetznerPricing> {
+	const response = await fetch(`${HETZNER_API_BASE}/pricing`, { headers });
+	if (!response.ok) {
+		throw new Error(`Failed to fetch pricing: ${response.status} ${await response.text()}`);
+	}
+	const { pricing } = await response.json<{ pricing?: HetznerPricing }>();
+	if (!Array.isArray(pricing?.primary_ips)) throw new Error('Invalid pricing response: missing primary_ips array');
+	return pricing;
 }
 
 async function fetchAllPages<T>(path: string, dataKey: string, headers: Record<string, string>): Promise<T[]> {
@@ -128,7 +166,7 @@ async function fetchAllPages<T>(path: string, dataKey: string, headers: Record<s
 export function buildStatus(
 	catalogue: CloudCatalogue,
 	warn: (message: string) => void = console.warn,
-): Omit<CloudStatusData, 'lastUpdated' | 'lastSeenAvailable'> {
+): Omit<CloudStatusData, 'lastUpdated' | 'lastSeenAvailable' | 'prices'> {
 	const serverTypes: ServerTypeInfo[] = catalogue.server_types
 		.map((st) => ({
 			id: st.id,
@@ -192,6 +230,40 @@ function toMatrix(sets: Map<number, Set<number>>): Record<number, number[]> {
 	const out: Record<number, number[]> = {};
 	for (const [locId, ids] of sets) {
 		out[locId] = [...ids].sort((a, b) => a - b);
+	}
+	return out;
+}
+
+/**
+ * What each type costs in each location, or null when the catalogue cannot say:
+ * the pricing is missing, or not in euro (it follows the account). A type's own
+ * price leaves the IPv4 address out, so a pair without a price for both is
+ * skipped rather than shown too cheap.
+ */
+export function buildPrices(catalogue: CloudCatalogue): CloudPriceMatrix | null {
+	const { pricing } = catalogue;
+	if (pricing?.currency !== 'EUR') return null;
+
+	const ipv4 = monthlyByLocation(pricing.primary_ips.find((p) => p.type === 'ipv4')?.prices);
+	const prices: CloudPriceMatrix = {};
+	for (const st of catalogue.server_types) {
+		const server = monthlyByLocation(st.prices);
+		for (const loc of catalogue.locations) {
+			const price = server.get(loc.name);
+			const ipv4_price = ipv4.get(loc.name);
+			if (price === undefined || ipv4_price === undefined) continue;
+			prices[`${loc.id}-${st.id}`] = { price, ipv4_price };
+		}
+	}
+	return Object.keys(prices).length > 0 ? prices : null;
+}
+
+/** Location name to its monthly net price, to the cent. */
+function monthlyByLocation(prices: HetznerPrice[] = []): Map<string, number> {
+	const out = new Map<string, number>();
+	for (const p of prices) {
+		const net = Number.parseFloat(p.price_monthly?.net);
+		if (Number.isFinite(net)) out.set(p.location, Math.round(net * 100) / 100);
 	}
 	return out;
 }

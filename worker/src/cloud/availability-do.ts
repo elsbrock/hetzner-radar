@@ -14,6 +14,7 @@ import { processCloudChanges } from './alerts';
 import { analyticsEngineHistory, memoryHistory, type AvailabilityHistory, type HistoryQuery } from './history';
 import {
 	AVAILABILITY_ALGORITHM_VERSION,
+	buildPrices,
 	buildStatus,
 	detectChanges,
 	hetznerCatalogueSource,
@@ -21,6 +22,7 @@ import {
 	type AvailabilityChange,
 	type AvailabilityMatrix,
 	type CatalogueSource,
+	type CloudPriceMatrix,
 	type LastSeenMatrix,
 	type ServerTypeInfo,
 	type LocationInfo,
@@ -75,13 +77,14 @@ export class CloudAvailabilityDO extends DurableObject<Env> {
 	async getStatus() {
 		await this.ensureScheduled();
 		const storage = this.ctx.storage;
-		const [serverTypes, locations, availability, supported, lastUpdated, lastSeenAvailable] = await Promise.all([
+		const [serverTypes, locations, availability, supported, lastUpdated, lastSeenAvailable, prices] = await Promise.all([
 			storage.get<ServerTypeInfo[]>('serverTypes'),
 			storage.get<LocationInfo[]>('locations'),
 			storage.get<AvailabilityMatrix>('availability'),
 			storage.get<SupportMatrix>('supported'),
 			storage.get<string>('lastUpdated'),
 			storage.get<LastSeenMatrix>('lastSeenAvailable'),
+			storage.get<CloudPriceMatrix>('prices'),
 		]);
 		return {
 			serverTypes: serverTypes ?? [],
@@ -90,6 +93,7 @@ export class CloudAvailabilityDO extends DurableObject<Env> {
 			supported: supported ?? {},
 			lastUpdated: lastUpdated ?? null,
 			lastSeenAvailable: lastSeenAvailable ?? {},
+			prices: prices ?? {},
 		};
 	}
 
@@ -109,6 +113,7 @@ export class CloudAvailabilityDO extends DurableObject<Env> {
 		const storage = this.ctx.storage;
 		const catalogue = await this.source.fetchCatalogue(now);
 		const built = buildStatus(catalogue);
+		const prices = buildPrices(catalogue);
 
 		const [previous, previousVersion, previousLastSeen] = await Promise.all([
 			storage.get<AvailabilityMatrix>('availability'),
@@ -125,6 +130,8 @@ export class CloudAvailabilityDO extends DurableObject<Env> {
 			lastUpdated: stamp,
 			lastSeenAvailable: updateLastSeen(previousLastSeen ?? {}, built.availability, stamp),
 			availabilityAlgorithmVersion: AVAILABILITY_ALGORITHM_VERSION,
+			// Without new prices the last ones stay: they change a few times a year.
+			...(prices && { prices }),
 		});
 
 		// Across an algorithm version change the stored matrix was built differently,

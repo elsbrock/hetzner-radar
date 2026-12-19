@@ -34,6 +34,29 @@
 					"recommended": false,
 					"deprecation": null
 				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "5.4900000000",
+						"gross": "6.5331000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "5.4900000000",
+						"gross": "6.5331000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "5.4900000000",
+						"gross": "6.5331000000"
+					}
+				}
 			]
 		},
 		{
@@ -69,6 +92,29 @@
 					"available": true,
 					"recommended": false,
 					"deprecation": null
+				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "8.4900000000",
+						"gross": "10.1031000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "8.4900000000",
+						"gross": "10.1031000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "8.4900000000",
+						"gross": "10.1031000000"
+					}
 				}
 			]
 		},
@@ -106,6 +152,29 @@
 					"recommended": false,
 					"deprecation": null
 				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "15.9900000000",
+						"gross": "19.0281000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "15.9900000000",
+						"gross": "19.0281000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "15.9900000000",
+						"gross": "19.0281000000"
+					}
+				}
 			]
 		},
 		{
@@ -141,6 +210,29 @@
 					"available": true,
 					"recommended": false,
 					"deprecation": null
+				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "29.4900000000",
+						"gross": "35.0931000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "29.4900000000",
+						"gross": "35.0931000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "29.4900000000",
+						"gross": "35.0931000000"
+					}
 				}
 			]
 		},
@@ -199,6 +291,50 @@
 					"recommended": false,
 					"deprecation": null
 				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "11.4900000000",
+						"gross": "13.6731000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "11.4900000000",
+						"gross": "13.6731000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "9.4900000000",
+						"gross": "11.2931000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "17.4900000000",
+						"gross": "20.8131000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "17.4900000000",
+						"gross": "20.8131000000"
+					}
+				},
+				{
+					"location": "sin",
+					"price_monthly": {
+						"net": "15.4900000000",
+						"gross": "18.4331000000"
+					}
+				}
 			]
 		},
 		{
@@ -255,6 +391,50 @@
 					"available": true,
 					"recommended": false,
 					"deprecation": null
+				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "19.4900000000",
+						"gross": "23.1931000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "19.4900000000",
+						"gross": "23.1931000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "16.4900000000",
+						"gross": "19.6231000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "31.9900000000",
+						"gross": "38.0681000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "31.9900000000",
+						"gross": "38.0681000000"
+					}
+				},
+				{
+					"location": "sin",
+					"price_monthly": {
+						"net": "26.4900000000",
+						"gross": "31.5231000000"
+					}
 				}
 			]
 		},
@@ -313,6 +493,50 @@
 					"recommended": false,
 					"deprecation": null
 				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "35.4900000000",
+						"gross": "42.2331000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "35.4900000000",
+						"gross": "42.2331000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "29.9900000000",
+						"gross": "35.6881000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "62.4900000000",
+						"gross": "74.3631000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "62.4900000000",
+						"gross": "74.3631000000"
+					}
+				},
+				{
+					"location": "sin",
+					"price_monthly": {
+						"net": "48.9900000000",
+						"gross": "58.2981000000"
+					}
+				}
 			]
 		},
 		{
@@ -369,6 +593,50 @@
 					"available": true,
 					"recommended": false,
 					"deprecation": null
+				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "69.4900000000",
+						"gross": "82.6931000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "69.4900000000",
+						"gross": "82.6931000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "58.9900000000",
+						"gross": "70.1981000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "120.4900000000",
+						"gross": "143.3831000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "120.4900000000",
+						"gross": "143.3831000000"
+					}
+				},
+				{
+					"location": "sin",
+					"price_monthly": {
+						"net": "93.4900000000",
+						"gross": "111.2531000000"
+					}
 				}
 			]
 		},
@@ -427,6 +695,50 @@
 					"recommended": false,
 					"deprecation": null
 				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "129.9900000000",
+						"gross": "154.6881000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "129.9900000000",
+						"gross": "154.6881000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "110.4900000000",
+						"gross": "131.4831000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "237.9900000000",
+						"gross": "283.2081000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "237.9900000000",
+						"gross": "283.2081000000"
+					}
+				},
+				{
+					"location": "sin",
+					"price_monthly": {
+						"net": "171.9900000000",
+						"gross": "204.6681000000"
+					}
+				}
 			]
 		},
 		{
@@ -462,6 +774,29 @@
 					"available": false,
 					"recommended": false,
 					"deprecation": null
+				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "5.9900000000",
+						"gross": "7.1281000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "5.9900000000",
+						"gross": "7.1281000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "5.9900000000",
+						"gross": "7.1281000000"
+					}
 				}
 			]
 		},
@@ -499,6 +834,29 @@
 					"recommended": false,
 					"deprecation": null
 				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "10.4900000000",
+						"gross": "12.4831000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "10.4900000000",
+						"gross": "12.4831000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "10.4900000000",
+						"gross": "12.4831000000"
+					}
+				}
 			]
 		},
 		{
@@ -535,6 +893,29 @@
 					"recommended": false,
 					"deprecation": null
 				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "20.9900000000",
+						"gross": "24.9781000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "20.9900000000",
+						"gross": "24.9781000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "20.9900000000",
+						"gross": "24.9781000000"
+					}
+				}
 			]
 		},
 		{
@@ -570,6 +951,29 @@
 					"available": true,
 					"recommended": false,
 					"deprecation": null
+				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "40.9900000000",
+						"gross": "48.7781000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "40.9900000000",
+						"gross": "48.7781000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "40.9900000000",
+						"gross": "48.7781000000"
+					}
 				}
 			]
 		},
@@ -621,6 +1025,43 @@
 					"recommended": false,
 					"deprecation": null
 				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "42.9900000000",
+						"gross": "51.1581000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "42.9900000000",
+						"gross": "51.1581000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "36.4900000000",
+						"gross": "43.4231000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "43.4900000000",
+						"gross": "51.7531000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "43.4900000000",
+						"gross": "51.7531000000"
+					}
+				}
 			]
 		},
 		{
@@ -671,6 +1112,43 @@
 					"recommended": false,
 					"deprecation": null
 				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "85.9900000000",
+						"gross": "102.3281000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "85.9900000000",
+						"gross": "102.3281000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "72.9900000000",
+						"gross": "86.8581000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "87.4900000000",
+						"gross": "104.1131000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "87.4900000000",
+						"gross": "104.1131000000"
+					}
+				}
 			]
 		},
 		{
@@ -720,6 +1198,217 @@
 					"available": true,
 					"recommended": false,
 					"deprecation": null
+				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "138.4900000000",
+						"gross": "164.8031000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "138.4900000000",
+						"gross": "164.8031000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "117.4900000000",
+						"gross": "139.8131000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "140.9900000000",
+						"gross": "167.7781000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "140.9900000000",
+						"gross": "167.7781000000"
+					}
+				}
+			]
+		},
+		{
+			"id": 17,
+			"name": "ccx43",
+			"description": "CCX43",
+			"cores": 16,
+			"memory": 64,
+			"disk": 360,
+			"storage_type": "local",
+			"cpu_type": "dedicated",
+			"category": "Dedicated vCPU",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "275.9900000000",
+						"gross": "328.4281000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "275.9900000000",
+						"gross": "328.4281000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "234.4900000000",
+						"gross": "279.0431000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "279.4900000000",
+						"gross": "332.5931000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "279.4900000000",
+						"gross": "332.5931000000"
+					}
+				}
+			]
+		},
+		{
+			"id": 18,
+			"name": "ccx53",
+			"description": "CCX53",
+			"cores": 32,
+			"memory": 128,
+			"disk": 600,
+			"storage_type": "local",
+			"cpu_type": "dedicated",
+			"category": "Dedicated vCPU",
+			"architecture": "x86",
+			"deprecation": null,
+			"locations": [
+				{
+					"id": 1,
+					"name": "fsn1",
+					"available": true,
+					"recommended": true,
+					"deprecation": null
+				},
+				{
+					"id": 2,
+					"name": "nbg1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 3,
+					"name": "hel1",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 4,
+					"name": "ash",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				},
+				{
+					"id": 5,
+					"name": "hil",
+					"available": true,
+					"recommended": false,
+					"deprecation": null
+				}
+			],
+			"prices": [
+				{
+					"location": "fsn1",
+					"price_monthly": {
+						"net": "533.4900000000",
+						"gross": "634.8531000000"
+					}
+				},
+				{
+					"location": "nbg1",
+					"price_monthly": {
+						"net": "533.4900000000",
+						"gross": "634.8531000000"
+					}
+				},
+				{
+					"location": "hel1",
+					"price_monthly": {
+						"net": "452.9900000000",
+						"gross": "539.0581000000"
+					}
+				},
+				{
+					"location": "ash",
+					"price_monthly": {
+						"net": "538.4900000000",
+						"gross": "640.8031000000"
+					}
+				},
+				{
+					"location": "hil",
+					"price_monthly": {
+						"net": "538.4900000000",
+						"gross": "640.8031000000"
+					}
 				}
 			]
 		}
@@ -785,5 +1474,104 @@
 			"latitude": 1.352083,
 			"longitude": 103.819836
 		}
-	]
+	],
+	"pricing": {
+		"currency": "EUR",
+		"primary_ips": [
+			{
+				"type": "ipv4",
+				"prices": [
+					{
+						"location": "fsn1",
+						"price_monthly": {
+							"net": "0.5000000000",
+							"gross": "0.5950000000"
+						}
+					},
+					{
+						"location": "nbg1",
+						"price_monthly": {
+							"net": "0.5000000000",
+							"gross": "0.5950000000"
+						}
+					},
+					{
+						"location": "hel1",
+						"price_monthly": {
+							"net": "0.5000000000",
+							"gross": "0.5950000000"
+						}
+					},
+					{
+						"location": "ash",
+						"price_monthly": {
+							"net": "0.5000000000",
+							"gross": "0.5950000000"
+						}
+					},
+					{
+						"location": "hil",
+						"price_monthly": {
+							"net": "0.5000000000",
+							"gross": "0.5950000000"
+						}
+					},
+					{
+						"location": "sin",
+						"price_monthly": {
+							"net": "0.5000000000",
+							"gross": "0.5950000000"
+						}
+					}
+				]
+			},
+			{
+				"type": "ipv6",
+				"prices": [
+					{
+						"location": "fsn1",
+						"price_monthly": {
+							"net": "0.0000000000",
+							"gross": "0.0000000000"
+						}
+					},
+					{
+						"location": "nbg1",
+						"price_monthly": {
+							"net": "0.0000000000",
+							"gross": "0.0000000000"
+						}
+					},
+					{
+						"location": "hel1",
+						"price_monthly": {
+							"net": "0.0000000000",
+							"gross": "0.0000000000"
+						}
+					},
+					{
+						"location": "ash",
+						"price_monthly": {
+							"net": "0.0000000000",
+							"gross": "0.0000000000"
+						}
+					},
+					{
+						"location": "hil",
+						"price_monthly": {
+							"net": "0.0000000000",
+							"gross": "0.0000000000"
+						}
+					},
+					{
+						"location": "sin",
+						"price_monthly": {
+							"net": "0.0000000000",
+							"gross": "0.0000000000"
+						}
+					}
+				]
+			}
+		]
+	}
 }

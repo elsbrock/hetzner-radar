@@ -73,6 +73,11 @@ Change detection compares the stored matrices with the new poll. Changes go to A
 Engine and to cloud alerts. One that fires is disarmed, unless its `keep_until` lies ahead; its emails
 are then at least `CLOUD_ALERT_EMAIL_GAP_HOURS` apart.
 
+Prices come with the same poll: each type's monthly net price per location from
+`server_types[].prices`, and the IPv4 address, which that price leaves out, from
+`GET /v1/pricing`. Availability does not depend on them: when the pricing request fails, the last
+prices stay. Hetzner answers in the account's currency, so anything but EUR is ignored.
+
 ### Which Hetzner endpoints are authoritative
 
 `hetzner-cloud.ts` reads cloud availability from **`GET /v1/server_types`**, using
