@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Listing } from '@server-radar/core';
-import { bestDeals } from './deals';
+import { answer, bestDeals, rankings } from './deals';
 
 function listing(id: number, price: number, extra: Partial<Listing> = {}): Listing {
 	return {
@@ -56,5 +56,48 @@ describe('bestDeals', () => {
 	it('returns at most four per category', () => {
 		const deals = bestDeals(Array.from({ length: 9 }, (_, i) => listing(i + 1, 30 + i)));
 		expect(deals['per-ram']).toHaveLength(4);
+	});
+});
+
+describe('rankings', () => {
+	const standard = (id: number, price: number, extra: Partial<Listing> = {}) =>
+		listing(id, price, { server_type: 'standard', ...extra });
+	const auction = [listing(1, 40), listing(2, 50), listing(3, 60)];
+	const affordable = (...extra: Listing[]) => rankings([...auction, ...extra])['affordable'];
+	const ids = (r: { rows: Listing[] }) => r.rows.map((l) => l.id);
+
+	it('puts the best standard server where its price belongs', () => {
+		expect(ids(affordable(standard(9, 30)))).toEqual([9, 1, 2, 3]);
+		expect(ids(affordable(standard(9, 55)))).toEqual([1, 2, 9, 3]);
+		expect(ids(affordable(standard(9, 90), standard(10, 80)))).toEqual([1, 2, 3, 10]);
+	});
+
+	it('says which is cheaper and by how much, and calls a small gap even', () => {
+		expect(affordable(standard(9, 81.7)).comparison).toEqual({ cheaper: 'auction', pct: 50 });
+		expect(affordable(standard(9, 30)).comparison).toEqual({ cheaper: 'standard', pct: 24 });
+		expect(affordable(standard(9, 41)).comparison?.cheaper).toBe('even');
+	});
+
+	it('compares per unit: a bigger standard server can win on cores and lose on price', () => {
+		const r = rankings([...auction, standard(9, 100, { cpu_cores: 32 })]);
+		expect(r['per-core'].comparison?.cheaper).toBe('standard');
+		expect(r['affordable'].comparison?.cheaper).toBe('auction');
+	});
+
+	it('compares nothing when one side is missing', () => {
+		expect(affordable()).toEqual({ rows: auction, comparison: null });
+		expect(rankings([standard(9, 30)])['affordable']).toEqual({ rows: [], comparison: null });
+		expect(answer(rankings(auction))).toBeNull();
+		expect(answer(rankings([]))).toBeNull();
+	});
+
+	it('answers whether the auction is worth it', () => {
+		expect(answer(rankings([...auction, standard(9, 100, { cpu_cores: 32 })]))).toBe(
+			'Yes for performance, lowest price, memory and NVMe. For cores, one of Hetzner’s standard servers gives you more for the money.'
+		);
+		expect(answer(rankings([...auction, standard(9, 20)]))).toMatch(/^Not right now\. For /);
+		expect(answer(rankings([...auction, standard(9, 40)]))).toBe(
+			'About the same for performance, lowest price, cores, memory and NVMe.'
+		);
 	});
 });

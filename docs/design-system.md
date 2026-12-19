@@ -41,7 +41,7 @@ out a figure that is not known, and the whole bar when there is no data, rather 
 dashes.
 
 `Readout` takes `label`, `value`, `note` and `tone`. The tone is `ink` (the default), `signal`
-for the figure that matters, `good` for a gain to the buyer, or `warn`. One figure per page is
+for the figure that matters, `good` for a gain to the buyer, or `warn`. At most one figure per page is
 `signal`. From `sm` up the figures sit together from the left, each as wide as its value; on a
 phone they go two a row, and a value shrinks only when its characters would not fit its half.
 `src/routes/servers/cpu/+page.svelte` is a short, complete example to start a new page from.
