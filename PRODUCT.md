@@ -27,7 +27,8 @@ page every hour.
    matching server once, by email at most 3 times a day.
 4. **Get a cloud server type where it is sold out.** See which Hetzner Cloud
    server types are available in which location. Get notified when one
-   becomes available.
+   becomes available: once, or for 30 days if the alert's owner asks it to
+   keep watching, then by email at most every 8 hours.
 5. **Let an agent do it.** The same search and alerts over MCP.
 
 ## What success looks like

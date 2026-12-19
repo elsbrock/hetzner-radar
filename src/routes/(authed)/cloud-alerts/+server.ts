@@ -96,7 +96,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			data.alertOn,
 			data.emailNotifications ?? true,
 			data.discordNotifications ?? false,
-			data.webhookNotifications ?? false
+			data.webhookNotifications ?? false,
+			data.keepWatching === true
 		);
 
 		return json({ success: true, alertId });

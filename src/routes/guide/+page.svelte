@@ -294,9 +294,11 @@
 					</p>
 					<p>
 						The same works for cloud capacity: cloud alerts notify you when a server type becomes
-						available in a location you care about, and can disarm themselves after firing so you
-						aren't spammed. All alert features are free — you only need an account so we know where
-						to send the notification.
+						available in a location you care about. They fire once and pause until you re-arm them,
+						or keep watching for 30 days. Cloud stock can change many times a day, so by email you
+						hear from such an alert at most every 8 hours; Discord and webhooks have no limit. All
+						alert features are free — you only need an account so we know where to send the
+						notification.
 					</p>
 				</section>
 

@@ -11,7 +11,7 @@
 	type Entry = { headline: string; datePublished: string };
 	const entries: Entry[] = [
 		{ headline: 'Is the auction worth it right now?', datePublished: '2026-12-19' },
-		{ headline: 'Price alerts that keep watching', datePublished: '2026-12-19' },
+		{ headline: 'Alerts that keep watching', datePublished: '2026-12-19' },
 		{ headline: 'Price history beyond 90 days', datePublished: '2026-12-07' },
 		{ headline: 'Server Radar, rebuilt', datePublished: '2026-12-07' },
 		{ headline: 'Ask your AI assistant about Hetzner servers', datePublished: '2026-07-26' },
@@ -118,12 +118,19 @@
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 19</time>
 					<div>
-						<h3 class="mb-2 text-lg font-semibold text-ink">Price alerts that keep watching</h3>
+						<h3 class="mb-2 text-lg font-semibold text-ink">Alerts that keep watching</h3>
 						<p class="text-base text-ink-2">
 							A <a href="/alerts" class="link">price alert</a> no longer has to close when it fires. Ask
 							it to keep watching and it tells you about every new matching server for 30 days, each one
 							once: by email up to three times a day, on Discord and webhooks without a limit. An alert
 							that has already fired can be set up again from its list of servers.
+						</p>
+						<p class="mt-3 text-base text-ink-2">
+							<a href="/alerts?tab=cloud-alerts" class="link">Cloud alerts</a> can do the same: instead
+							of pausing after the first change, they stay on for 30 days. Discord and webhooks tell you
+							every time. Cloud stock can change many times a day, so an email comes at most every 8 hours
+							and then also names what came back in between and is still in stock. To switch on an alert
+							that is paused, choose Re-arm.
 						</p>
 					</div>
 				</article>

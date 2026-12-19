@@ -1,4 +1,7 @@
+import { ALERT_KEEP_DAYS } from '@server-radar/core';
 import { toDate } from '#lib/format.ts';
+
+const KEEP = `+${ALERT_KEEP_DAYS} days`;
 export const MAX_CLOUD_ALERTS = 3;
 export const MAX_NAME_LENGTH = 100;
 
@@ -14,6 +17,8 @@ export interface CloudAvailabilityAlert {
 	webhook_notifications: boolean;
 	is_armed: boolean;
 	created_at: Date;
+	/** Until when the alert stays armed after firing. Null or past: it fires once and pauses. */
+	keep_until: Date | null;
 }
 
 export interface CloudAlertHistory {
@@ -45,6 +50,7 @@ type CloudAlertRow = {
 	webhook_notifications: number | boolean;
 	is_armed: number | boolean;
 	created_at: string;
+	keep_until: string | null;
 };
 
 type CloudAlertHistoryRow = {
@@ -68,7 +74,8 @@ function parseCloudAlert(raw: CloudAlertRow): CloudAvailabilityAlert {
 		discord_notifications: Boolean(raw.discord_notifications),
 		webhook_notifications: Boolean(raw.webhook_notifications),
 		is_armed: Boolean(raw.is_armed),
-		created_at: toDate(raw.created_at)
+		created_at: toDate(raw.created_at),
+		keep_until: raw.keep_until ? toDate(raw.keep_until) : null
 	};
 }
 
@@ -137,15 +144,16 @@ export async function createCloudAlert(
 	alertOn: 'available' | 'unavailable' | 'both',
 	emailNotifications: boolean = true,
 	discordNotifications: boolean = false,
-	webhookNotifications: boolean = false
+	webhookNotifications: boolean = false,
+	keepWatching: boolean = false
 ): Promise<string> {
 	const alertId = crypto.randomUUID();
 
 	await db
 		.prepare(
 			`INSERT INTO cloud_availability_alert 
-        (id, user_id, name, server_type_ids, location_ids, alert_on, email_notifications, discord_notifications, webhook_notifications) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (id, user_id, name, server_type_ids, location_ids, alert_on, email_notifications, discord_notifications, webhook_notifications, keep_until) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`
 		)
 		.bind(
 			alertId,
@@ -156,7 +164,8 @@ export async function createCloudAlert(
 			alertOn,
 			emailNotifications ? 1 : 0,
 			discordNotifications ? 1 : 0,
-			webhookNotifications ? 1 : 0
+			webhookNotifications ? 1 : 0,
+			keepWatching ? KEEP : null
 		)
 		.run();
 
@@ -175,6 +184,8 @@ export async function updateCloudAlert(
 		emailNotifications?: boolean;
 		discordNotifications?: boolean;
 		webhookNotifications?: boolean;
+		/** True arms it and renews the time it keeps watching; false makes it fire once. */
+		keepWatching?: boolean;
 	}
 ): Promise<void> {
 	const setClauses: string[] = [];
@@ -207,6 +218,15 @@ export async function updateCloudAlert(
 	if (updates.webhookNotifications !== undefined) {
 		setClauses.push('webhook_notifications = ?');
 		values.push(updates.webhookNotifications ? 1 : 0);
+	}
+	if (updates.keepWatching !== undefined) {
+		// Whoever saves it sees what is in stock: nothing left to announce late.
+		setClauses.push("keep_until = datetime('now', ?)", 'missed = NULL');
+		values.push(updates.keepWatching ? KEEP : null);
+		// Its owner is here and asks for the next change: no wait after an earlier email.
+		if (updates.keepWatching) {
+			setClauses.push('is_armed = 1', 'emailed_at = NULL');
+		}
 	}
 
 	if (setClauses.length === 0) return;

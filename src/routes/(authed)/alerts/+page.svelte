@@ -37,7 +37,7 @@
 	import { encodeFilter } from '#lib/filter.ts';
 	import { cellStatus, statusState } from '#lib/cloud.ts';
 	import { refreshEvery } from '#lib/live.ts';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 
 	let { data } = $props();
 
@@ -87,8 +87,21 @@
 	let editing: EditableAlert | null = $state(null);
 	let again: AlertTemplate | null = $state(null);
 	let editOpen = $state(false);
-	let cloudEditing: EditableCloudAlert | null = $state(null);
-	let cloudOpen = $state(false);
+	// `?rearm=<id>`, the link in the email of a cloud alert that paused, opens it to re-arm.
+	const asked = untrack(() =>
+		data.cloudAlerts.active.find((a) => a.id === page.url.searchParams.get('rearm') && !a.is_armed)
+	);
+	let cloudEditing: EditableCloudAlert | null = $state(asked ?? null);
+	let cloudRearm = $state(Boolean(asked));
+	let cloudOpen = $state(Boolean(asked));
+	$effect(() => {
+		// At once: on closing, this would cancel the refresh of the list after saving.
+		if (!address.searchParams.has('rearm')) return;
+		const url = new URL(address.href);
+		url.searchParams.delete('rearm');
+		goto(url, { shallow: true, replace: true, state: page.state });
+	});
+
 	let deleting: { kind: 'price' | 'cloud'; id: string; name: string } | null = $state(null);
 	let deleteOpen = $state(false);
 	let deleteBusy = $state(false);
@@ -197,6 +210,12 @@
 		deleteOpen = true;
 	}
 
+	function openCloud(alert: EditableCloudAlert | null, rearm = false) {
+		cloudEditing = alert;
+		cloudRearm = rearm;
+		cloudOpen = true;
+	}
+
 	/** Deleting or re-arming removes the button that had the focus; carry on from the list. */
 	function focusList() {
 		const heading = tab === 'price-alerts' ? 'price-active' : 'cloud-active';
@@ -215,26 +234,6 @@
 		toast('Cloud alert deleted.', 'success');
 		await invalidateAll();
 		focusList();
-	}
-
-	/** The cloud alert being re-armed, so its button can't be pressed twice. */
-	let rearming: string | null = $state(null);
-
-	async function rearm(id: string) {
-		rearming = id;
-		const response = await fetch(`/cloud-alerts/${id}`, {
-			method: 'PATCH',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ isArmed: true })
-		}).catch(() => null);
-		if (response?.ok) {
-			toast('Alert re-armed. It will fire on the next change.', 'success');
-			await invalidateAll();
-			focusList();
-		} else {
-			toast('Could not re-arm the alert. Please try again.', 'danger');
-		}
-		rearming = null;
 	}
 </script>
 
@@ -262,10 +261,7 @@
 			<Button
 				variant="primary"
 				disabled={!data.cloudStatus || cloudCount >= data.limits.cloud}
-				onclick={() => {
-					cloudEditing = null;
-					cloudOpen = true;
-				}}
+				onclick={() => openCloud(null)}
 			>
 				<Plus class="size-4" /> New cloud alert
 			</Button>
@@ -321,7 +317,7 @@
 
 <ConsoleHeader
 	title="Your alerts"
-	lede="Price alerts fire when a matching server reaches your price: once, or for every new server if you ask them to keep watching. Cloud alerts tell you when Hetzner Cloud capacity changes, and can be re-armed."
+	lede="Price alerts fire when a matching server reaches your price, cloud alerts when Hetzner Cloud capacity changes: once, or for 30 days if you ask them to keep watching."
 	{status}
 	{actions}
 />
@@ -479,7 +475,7 @@
 								<h3 class="flex flex-wrap items-center gap-x-2 font-medium wrap-anywhere text-ink">
 									{alert.name}
 									{#if alert.is_armed}
-										<Badge tone="accent">Armed</Badge>
+										<Badge tone="accent">{keepsWatching(alert) ? 'Keeps watching' : 'Armed'}</Badge>
 									{:else}
 										<Badge>Fired</Badge>
 									{/if}
@@ -498,15 +494,17 @@
 							{@render textCell(
 								'Notifies by',
 								channelList(alert).join(', '),
-								`created ${formatDay(alert.created_at)}`
+								alert.is_armed && alert.keep_until && keepsWatching(alert)
+									? `until ${formatDay(alert.keep_until)}`
+									: `created ${formatDay(alert.created_at)}`
 							)}
 							<div class={ACTIONS}>
 								{#if !alert.is_armed}
 									<Button
 										size="sm"
 										class="mr-1"
-										loading={rearming === alert.id}
-										onclick={() => rearm(alert.id)}
+										disabled={!data.cloudStatus}
+										onclick={() => openCloud(alert, true)}
 									>
 										<RotateCcw class="size-4" /> Re-arm<span class="sr-only"> {alert.name}</span>
 									</Button>
@@ -514,10 +512,7 @@
 								<IconButton
 									label="Edit alert: {alert.name}"
 									disabled={!data.cloudStatus}
-									onclick={() => {
-										cloudEditing = alert;
-										cloudOpen = true;
-									}}
+									onclick={() => openCloud(alert)}
 								>
 									<Pencil class="size-4" />
 								</IconButton>
@@ -576,9 +571,13 @@
 	<CloudAlertDialog
 		bind:open={cloudOpen}
 		alert={cloudEditing}
+		rearm={cloudRearm}
 		status={data.cloudStatus}
 		channels={data.channels}
-		onsaved={invalidateAll}
+		onsaved={async () => {
+			await invalidateAll();
+			if (cloudRearm) focusList();
+		}}
 	/>
 {/if}
 

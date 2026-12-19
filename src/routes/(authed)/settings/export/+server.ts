@@ -70,7 +70,7 @@ export async function GET(event: RequestEvent) {
 				userId
 			),
 			rows(
-				'SELECT id, name, server_type_ids, location_ids, alert_on, is_armed, email_notifications, discord_notifications, webhook_notifications, created_at FROM cloud_availability_alert WHERE user_id = ?',
+				'SELECT id, name, server_type_ids, location_ids, alert_on, is_armed, email_notifications, discord_notifications, webhook_notifications, created_at, keep_until FROM cloud_availability_alert WHERE user_id = ?',
 				userId
 			),
 			rows(

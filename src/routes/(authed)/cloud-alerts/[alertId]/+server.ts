@@ -110,6 +110,10 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 			validUpdates.webhookNotifications = Boolean(updates.webhookNotifications);
 		}
 
+		if (updates.keepWatching !== undefined) {
+			validUpdates.keepWatching = Boolean(updates.keepWatching);
+		}
+
 		// Handle re-arm request
 		if (updates.isArmed === true) {
 			await rearmCloudAlert(env.DB, locals.user.id.toString(), params.alertId);

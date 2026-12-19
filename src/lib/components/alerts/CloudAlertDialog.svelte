@@ -8,11 +8,18 @@
 		email_notifications: boolean;
 		discord_notifications: boolean;
 		webhook_notifications: boolean;
+		is_armed: boolean;
+		/** Until when it keeps watching after it fires; null or past: it fires once. */
+		keep_until: Date | null;
 	}
 </script>
 
 <script lang="ts">
-	import type { CloudStatusData } from '@server-radar/core';
+	import {
+		ALERT_KEEP_DAYS,
+		CLOUD_ALERT_EMAIL_GAP_HOURS,
+		type CloudStatusData
+	} from '@server-radar/core';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Input from '#lib/ui/Input.svelte';
@@ -23,14 +30,17 @@
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { compareTypes, familyOf, typeSpecs } from '#lib/cloud.ts';
+	import { formatDate } from '#lib/format.ts';
 
 	/**
 	 * Creates or edits a cloud availability alert: which server types, where,
 	 * and whether to hear when they become available, unavailable or both.
+	 * `rearm`: arms a paused one again, and suggests to keep it watching.
 	 */
 	let {
 		open = $bindable(false),
 		alert = null,
+		rearm = false,
 		status,
 		channels,
 		initial = null,
@@ -38,6 +48,7 @@
 	}: {
 		open?: boolean;
 		alert?: EditableCloudAlert | null;
+		rearm?: boolean;
 		status: CloudStatusData;
 		channels: { discord: boolean; webhook: boolean };
 		/** Preselection for a new alert, e.g. from the cloud status page. */
@@ -52,6 +63,7 @@
 	let email = $state(true);
 	let discord = $state(false);
 	let webhook = $state(false);
+	let keep = $state(false);
 	let error: string | null = $state(null);
 	let nameError: string | null = $state(null);
 	let nameField: HTMLElement | undefined = $state();
@@ -68,7 +80,16 @@
 		email = alert?.email_notifications ?? true;
 		discord = alert?.discord_notifications ?? false;
 		webhook = alert?.webhook_notifications ?? false;
+		keep = rearm || keptBefore;
 	});
+
+	const keptUntil = formatDate(Date.now() + ALERT_KEEP_DAYS * 86_400_000, {
+		day: 'numeric',
+		month: 'long'
+	});
+	const keptBefore = $derived(
+		Boolean(alert?.is_armed && alert.keep_until && alert.keep_until.getTime() > Date.now())
+	);
 
 	const typeOptions = $derived(
 		status.serverTypes
@@ -107,7 +128,9 @@
 					alertOn,
 					emailNotifications: email,
 					discordNotifications: discord,
-					webhookNotifications: webhook
+					webhookNotifications: webhook,
+					keepWatching: keep,
+					...(rearm && { isArmed: true })
 				})
 			});
 			if (!response.ok) {
@@ -116,7 +139,10 @@
 				return;
 			}
 			open = false;
-			toast(alert ? 'Cloud alert saved.' : 'Cloud alert created.', 'success');
+			toast(
+				rearm ? 'Alert re-armed.' : alert ? 'Cloud alert saved.' : 'Cloud alert created.',
+				'success'
+			);
 			onsaved?.();
 		} catch {
 			error = 'Could not save the alert. Please try again.';
@@ -126,14 +152,44 @@
 	}
 </script>
 
+{#snippet after()}
+	<fieldset class="grid gap-1">
+		<legend class="mb-1 text-label font-medium text-ink">After the first change</legend>
+		<Checkbox
+			bind:checked={keep}
+			label="Keep watching for {ALERT_KEEP_DAYS} days"
+			aria-describedby="cloud-keep-hint"
+		/>
+		<p id="cloud-keep-hint" class="text-label text-ink-2" aria-live="polite">
+			{#if keep}
+				It stays on until {keptUntil}. Discord and webhooks tell you every time; email at most every {CLOUD_ALERT_EMAIL_GAP_HOURS}
+				hours, as stock can change all day.
+				{#if keptBefore}
+					Saving starts the {ALERT_KEEP_DAYS} days again.
+				{:else if alert && !alert.is_armed && !rearm}
+					Saving also re-arms this alert.
+				{/if}
+			{:else if keptBefore}
+				The next change is the last one, then it pauses.
+			{:else if alert && !alert.is_armed && !rearm}
+				It stays paused until you re-arm it.
+			{:else}
+				It fires once, then pauses until you re-arm it.
+			{/if}
+		</p>
+	</fieldset>
+{/snippet}
+
 <Dialog
 	bind:open
-	title={alert ? 'Edit cloud alert' : 'Create cloud alert'}
+	title={rearm ? 'Re-arm cloud alert' : alert ? 'Edit cloud alert' : 'Create cloud alert'}
 	description={alert
 		? undefined
 		: 'Hear when Hetzner Cloud server types become orderable (or stop being) in the locations you pick.'}
 >
 	<div class="grid gap-4">
+		<!-- First when re-arming: it is ticked already, and what most come to decide. -->
+		{#if rearm}{@render after()}{/if}
 		<div bind:this={nameField} class="contents">
 			<Field label="Name" error={nameError}>
 				{#snippet children({ id, describedby, invalid })}
@@ -188,12 +244,13 @@
 				aside={channels.webhook ? undefined : 'set up in Settings'}
 			/>
 		</fieldset>
+		{#if !rearm}{@render after()}{/if}
 		{#if error}<Callout tone="danger">{error}</Callout>{/if}
 	</div>
 	{#snippet footer()}
 		<Button onclick={() => (open = false)}>Cancel</Button>
 		<Button variant="primary" loading={saving} onclick={save}>
-			{alert ? 'Save' : 'Create alert'}
+			{rearm ? 'Re-arm' : alert ? 'Save' : 'Create alert'}
 		</Button>
 	{/snippet}
 </Dialog>
