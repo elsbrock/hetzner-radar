@@ -135,7 +135,7 @@
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	{#if rows.length}
 		<ReadoutBar label="The best CPUs for the money" class="mt-6">{@render figures()}</ReadoutBar>
-		<Panel title="Price against performance" class="mt-8">
+		<Panel title="Price against performance" class="mt-12">
 			<p class="mb-4 max-w-[75ch] text-label text-ink-2">
 				Each CPU model at its cheapest listing right now, per month {prefs.vatLabel}. The orange
 				steps join the CPUs that are fastest at their price: no cheaper CPU scores higher. Pick a
@@ -152,7 +152,7 @@
 		</div>
 	{:else}
 		{#each groups as group (group.vendor)}
-			<Panel flush title={group.vendor} class="mt-8" aria-label="{group.vendor} CPUs">
+			<Panel flush title={group.vendor} class="mt-12" aria-label="{group.vendor} CPUs">
 				<div class="overflow-x-auto">
 					<!-- Fixed column widths, so the AMD and Intel tables line up. -->
 					<table class="table-ui sm:table-fixed">

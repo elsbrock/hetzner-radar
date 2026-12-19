@@ -178,7 +178,7 @@
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<ReadoutBar label="This CPU" class="mt-6">{@render figures()}</ReadoutBar>
 	{#if cheapest}
-		<Panel title="Cheapest right now" class="mt-8">
+		<Panel title="Cheapest right now" class="mt-12">
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 				<div class="min-w-0">
 					<p class="figure text-2xl font-medium text-ink">
@@ -211,7 +211,7 @@
 		</Panel>
 	{/if}
 
-	<Panel title="90-day price history" class="mt-8">
+	<Panel title="90-day price history" class="mt-12">
 		<p class="mb-3 text-label text-ink-2">
 			Lowest and median monthly price per day across the servers with {cpu.displayName}, in your
 			price view.
@@ -220,7 +220,7 @@
 	</Panel>
 
 	{#if variants.length > 0}
-		<Panel title="Common configurations" class="mt-8">
+		<Panel title="Common configurations" class="mt-12">
 			<p class="mb-3 text-label text-ink-2">
 				The configurations it is listed in most, with the cheapest monthly price of each. A row
 				opens the search for this CPU with that much memory.
@@ -254,7 +254,7 @@
 	{/if}
 
 	{#if related.length > 0}
-		<Panel title="Related CPUs" class="mt-8">
+		<Panel title="Related CPUs" class="mt-12">
 			<p class="mb-3 text-label text-ink-2">
 				Other {cpu.vendor} CPUs listed right now, nearest in Geekbench 5 multicore score.
 			</p>

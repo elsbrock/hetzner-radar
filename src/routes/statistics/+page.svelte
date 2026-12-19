@@ -173,8 +173,8 @@
 		</div>
 	{:else}
 		<h2 class="mt-10 text-title">Prices</h2>
-		<div class="mt-4 grid gap-4 lg:grid-cols-2">
-			<Panel title="Price index">
+		<div class="mt-4 grid gap-x-12 gap-y-10 lg:grid-cols-2">
+			<Panel level={3} title="Price index">
 				<p class="mb-3 text-label text-ink-2">
 					Each day’s prices against each configuration’s own median {over}. Below 1 means cheaper
 					than usual.
@@ -186,7 +186,7 @@
 					legend={false}
 				/>
 			</Panel>
-			<Panel title="Servers leaving the auction">
+			<Panel level={3} title="Servers leaving the auction">
 				<p class="mb-3 text-label text-ink-2">
 					Average last price of servers that disappeared that day, sold or withdrawn.
 				</p>
@@ -199,7 +199,7 @@
 					legend={false}
 				/>
 			</Panel>
-			<Panel title="Cheapest GB of RAM">
+			<Panel level={3} title="Cheapest GB of RAM">
 				<p class="mb-3 text-label text-ink-2">
 					The lowest monthly price per GB of memory among that day’s servers.
 				</p>
@@ -210,7 +210,7 @@
 					legend={false}
 				/>
 			</Panel>
-			<Panel title="Cheapest TB of storage">
+			<Panel level={3} title="Cheapest TB of storage">
 				<p class="mb-3 text-label text-ink-2">The lowest monthly price per TB, by drive type.</p>
 				<LineChart
 					label="Lowest monthly price per TB of storage by drive type, by day"
@@ -225,9 +225,9 @@
 			</Panel>
 		</div>
 
-		<h2 class="mt-12 text-title">Volume</h2>
-		<div class="mt-4 grid gap-4 lg:grid-cols-2">
-			<Panel title="Servers by country">
+		<h2 class="mt-16 text-title">Volume</h2>
+		<div class="mt-4 grid gap-x-12 gap-y-10 lg:grid-cols-2">
+			<Panel level={3} title="Servers by country">
 				<LineChart
 					label="Auction servers listed per day by country"
 					series={[
@@ -238,7 +238,7 @@
 					includeZero
 				/>
 			</Panel>
-			<Panel title="Servers by CPU vendor">
+			<Panel level={3} title="Servers by CPU vendor">
 				<LineChart
 					label="Auction servers listed per day by CPU vendor"
 					series={[
@@ -249,7 +249,7 @@
 					includeZero
 				/>
 			</Panel>
-			<Panel title="Most listed CPU models">
+			<Panel level={3} title="Most listed CPU models">
 				<p class="mb-3 text-label text-ink-2">Distinct servers {over}.</p>
 				<BarList
 					label="Most listed CPU models {over}"
@@ -263,7 +263,7 @@
 				/>
 				<a class="link mt-3 inline-block text-sm" href="/servers/cpu">All CPUs</a>
 			</Panel>
-			<Panel title="Busiest datacenters">
+			<Panel level={3} title="Busiest datacenters">
 				<p class="mb-3 text-label text-ink-2">Distinct servers {over}.</p>
 				<BarList
 					label="Auction servers by datacenter {over}"

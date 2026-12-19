@@ -10,6 +10,8 @@
 	type Props = {
 		/** Heading under the rule. */
 		title?: string;
+		/** 2 for a section of the page, 3 for one inside a titled group or a sheet. */
+		level?: 2 | 3;
 		/** Right side of the heading row: controls, a link, a figure. */
 		actions?: Snippet;
 		/** No space between heading and content (tables that start with their own rule). */
@@ -23,6 +25,7 @@
 
 	let {
 		title,
+		level = 2,
 		actions,
 		flush = false,
 		split = false,
@@ -46,10 +49,18 @@
 		<header
 			class={cn(
 				'flex min-h-11 items-center justify-between gap-3 py-2',
+				level === 2 && !split && 'pt-4',
 				split && 'lg:flex-col lg:items-start lg:justify-start lg:pt-4'
 			)}
 		>
-			{#if title}<h2 class="panel-title">{title}</h2>{/if}
+			{#if title}
+				<svelte:element
+					this={`h${level}`}
+					class={level === 2 && !split ? 'text-title' : 'panel-title'}
+				>
+					{title}
+				</svelte:element>
+			{/if}
 			{#if actions}<div class="flex items-center gap-2">{@render actions()}</div>{/if}
 		</header>
 	{/if}

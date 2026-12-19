@@ -7,6 +7,7 @@
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { datacenterName, relativeTime, storageLines } from '#lib/format.ts';
@@ -146,15 +147,15 @@
 				</div>
 			{/if}
 
-			<section>
-				<h3 class="mb-2 text-sm font-semibold">
-					{result.matches.length}
-					{result.matches.length === 1 ? 'server' : 'servers'} matched
-				</h3>
+			<Panel
+				level={3}
+				title="{result.matches.length} {result.matches.length === 1 ? 'server' : 'servers'} matched"
+				class="-mx-5 px-5"
+			>
 				{#if result.matches.length === 0}
 					<p class="text-sm text-ink-2">No match details were recorded for this alert.</p>
 				{:else}
-					<ul class="divide-y divide-line border-y border-line">
+					<ul class="divide-y divide-line border-y border-line text-sm">
 						{#each result.matches as m (m.id)}
 							<li class="flex gap-3 py-3">
 								<div class="min-w-0 flex-1">
@@ -189,7 +190,7 @@
 						{/each}
 					</ul>
 				{/if}
-			</section>
+			</Panel>
 		</div>
 	{/if}
 </Dialog>

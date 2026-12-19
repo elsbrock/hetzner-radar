@@ -405,9 +405,9 @@
 		animation: none;
 	}
 
-	/* A panel's or section's heading: plain, a step above body text. */
+	/* The heading of a section inside a group or a sheet: a step above the rows in it. */
 	.panel-title {
-		font-size: 0.9375rem;
+		font-size: 1rem;
 		font-weight: 600;
 		line-height: 1.3;
 		letter-spacing: -0.005em;

@@ -106,18 +106,23 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
 2. **Mono for figures, Doto for readouts.** Prices and counts in text and tables are
    `.figure`. Doto appears only at display size: a page's key figures in a `ReadoutBar`, and
    the landing console's clock and countdowns.
-3. **Rules, not boxes.** A list is `ul.border-t.border-line-strong` with
-   `li.border-b.border-line` rows. In a clickable row, the link covers the row with
+3. **Rules, not boxes.** The strong rule belongs to the section, one each: above the title in a
+   `Panel`, or under a title that has none, as the top of its list. Everything inside a section
+   is divided by `line`: a list's rows are `li.border-b.border-line`. In a clickable row, the link covers the row with
    `after:absolute after:inset-0` and draws its focus ring on that layer.
-4. **One container.** Paper content sits in `mx-auto max-w-7xl px-4 sm:px-6`. A console spans
+4. **A title outranks what it names.** A page's sections have `text-title` (`Panel`); sections
+   inside a titled group or a sheet have `.panel-title` (`Panel level={3}`). Rows below a title
+   are never its size or larger, and the space before a section is more than any space inside
+   it. In a sheet a section's rule runs edge to edge (`class="-mx-5 px-5"`).
+5. **One container.** Paper content sits in `mx-auto max-w-7xl px-4 sm:px-6`. A console spans
    the full width and has the same container inside it. The auth pages (sign-in, consent,
    sign-out) are the exception: their layout centres one narrow column between header and
    footer.
-5. **Nothing scrolls inside a chart or its table view.** A wide table may scroll sideways on a
+6. **Nothing scrolls inside a chart or its table view.** A wide table may scroll sideways on a
    phone only as a last resort, with `scroll-fade`.
-6. **Every page works from 360px wide**, in both themes.
-7. **No component libraries.** A missing primitive goes in `src/lib/ui` and on `/design`.
-8. **Everything clickable shows it.** Links, buttons, `summary`, form controls and the
+7. **Every page works from 360px wide**, in both themes.
+8. **No component libraries.** A missing primitive goes in `src/lib/ui` and on `/design`.
+9. **Everything clickable shows it.** Links, buttons, `summary`, form controls and the
    interactive roles get the pointer cursor from the base styles; anything else made clickable
    adds `cursor-pointer`. On hover, a control or row with a shape fills `surface-2` and its text
    turns `ink`, and the primary button deepens to `signal-strong`. A segment or tab, whose
@@ -131,7 +136,7 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
 - **Headers and figures:**
   - `ConsoleHeader` for the console, and `ReadoutBar` of `Readout`s for the figures under it;
   - `PageHeader` for paper pages, with `rule={false}` when the first section brings its own rule;
-  - `Panel`, a titled section under a rule: `split` puts the title beside the content, and
+  - `Panel`, a titled section under a rule: `level={3}` inside a group or a sheet, `split` puts the title beside the content, and
     `flush` drops the space above the content, for a table that brings its own (the CPU
     index is `Panel flush` around a `.table-ui`).
 - **Actions and status:**

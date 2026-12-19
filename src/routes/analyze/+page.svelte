@@ -314,7 +314,7 @@
 
 {#snippet filterHeader()}
 	<div class="flex items-center justify-between gap-2">
-		<h2 class="text-sm font-semibold">Filter</h2>
+		<h2 class="panel-title">Filter</h2>
 		{#if !isDefault}
 			<Button variant="ghost" size="sm" onclick={reset}>
 				<RotateCcw class="size-3.5" /> Reset

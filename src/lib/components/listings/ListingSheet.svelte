@@ -7,6 +7,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import Comparables from './Comparables.svelte';
 	import LineChart from '#lib/charts/LineChart.svelte';
@@ -131,7 +132,7 @@
 			? `Auction #${listing.id} · ${datacenterName(listing.datacenter)}`
 			: `Standard server · ${datacenterName(listing.datacenter)}`}
 	>
-		<div class="grid gap-6">
+		<div class="grid gap-7">
 			<section>
 				<p class="text-label text-ink-3">Monthly price · {prefs.vatLabel}</p>
 				<p class="mt-0.5 text-[2rem] leading-tight font-semibold">{prefs.price(total)}</p>
@@ -192,8 +193,7 @@
 				{/if}
 			</div>
 
-			<section>
-				<h3 class="mb-2 text-sm font-semibold">Specification</h3>
+			<Panel level={3} title="Specification" class="-mx-5 px-5">
 				<dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[8rem_1fr]">
 					{#each specs as [term, value] (term)}
 						<dt class="text-ink-3">{term}</dt>
@@ -205,10 +205,9 @@
 						{#each extras as extra (extra)}<Badge>{extra}</Badge>{/each}
 					</div>
 				{/if}
-			</section>
+			</Panel>
 
-			<section>
-				<h3 class="mb-2 text-sm font-semibold">Price history</h3>
+			<Panel level={3} title="Price history" class="-mx-5 px-5">
 				{#if historyError}
 					<Callout tone="danger">
 						The price history and comparable servers could not be loaded.
@@ -249,13 +248,14 @@
 						].filter((s) => s.points.length) as LineSeries[]}
 					/>
 				{/if}
-			</section>
+			</Panel>
 
 			{#if listings.length > 1}
-				<section>
-					<h3 class="mb-2 text-sm font-semibold">
-						Same configuration · {listings.length} offers
-					</h3>
+				<Panel
+					level={3}
+					title={`Same configuration · ${listings.length} offers`}
+					class="-mx-5 px-5"
+				>
 					<table class="table-ui">
 						<tbody>
 							{#each listings as offer (offer.id)}
@@ -277,7 +277,7 @@
 							{/each}
 						</tbody>
 					</table>
-				</section>
+				</Panel>
 			{/if}
 
 			{#if history?.comparable}
@@ -287,12 +287,11 @@
 			{/if}
 
 			{#if listing.information.length}
-				<section>
-					<h3 class="mb-2 text-sm font-semibold">Hetzner’s description</h3>
+				<Panel level={3} title="Hetzner’s description" class="-mx-5 px-5">
 					<ul class="list-disc pl-5 text-sm text-ink-2">
 						{#each listing.information as line, i (i)}<li>{line}</li>{/each}
 					</ul>
-				</section>
+				</Panel>
 			{/if}
 		</div>
 	</Dialog>

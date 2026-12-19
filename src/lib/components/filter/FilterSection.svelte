@@ -20,9 +20,9 @@
 	});
 </script>
 
-<details class="group border-b border-line py-3" bind:open={expanded}>
+<details class="group border-b border-line-strong py-3" bind:open={expanded}>
 	<summary
-		class="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm font-medium text-ink select-none [&::-webkit-details-marker]:hidden"
+		class="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm font-semibold text-ink select-none [&::-webkit-details-marker]:hidden"
 	>
 		<span class="flex items-center gap-2">
 			{title}

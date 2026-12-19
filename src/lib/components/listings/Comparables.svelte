@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { monthlyPrice } from '@server-radar/core';
 	import Badge from '#lib/ui/Badge.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { storageLines } from '#lib/format.ts';
 	import type { Comparable } from '#lib/comparable.ts';
@@ -33,34 +34,28 @@
 		'font-medium text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--focus)';
 </script>
 
-{#snippet heading(title: string, what: string, total: number, filter: string | null)}
-	<div class="mb-1 flex items-baseline justify-between gap-4">
-		<h3 class="text-sm font-semibold">{title}</h3>
-		{#if filter}
-			<a
-				class="link text-label whitespace-nowrap"
-				href={href(filter)}
-				aria-label="Show all {total} {what}"
-			>
-				Show all <span class="figure">{total}</span>
-			</a>
-		{/if}
-	</div>
+{#snippet showAll(what: string, total: number, filter: string)}
+	<a
+		class="link text-label whitespace-nowrap"
+		href={href(filter)}
+		aria-label="Show all {total} {what}"
+	>
+		Show all <span class="figure">{total}</span>
+	</a>
 {/snippet}
 
-<section>
-	{@render heading(
-		'Comparable configurations',
-		'comparable servers',
-		configurations.total,
-		configurations.rows.length ? configurations.filter : null
-	)}
+<Panel level={3} title="Comparable configurations" class="-mx-5 px-5">
+	{#snippet actions()}
+		{#if configurations.rows.length}
+			{@render showAll('comparable servers', configurations.total, configurations.filter)}
+		{/if}
+	{/snippet}
 	{#if configurations.rows.length}
 		<p class="mb-2 text-label text-ink-3">
 			{hasOthers ? 'CPUs within 15% in speed' : 'The same CPU'}, {memory} of memory and similar storage.
 			Cheapest first.
 		</p>
-		<ul class="border-t border-line-strong text-sm">
+		<ul class="border-t border-line text-sm">
 			{#each configurations.rows as c (c.listing.id)}
 				{@const l = c.listing}
 				{@const name = `${l.cpu_count > 1 ? `${l.cpu_count}× ` : ''}${l.cpu}`}
@@ -85,15 +80,14 @@
 	{:else}
 		<p class="text-sm text-ink-2">No comparable configuration is listed right now.</p>
 	{/if}
-</section>
+</Panel>
 
-<section>
-	{@render heading(
-		'Comparable CPUs',
-		'servers with these CPUs',
-		cpus.total,
-		hasOthers ? cpus.filter : null
-	)}
+<Panel level={3} title="Comparable CPUs" class="-mx-5 px-5">
+	{#snippet actions()}
+		{#if hasOthers}
+			{@render showAll('servers with these CPUs', cpus.total, cpus.filter)}
+		{/if}
+	{/snippet}
 	<p class="mb-2 text-label text-ink-3">
 		{#if hasOthers}
 			Within 15% in Geekbench 5 multi-core score, with at least {comparable.ram[0]} GB of memory.
@@ -102,7 +96,7 @@
 		{/if}
 	</p>
 	{#if cpus.rows.length}
-		<ul class="border-t border-line-strong text-sm">
+		<ul class="border-t border-line text-sm">
 			{#each cpus.rows as c (c.cpu)}
 				<li class={row}>
 					<div class="min-w-0">
@@ -123,4 +117,4 @@
 			{/each}
 		</ul>
 	{/if}
-</section>
+</Panel>
