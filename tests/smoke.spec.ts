@@ -145,6 +145,27 @@ test('a double-click on a server leaves its details open', async ({ page }) => {
 	await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('picking an identical server updates the price in view', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await page.getByText('Group identical').first().click();
+	await page
+		.locator('tr.cursor-pointer', { hasText: /\+\d+ more/ })
+		.first()
+		.click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet.getByRole('heading', { level: 3 })).toHaveText([
+		/^Identical servers/,
+		'Price history',
+		'Comparable configurations',
+		'Comparable CPUs',
+		'Specification'
+	]);
+	const offer = sheet.locator('tbody tr').nth(1);
+	const price = (await offer.locator('td').last().innerText()).trim();
+	await offer.getByRole('button').click();
+	await expect(sheet.getByText(price, { exact: true }).first()).toBeInViewport();
+});
+
 test('a comparable search shows as many servers as it says', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	await page.locator('tr.cursor-pointer').first().click();

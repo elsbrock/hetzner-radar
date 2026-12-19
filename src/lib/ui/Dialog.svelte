@@ -77,7 +77,7 @@
 	<header class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
 		<div class="min-w-0">
 			<h2 id={titleId} class="text-lg leading-tight font-semibold">{title}</h2>
-			{#if description}<p class="mt-1 text-sm text-ink-2">{description}</p>{/if}
+			{#if description}<p class="mt-1 text-sm whitespace-pre-line text-ink-2">{description}</p>{/if}
 		</div>
 		<button
 			type="button"

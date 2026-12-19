@@ -53,7 +53,6 @@
 	{#if configurations.rows.length}
 		<p class="mb-2 text-label text-ink-3">
 			{hasOthers ? 'CPUs within 15% in speed' : 'The same CPU'}, {memory} of memory and similar storage.
-			Cheapest first.
 		</p>
 		<ul class="border-t border-line text-sm">
 			{#each configurations.rows as c (c.listing.id)}

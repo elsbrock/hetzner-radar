@@ -43,6 +43,12 @@
 		void listings;
 		return null;
 	});
+	/** Identical servers shown before "Show all": the cheapest few. */
+	const OFFERS = 4;
+	let allOffers = $derived.by(() => {
+		void listings;
+		return false;
+	});
 	const listing = $derived(listings.find((l) => l.id === activeId) ?? listings[0]);
 
 	type Prices = { day: string; price: number }[];
@@ -110,6 +116,15 @@
 		] as [string, string][];
 	});
 
+	/** Which server this is, in the header: the full specification comes last. */
+	const summary = $derived(
+		listing
+			? [`${listing.ram_size} GB${listing.is_ecc ? ' ECC' : ''}`, ...storageLines(listing)].join(
+					' · '
+				)
+			: ''
+	);
+
 	const extras = $derived(
 		listing
 			? [
@@ -127,10 +142,8 @@
 	<Dialog
 		bind:open
 		variant="sheet"
-		title={listing.cpu}
-		description={listing.server_type === 'auction'
-			? `Auction #${listing.id} · ${datacenterName(listing.datacenter)}`
-			: `Standard server · ${datacenterName(listing.datacenter)}`}
+		title={`${listing.cpu_count > 1 ? `${listing.cpu_count}× ` : ''}${listing.cpu}`}
+		description={`${summary}\n${listing.server_type === 'auction' ? `Auction #${listing.id}` : 'Standard server'} · ${datacenterName(listing.datacenter)}`}
 	>
 		<div class="grid gap-7">
 			<section>
@@ -193,19 +206,36 @@
 				{/if}
 			</div>
 
-			<Panel level={3} title="Specification" class="-mx-5 px-5">
-				<dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[8rem_1fr]">
-					{#each specs as [term, value] (term)}
-						<dt class="text-ink-3">{term}</dt>
-						<dd class="text-ink">{value}</dd>
-					{/each}
-				</dl>
-				{#if extras.length}
-					<div class="mt-2 flex flex-wrap gap-1">
-						{#each extras as extra (extra)}<Badge>{extra}</Badge>{/each}
-					</div>
-				{/if}
-			</Panel>
+			{#if listings.length > 1}
+				<Panel level={3} title={`Identical servers · ${listings.length}`} class="-mx-5 px-5">
+					<table class="table-ui">
+						<tbody>
+							{#each allOffers ? listings : listings.slice(0, OFFERS) as offer (offer.id)}
+								<tr
+									class="cursor-pointer {offer.id === listing.id ? 'bg-surface' : ''}"
+									onclick={() => (activeId = offer.id)}
+								>
+									<td>
+										<button
+											type="button"
+											class="text-left underline-offset-2 hover:underline"
+											onclick={() => (activeId = offer.id)}
+										>
+											{datacenterName(offer.datacenter)}
+										</button>
+									</td>
+									<td class="figure text-right">{prefs.price(monthlyPrice(offer, prefs.view))}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+					{#if listings.length > OFFERS && !allOffers}
+						<Button size="sm" variant="ghost" class="mt-2" onclick={() => (allOffers = true)}>
+							Show all {listings.length}
+						</Button>
+					{/if}
+				</Panel>
+			{/if}
 
 			<Panel level={3} title="Price history" class="-mx-5 px-5">
 				{#if historyError}
@@ -213,7 +243,7 @@
 						The price history and comparable servers could not be loaded.
 					</Callout>
 				{:else if !history}
-					<Skeleton class="h-40 w-full" />
+					<Skeleton class="h-64 w-full" />
 				{:else if history.state === 'unavailable'}
 					<p class="text-sm text-ink-2">The price history is unavailable right now.</p>
 				{:else if history.configuration.length < 2}
@@ -250,49 +280,31 @@
 				{/if}
 			</Panel>
 
-			{#if listings.length > 1}
-				<Panel
-					level={3}
-					title={`Same configuration · ${listings.length} offers`}
-					class="-mx-5 px-5"
-				>
-					<table class="table-ui">
-						<tbody>
-							{#each listings as offer (offer.id)}
-								<tr
-									class="cursor-pointer {offer.id === listing.id ? 'bg-surface' : ''}"
-									onclick={() => (activeId = offer.id)}
-								>
-									<td>
-										<button
-											type="button"
-											class="text-left underline-offset-2 hover:underline"
-											onclick={() => (activeId = offer.id)}
-										>
-											{datacenterName(offer.datacenter)}
-										</button>
-									</td>
-									<td class="figure text-right">{prefs.price(monthlyPrice(offer, prefs.view))}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</Panel>
-			{/if}
-
 			{#if history?.comparable}
 				<Comparables comparable={history.comparable} />
 			{:else if !history && !historyError}
 				<Skeleton class="h-64 w-full" />
 			{/if}
 
-			{#if listing.information.length}
-				<Panel level={3} title="Hetzner’s description" class="-mx-5 px-5">
+			<Panel level={3} title="Specification" class="-mx-5 px-5">
+				<dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[8rem_1fr]">
+					{#each specs as [term, value] (term)}
+						<dt class="text-ink-3">{term}</dt>
+						<dd class="text-ink">{value}</dd>
+					{/each}
+				</dl>
+				{#if extras.length}
+					<div class="mt-2 flex flex-wrap gap-1">
+						{#each extras as extra (extra)}<Badge>{extra}</Badge>{/each}
+					</div>
+				{/if}
+				{#if listing.information.length}
+					<h4 class="mt-5 mb-1.5 text-label font-medium text-ink-2">Hetzner’s description</h4>
 					<ul class="list-disc pl-5 text-sm text-ink-2">
 						{#each listing.information as line, i (i)}<li>{line}</li>{/each}
 					</ul>
-				</Panel>
-			{/if}
+				{/if}
+			</Panel>
 		</div>
 	</Dialog>
 {/if}
