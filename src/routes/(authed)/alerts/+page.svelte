@@ -265,7 +265,7 @@
 						{#each data.alerts.triggered as fired (fired.id)}
 							<tr>
 								<td class="font-medium">{fired.name}</td>
-								<td class="whitespace-nowrap text-ink-2">
+								<td class="text-ink-2 sm:whitespace-nowrap">
 									{relativeTime(fired.triggered_at)}
 									{#if fired.firings > 1}
 										<span class="block text-label text-ink-3">latest of {fired.firings}</span>
@@ -285,7 +285,7 @@
 											matchesOpen = true;
 										}}
 									>
-										<Server class="size-4" /> Servers
+										<Server class="size-4" /><span class="max-sm:sr-only">Servers</span>
 									</Button>
 								</td>
 							</tr>
