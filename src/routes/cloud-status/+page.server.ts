@@ -1,7 +1,9 @@
 import { env } from 'cloudflare:workers';
 import type { CloudStatusData } from '@server-radar/core';
 import { getUser } from '#lib/api/backend/user.ts';
+import { auctionsByMemory } from '#lib/cloud-compare.ts';
 import { buildCloudStatusInsights } from '#lib/cloud-insights.ts';
+import { getSnapshot } from '#lib/server/data.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, depends }) => {
@@ -15,6 +17,8 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 		console.error('[cloud-status] engine status failed', error);
 	}
 
+	const { snapshot, state } = await getSnapshot(env?.DATA);
+
 	// The alert dialog offers the channels the user has set up.
 	let channels = { discord: false, webhook: false };
 	if (locals.user && env?.DB) {
@@ -25,6 +29,8 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 	return {
 		status,
 		insights: buildCloudStatusInsights(status),
+		/** Cheapest auction server per memory size; none while the listings are old or missing. */
+		auctions: state === 'fresh' && snapshot ? auctionsByMemory(snapshot.listings) : {},
 		signedIn: Boolean(locals.user),
 		channels
 	};

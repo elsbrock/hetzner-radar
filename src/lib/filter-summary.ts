@@ -166,7 +166,7 @@ function range(
 	return `${fmt(lo)}–${fmt(hi)}`;
 }
 
-function shortCpu(cpu: string): string {
+export function shortCpu(cpu: string): string {
 	return cpu.replace(/^(AMD|Intel)\s+/i, '');
 }
 

@@ -16,6 +16,7 @@
 	import Seo from '#lib/components/shell/Seo.svelte';
 	import LiveStatus from '#lib/components/shell/LiveStatus.svelte';
 	import CloudAlertDialog from '#lib/components/alerts/CloudAlertDialog.svelte';
+	import CloudOrAuction from '#lib/components/cloud/CloudOrAuction.svelte';
 	import Heatmap from '#lib/charts/Heatmap.svelte';
 	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
 	import Readout from '#lib/ui/Readout.svelte';
@@ -23,6 +24,7 @@
 	import Switch from '#lib/ui/Switch.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Input from '#lib/ui/Input.svelte';
+	import Panel from '#lib/ui/Panel.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -34,6 +36,7 @@
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { refreshEvery } from '#lib/live.ts';
 	import { scrollFade } from '#lib/ui/scroll-fade.ts';
+	import { compareByMemory } from '#lib/cloud-compare.ts';
 	import { SUPPORTED_VS_AVAILABLE_NOTE } from '#lib/cloud-insights.ts';
 	import {
 		HISTORY_RANGES,
@@ -164,6 +167,7 @@
 	}
 
 	const hasPrices = $derived(Object.keys(status?.prices ?? {}).length > 0);
+	const comparison = $derived(status ? compareByMemory(status, data.auctions, prefs.view) : []);
 	const priceNote = $derived(
 		`per month, ${prefs.vatLabel}${prefs.includeIpv4 ? ', with IPv4' : ''}`
 	);
@@ -648,11 +652,10 @@
 			</div>
 			<p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-ink-3">
 				<span class="flex items-center gap-1.5">
-					<span class="dot" data-state="available"></span> In stock{#if hasPrices}<span
-							class="max-sm:hidden"
-						>
-							, with the price there
-						</span>{/if}
+					<span class="dot" data-state="available"></span>
+					<span>
+						In stock{#if hasPrices}<span class="max-sm:hidden">, with the price there</span>{/if}
+					</span>
 				</span>
 				<span class="flex items-center gap-1.5">
 					<span class="dot" data-state="supported"></span> Out of stock, with time since last in stock
@@ -662,6 +665,20 @@
 				</span>
 				{#if hasPrices}<span>Prices {priceNote}</span>{/if}
 			</p>
+		{/if}
+
+		{#if comparison.length}
+			<Panel title="Cloud or auction?" split class="mt-12">
+				<p class="mb-4 max-w-prose text-sm text-ink-2">
+					The cheapest cloud type in stock against the cheapest dedicated server in Hetzner’s
+					auction, by memory. Both in Germany or Finland, x86 only. Prices {priceNote}.
+				</p>
+				<CloudOrAuction
+					rows={comparison}
+					oncloud={({ type, location }) =>
+						openHistory({ kind: 'pair', serverTypeId: type.id, locationId: location.id })}
+				/>
+			</Panel>
 		{/if}
 
 		<p class="mt-6 max-w-prose text-label text-ink-3">{SUPPORTED_VS_AVAILABLE_NOTE}</p>
