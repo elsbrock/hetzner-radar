@@ -143,6 +143,10 @@ test('the search opens on servers, and can show only the ones below usual', asyn
 	const all = await tab.innerText();
 	await page.getByRole('button', { name: /^Show only th/ }).click();
 	await expect(tab).not.toHaveText(all);
+	await expect(page).toHaveURL(/deals=1/);
+	await page.reload({ waitUntil: 'networkidle' });
+	await expect(page.getByRole('button', { name: /^Remove Below usual price/ })).toBeVisible();
+	await expect(tab).not.toHaveText(all);
 	for (const text of await rows.allInnerTexts()) expect(text).toMatch(/90-day low|below usual/);
 	await page.getByRole('button', { name: /^Remove Below usual price/ }).click();
 	await expect(tab).toHaveText(all);

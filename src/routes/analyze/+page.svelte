@@ -27,6 +27,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Hint from '#lib/ui/Hint.svelte';
 	import Input from '#lib/ui/Input.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -70,7 +71,7 @@
 	);
 	let maxPrice = $state('');
 	/** Only servers below their usual price. */
-	let dealsOnly = $state(false);
+	let dealsOnly = $state(page.url.searchParams.get('deals') === '1');
 	/** What each machine usually costs, by configKey; null while it loads, empty on failure. */
 	let contexts: Record<string, PriceContext> | null = $state(null);
 
@@ -107,12 +108,12 @@
 	// sheet, replaces the current filter, and Back restores the one before: the
 	// address carries every filter but the default. The page's own address
 	// updates (shallow goto) and the minute's refresh are not navigations.
-	afterNavigate(({ type, shallow }) => {
+	afterNavigate(({ type, shallow, to }) => {
 		if (shallow && type === 'goto') return;
 		if (type === 'enter') return;
 		if (data.urlFilter) filter = data.urlFilter;
 		else if (type === 'popstate') filter = createDefaultFilter();
-		dealsOnly = false;
+		dealsOnly = to?.url.searchParams.get('deals') === '1';
 		sheetOpen = false;
 	});
 
@@ -126,6 +127,7 @@
 		const sortKey = sort;
 		const group = grouped;
 		const shown = view;
+		const only = dealsOnly;
 		if (!ready) return;
 		const timer = setTimeout(() => {
 			storeFilter(current);
@@ -138,6 +140,8 @@
 			else url.searchParams.delete('group');
 			if (shown === 'history') url.searchParams.set('view', shown);
 			else url.searchParams.delete('view');
+			if (only) url.searchParams.set('deals', '1');
+			else url.searchParams.delete('deals');
 			if (url.search !== address.search)
 				goto(url, { shallow: true, replace: true, state: page.state });
 		}, 300);
@@ -162,7 +166,8 @@
 	const deals = $derived(fitting.filter(isDeal));
 	/** Whether any server here has a usual price to compare with. */
 	const comparable = $derived(fitting.some((l) => verdict(l)));
-	const matching = $derived(dealsOnly ? deals : fitting);
+	/** Everything that fits while the comparison loads, so a link to the deals does not open on "none". */
+	const matching = $derived(dealsOnly && contexts ? deals : fitting);
 
 	/**
 	 * Each part of the search, with how many more servers its removal would show.
@@ -257,10 +262,12 @@
 		resultsTop?.focus();
 	}
 
+	/** An alert watches the whole filter, so its price starts from the cheapest of that, not of the deals. */
 	function alertForSearch() {
+		const lowest = Math.min(...fitting.map((l) => monthlyPrice(l, prefs.view)));
 		createAlert(
 			$state.snapshot(filter) as ServerFilter,
-			prices.length ? Math.floor(display(prices[0])) : null
+			fitting.length ? Math.floor(display(lowest)) : null
 		);
 	}
 
@@ -370,7 +377,7 @@
 						class="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-1.5 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
 					>
 						<Button size="sm" class="lg:hidden" onclick={() => (filtersOpen = true)}>
-							<SlidersHorizontal class="size-4" /> Filter
+							<SlidersHorizontal class="size-4 max-[380px]:hidden" /> Filter
 							{#if chips.length}<span
 									class="figure rounded-full bg-signal px-1.5 text-[0.6875rem] leading-4 text-signal-ink"
 								>
@@ -383,7 +390,7 @@
 								aria-label="Sort by"
 								bind:value={sort}
 								options={SORT_OPTIONS}
-								class="w-44 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
+								class="w-44 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 [&>select]:text-ellipsis"
 							/>
 							<!-- On phones these and Share live in the filter sheet, so the sort label fits one row. -->
 							<div class="contents max-sm:hidden">{@render viewControls()}</div>
@@ -421,7 +428,9 @@
 						</div>
 					{/if}
 
-					<div class="mt-3 mb-2 flex flex-wrap justify-between gap-x-6 gap-y-1 text-label">
+					<div
+						class="mt-3 mb-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-label"
+					>
 						<p
 							bind:this={resultsTop}
 							tabindex="-1"
@@ -434,14 +443,14 @@
 									? ` in ${groups.length} ${groups.length === 1 ? 'configuration' : 'configurations'}`
 									: ''} · prices per month, {priceTerms}
 							{:else}
-								Price per month of servers matching the filter{historyRanges.length > 1
-									? ''
-									: ', last 90 days'}, {priceTerms}
+								Price per month of every server matching the filter{dealsOnly || limit !== null
+									? ', whatever its price'
+									: ''}{historyRanges.length > 1 ? '' : ', last 90 days'} · {priceTerms}
 							{/if}
 						</p>
 						{#if view === 'list' && !dealsOnly}
 							<!-- A line of its own until it fits beside the count, held while the comparison loads, so the list does not move. -->
-							<p class="text-ink-2 max-xl:w-full">
+							<p class="flex min-h-5 flex-wrap items-center gap-x-1.5 text-ink-2 max-xl:w-full">
 								{#if contexts === null}
 									<span aria-hidden="true">&nbsp;</span>
 								{:else if deals.length}
@@ -451,12 +460,15 @@
 											? 'is below its usual price'
 											: 'are below their usual price'}
 									</span>
-									<button type="button" class="link ml-1" onclick={showDeals}>
+									<Hint
+										text="Usual is what the same machine costs on a typical day: its cheapest price each day, over the last 90 days."
+									/>
+									<button type="button" class="link" onclick={showDeals}>
 										Show only {deals.length === 1 ? 'this one' : 'these'}
 									</button>
 								{:else if comparable}
 									None is below its usual price now.
-									<button type="button" class="link ml-1" onclick={alertForSearch}>
+									<button type="button" class="link" onclick={alertForSearch}>
 										Get an alert
 									</button>
 								{:else if sort === 'low'}
@@ -470,7 +482,9 @@
 						<PriceHistory {filter} range={historyRange} onranges={(r) => (historyRanges = r)} />
 					{:else if matching.length === 0}
 						<EmptyState title="No servers match this filter" icon={SearchX}>
-							{#if ways.length}
+							{#if dealsOnly && fitting.length && !comparable}
+								These servers have no usual price to compare with, so none can be below it.
+							{:else if ways.length}
 								Drop one part of it to see servers again. Or create an alert, and we’ll tell you
 								once a matching server shows up.
 							{:else}
@@ -517,9 +531,11 @@
 {/snippet}
 
 <Dialog bind:open={filtersOpen} variant="sheet" title="Filter">
-	<div class="mb-4 flex flex-wrap items-center gap-3 border-b border-line pb-4 sm:hidden">
-		{@render viewControls()}
-	</div>
+	{#if view === 'list'}
+		<div class="mb-4 flex flex-wrap items-center gap-3 border-b border-line pb-4 sm:hidden">
+			{@render viewControls()}
+		</div>
+	{/if}
 	<!-- Share sits here on phones; in the bar from sm. -->
 	<div class="-mt-2 mb-1 flex items-center {isDefault ? 'sm:hidden' : ''}">
 		<Button size="sm" variant="ghost" class="sm:hidden" onclick={copyLink}>
