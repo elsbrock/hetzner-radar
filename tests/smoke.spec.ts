@@ -253,6 +253,19 @@ test('Back closes the sidebar and keeps the search', async ({ page }) => {
 	await expect(page).toHaveURL(/\/$/);
 });
 
+test('the filter and its bar stay in view down the list', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const filter = page.getByRole('complementary', { name: 'Filter' });
+	await page.evaluate(() => window.scrollTo(0, 1500));
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+	await expect(filter.getByRole('heading', { name: 'Filter' })).toBeInViewport();
+	await expect(page.getByRole('combobox', { name: 'Sort by' })).toBeInViewport();
+	// Its end is reached by scrolling the filter itself.
+	const last = filter.getByRole('button').last();
+	await last.scrollIntoViewIfNeeded();
+	await expect(last).toBeInViewport();
+});
+
 test('Back closes a window and stays on the page', async ({ page }) => {
 	const dialog = page.getByRole('dialog');
 	const closes = async (title: string) => {
@@ -329,6 +342,8 @@ test('the page stays put while its sidebar scrolls', async ({ page }) => {
 	}
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
+	// Over the list: the filter beside it scrolls on its own first.
+	await page.mouse.move(box.x - 40, box.height / 2);
 	await page.mouse.wheel(0, 400);
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
 });

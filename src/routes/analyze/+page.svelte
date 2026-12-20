@@ -398,7 +398,11 @@
 		</EmptyState>
 	{:else}
 		<div class="mt-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
-			<aside class="hidden pt-1 lg:block" aria-label="Filter">
+			<!-- Stays in view with a scroll area of its own; the padding keeps focus rings and the scrollbar clear. -->
+			<aside
+				class="sticky top-14 -mx-3 -mt-3 hidden max-h-[calc(100dvh-3.5rem)] self-start overflow-y-auto px-3 pt-4 pb-6 lg:block"
+				aria-label="Filter"
+			>
 				{@render filterHeader()}
 				<FilterPanel bind:filter listings={data.listings} />
 				<!-- Last, so a block that comes and goes with the filter never moves its controls. -->
@@ -418,7 +422,7 @@
 
 				<div role="tabpanel" aria-label={view === 'list' ? 'Available now' : 'Price history'}>
 					<div
-						class="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-1.5 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
+						class="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-1.5 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
 					>
 						<Button size="sm" class="lg:hidden" onclick={() => (filtersOpen = true)}>
 							<SlidersHorizontal class="size-4 max-[380px]:hidden" /> Filter
@@ -478,7 +482,7 @@
 						<p
 							bind:this={resultsTop}
 							tabindex="-1"
-							class="scroll-mt-48 text-ink-3 outline-none lg:scroll-mt-20"
+							class="scroll-mt-48 text-ink-3 outline-none lg:scroll-mt-32"
 							aria-live="polite"
 						>
 							{#if view === 'list'}
