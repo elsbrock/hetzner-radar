@@ -4,7 +4,7 @@
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { encodeFilter, type ServerFilter } from '#lib/filter.ts';
-	import { formatDay } from '#lib/format.ts';
+	import { formatDate } from '#lib/format.ts';
 	import { viewQuery } from '#lib/view.ts';
 
 	/**
@@ -110,8 +110,13 @@
 	</p>
 	{#if reconstructedThrough}
 		<p class="mt-3 text-label text-ink-3">
-			Up to {formatDay(reconstructedThrough)}, prices are rebuilt from recorded price changes rather
-			than seen each day, so servers that kept one price may be missing.
+			Some days up to {formatDate(new Date(reconstructedThrough), {
+				day: 'numeric',
+				month: 'short',
+				year: 'numeric',
+				timeZone: 'UTC'
+			})} are rebuilt from recorded price changes. How long a server stayed listed is an estimate on those
+			days.
 		</p>
 	{/if}
 {/if}

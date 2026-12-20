@@ -27,6 +27,7 @@
 		includeZero = false,
 		area = false,
 		legend = true,
+		estimated,
 		empty = 'No data for this period.'
 	}: {
 		series: LineSeries[];
@@ -40,6 +41,8 @@
 		/** A light wash under a single series. */
 		area?: boolean;
 		legend?: boolean;
+		/** The x whose values are estimates: shaded, and said so in the tooltip and the table. */
+		estimated?: ReadonlySet<number>;
 		/** Shown in place of the chart when no series has a value. */
 		empty?: string;
 	} = $props();
@@ -94,6 +97,21 @@
 					})
 			: formatX
 	);
+
+	/** The estimated stretches, each reaching halfway to its neighbours. */
+	const bands = $derived.by(() => {
+		const out: { from: number; to: number }[] = [];
+		xs.forEach((v, i) => {
+			if (!estimated?.has(v)) return;
+			const from = i === 0 ? x(v) : (x(xs[i - 1]) + x(v)) / 2;
+			const to = i === xs.length - 1 ? x(v) : (x(v) + x(xs[i + 1])) / 2;
+			const last = out.at(-1);
+			if (last && estimated.has(xs[i - 1])) last.to = to;
+			else out.push({ from, to });
+		});
+		return out;
+	});
+	const ESTIMATE = 'estimate';
 
 	function pathFor(points: LineSeries['points']): string {
 		let d = '';
@@ -157,8 +175,11 @@
 	{:else}
 		{#if legend || xs.length > 0}
 			<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-				{#if legend && series.length > 1}
-					<Legend items={series.map((s) => ({ label: s.label, slot: s.slot, dash: s.dash }))} />
+				{#if legend && (series.length > 1 || bands.length > 0)}
+					<Legend
+						items={series.map((s) => ({ label: s.label, slot: s.slot, dash: s.dash }))}
+						band={bands.length ? 'Estimated' : undefined}
+					/>
 				{:else}
 					<span></span>
 				{/if}
@@ -187,6 +208,15 @@
 						onpointerleave={() => (active = null)}
 						aria-hidden="true"
 					>
+						{#each bands as band (band.from)}
+							<rect
+								x={band.from}
+								y={margin.top}
+								width={band.to - band.from}
+								height={plotH}
+								fill="var(--surface-2)"
+							/>
+						{/each}
 						{#each yTicks as t (t)}
 							<line
 								x1={margin.left}
@@ -283,7 +313,9 @@
 								? 'translateX(calc(-100% - 12px))'
 								: 'translateX(12px)'}
 						>
-							<p class="mb-1 text-ink-3">{formatX(activeX)}</p>
+							<p class="mb-1 whitespace-nowrap text-ink-3">
+								{formatX(activeX)}{estimated?.has(activeX) ? ` · ${ESTIMATE}` : ''}
+							</p>
 							{#each series as s, i (s.id)}
 								{@const v = byX[i].get(activeX)}
 								<p class="flex items-center gap-2 whitespace-nowrap">
@@ -315,7 +347,11 @@
 				<tbody>
 					{#each xs as xv (xv)}
 						<tr>
-							<td class="figure">{formatX(xv)}</td>
+							<td class="figure">
+								{formatX(xv)}{#if estimated?.has(xv)}<span class="text-ink-3">
+										{` · ${ESTIMATE}`}
+									</span>{/if}
+							</td>
 							{#each series as s, j (s.id)}
 								{@const v = byX[j].get(xv)}
 								<td class="figure text-right">

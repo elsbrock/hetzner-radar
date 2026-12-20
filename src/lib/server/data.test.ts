@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	HISTORY_KEY,
 	HISTORY_MONTHS_KEY,
+	HISTORY_MONTHS_VERSION,
 	SNAPSHOT_KEY,
 	SNAPSHOT_VERSION,
 	buildHistory,
@@ -142,7 +143,7 @@ describe('data layer', () => {
 			])
 		);
 		const record = (months: string[]) => ({
-			version: 1,
+			version: HISTORY_MONTHS_VERSION,
 			first_day: files[0].day,
 			months: Object.fromEntries(
 				months.map((m) => [m, { ...historyMeta(monthValues[m]), built_at: '2026-12-07T10:00:00Z' }])

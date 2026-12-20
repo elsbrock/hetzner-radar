@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ url }) => {
 	const read = await getHistoryRange(env.DATA, requested);
 	const { state, range, ranges, generated_at } = read;
 	if (!generated_at) {
-		return { stats: null, state, generatedAt: null, range, ranges, reconstructedThrough: null };
+		return { stats: null, state, generatedAt: null, range, ranges };
 	}
 	let entry = cache.get(range);
 	if (entry?.at !== generated_at) {
@@ -34,7 +34,6 @@ export const load: PageServerLoad = async ({ url }) => {
 		state,
 		generatedAt: generated_at,
 		range,
-		ranges,
-		reconstructedThrough: read.reconstructed_through
+		ranges
 	};
 };

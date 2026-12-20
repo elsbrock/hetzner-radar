@@ -4,11 +4,11 @@ import { hdd, nvme, sata, type History, type Listing } from '@server-radar/core'
  * Daily aggregates of the auction over the history window, from net prices
  * (no VAT, no IPv4). Standard servers have fixed prices and are left out.
  * Every series has one entry per day; null where the day had nothing to say.
- * Reconstructed days miss servers that kept one price, so their counts and
- * departures are null too.
  */
 export interface Statistics {
 	days: string[];
+	/** The days rebuilt from recorded price changes, not observed: their counts are estimates. */
+	estimated: string[];
 	/** Mean of price ÷ the configuration's median over the window; 1 is a normal day. */
 	index: (number | null)[];
 	lowest: (number | null)[];
@@ -19,10 +19,10 @@ export interface Statistics {
 	/** Average last price of servers seen for the last time that day (sold or withdrawn). */
 	leaving: (number | null)[];
 	volume: {
-		germany: (number | null)[];
-		finland: (number | null)[];
-		intel: (number | null)[];
-		amd: (number | null)[];
+		germany: number[];
+		finland: number[];
+		intel: number[];
+		amd: number[];
 	};
 	/** Most listed CPU models over the window, by distinct servers. */
 	cpuModels: { cpu: string; vendor: string; servers: number }[];
@@ -64,7 +64,7 @@ interface Kind {
  */
 class Gathered {
 	readonly days: string[] = [];
-	reconstructedThrough: string | undefined;
+	readonly estimated: string[] = [];
 	readonly pricesByConfig: number[][] = [];
 	readonly kinds: Kind[] = [];
 	readonly vendorOf = new Map<string, string>();
@@ -84,10 +84,7 @@ class Gathered {
 	add(part: History) {
 		const offset = this.days.length;
 		for (const day of part.days) this.days.push(day);
-		const marked = part.reconstructed_through;
-		if (marked && (!this.reconstructedThrough || marked > this.reconstructedThrough)) {
-			this.reconstructedThrough = marked;
-		}
+		this.estimated.push(...(part.reconstructed_days ?? []));
 
 		const kindOf = part.listings.map((l) => {
 			this.vendorOf.set(l.cpu, l.cpu_vendor);
@@ -177,6 +174,7 @@ function summarize(g: Gathered): Statistics {
 
 	const stats: Statistics = {
 		days: g.days,
+		estimated: g.estimated,
 		index: empty(),
 		lowest: empty(),
 		perGbRam: empty(),
@@ -184,12 +182,12 @@ function summarize(g: Gathered): Statistics {
 		perTbSata: empty(),
 		perTbHdd: empty(),
 		leaving: empty(),
-		volume: { germany: [], finland: [], intel: [], amd: [] },
+		volume: { germany: zeros(), finland: zeros(), intel: zeros(), amd: zeros() },
 		cpuModels: [],
 		datacenters: []
 	};
 
-	const volume = { germany: zeros(), finland: zeros(), intel: zeros(), amd: zeros() };
+	const { volume } = stats;
 	const ratioSum = zeros();
 	const ratioCount = zeros();
 	const leavingSum = zeros();
@@ -235,17 +233,6 @@ function summarize(g: Gathered): Statistics {
 		if (ratioCount[d]) stats.index[d] = ratioSum[d] / ratioCount[d];
 		if (leavingCount[d]) stats.leaving[d] = leavingSum[d] / leavingCount[d];
 	}
-
-	const marked = g.reconstructedThrough;
-	const observed = (d: number) => !marked || g.days[d] > marked;
-	for (let d = 0; d < n; d++) if (!observed(d)) stats.leaving[d] = null;
-	const keep = (counts: number[]) => counts.map((c, d) => (observed(d) ? c : null));
-	stats.volume = {
-		germany: keep(volume.germany),
-		finland: keep(volume.finland),
-		intel: keep(volume.intel),
-		amd: keep(volume.amd)
-	};
 
 	stats.cpuModels = [...serversByCpu]
 		.map(([cpu, servers]) => ({ cpu, vendor: g.vendorOf.get(cpu) ?? '', servers }))

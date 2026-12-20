@@ -102,7 +102,7 @@ describe('computeStatistics', () => {
 });
 
 describe('computeStatistics on reconstructed days', () => {
-	it('leaves out counts and departures, keeps prices', () => {
+	it('counts them like the others, and says which they are', () => {
 		const h = {
 			...history([listing(1), listing(2)], 3, [
 				[0, 0, 50],
@@ -111,12 +111,14 @@ describe('computeStatistics on reconstructed days', () => {
 				[0, 2, 30],
 				[1, 2, 35]
 			]),
-			reconstructed_through: '2026-12-02'
+			reconstructed_through: '2026-12-02',
+			reconstructed_days: ['2026-12-01', '2026-12-02']
 		};
 		const s = computeStatistics(h);
 		expect(s.lowest).toEqual([45, 40, 30]);
-		expect(s.volume.germany).toEqual([null, null, 2]);
+		expect(s.volume.germany).toEqual([2, 1, 2]);
 		expect(s.leaving).toEqual([null, null, null]);
+		expect(s.estimated).toEqual(['2026-12-01', '2026-12-02']);
 	});
 });
 
@@ -154,6 +156,7 @@ describe('computeStatisticsOver', () => {
 		const stats = await computeStatisticsOver(parts());
 		expect(stats).toEqual(computeStatistics(whole));
 		expect(stats.days).toHaveLength(75);
+		expect(stats.estimated).toEqual(files.slice(0, 10).map((f) => f.day));
 		expect(stats.leaving.some((v) => v !== null)).toBe(true);
 	});
 });

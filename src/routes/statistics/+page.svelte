@@ -13,7 +13,7 @@
 	import type { LineSeries, SeriesSlot } from '#lib/charts/types.ts';
 	import { latest } from '#lib/statistics.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
-	import { datacenterName, formatDay, relativeTime } from '#lib/format.ts';
+	import { datacenterName, relativeTime } from '#lib/format.ts';
 	import { HISTORY_RANGE_LABELS } from '#lib/constants.ts';
 	import { DATASET_TERMS } from '#lib/dataset.ts';
 
@@ -37,6 +37,7 @@
 		goto(range === '90d' ? '?' : `?range=${range}`, { reset: false });
 	}
 	const xs = $derived(stats?.days.map((d) => Date.parse(d)) ?? []);
+	const estimated = $derived(new Set(stats?.estimated.map((d) => Date.parse(d))));
 
 	function line(
 		id: string,
@@ -157,11 +158,11 @@
 	{#if stats?.days.length}
 		<ReadoutBar label="Today" class="mt-6">{@render figures()}</ReadoutBar>
 	{/if}
-	{#if data.reconstructedThrough}
+	{#if estimated.size}
 		<p class="mt-6 max-w-3xl text-label text-ink-3">
-			Up to {formatDay(data.reconstructedThrough)}, figures are rebuilt from recorded price changes
-			rather than seen each day. Servers that kept one price may be missing, so server counts and
-			departures are left out for those days.
+			For {estimated.size} of these {xs.length} days we recorded each price change but no daily listing,
+			so their figures are rebuilt from the changes. Server counts and departures are estimates there,
+			shaded in their charts; the counts are mostly within 10% of the real number.
 		</p>
 	{/if}
 
@@ -196,7 +197,7 @@
 					empty="No servers left the auction in this period."
 					formatY={moneyWhole}
 					area
-					legend={false}
+					{estimated}
 				/>
 			</Panel>
 			<Panel level={3} title="Cheapest GB of RAM">
@@ -234,6 +235,7 @@
 						line('de', 'Germany', 1, stats.volume.germany),
 						line('fi', 'Finland', 2, stats.volume.finland)
 					]}
+					{estimated}
 					formatY={count}
 					includeZero
 				/>
@@ -245,6 +247,7 @@
 						line('amd', 'AMD', 1, stats.volume.amd),
 						line('intel', 'Intel', 2, stats.volume.intel)
 					]}
+					{estimated}
 					formatY={count}
 					includeZero
 				/>

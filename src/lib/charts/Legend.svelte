@@ -4,10 +4,13 @@
 	/** Series keys: a short line for line charts, a square for bars and areas. */
 	let {
 		items,
-		kind = 'line'
+		kind = 'line',
+		band
 	}: {
 		items: { label: string; slot: SeriesSlot; dash?: boolean }[];
 		kind?: 'line' | 'rect';
+		/** What the shaded stretches of the chart are. */
+		band?: string;
 	} = $props();
 </script>
 
@@ -24,4 +27,11 @@
 			{item.label}
 		</li>
 	{/each}
+	{#if band}
+		<li class="flex items-center gap-1.5">
+			<span aria-hidden="true" class="size-2.5 rounded-[2px] border border-line-strong bg-surface-2"
+			></span>
+			{band}
+		</li>
+	{/if}
 </ul>
