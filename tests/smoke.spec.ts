@@ -102,6 +102,39 @@ test('the cloud history opens from the matrix', async ({ page }) => {
 	await expect(page).toHaveURL(/cloud-status$/);
 });
 
+test('the cloud history sums up a type’s last 30 days', async ({ page }) => {
+	// Out of stock 30 days ago, then back four times, each for half an hour.
+	const start = Date.now() - 30 * 86_400_000;
+	const at = (t: number) => new Date(t).toISOString().slice(0, 19).replace('T', ' ');
+	const point = (t: number, available: boolean, seed = false) => ({
+		timestamp: at(t),
+		serverTypeId: 10,
+		locationId: 1,
+		serverTypeName: 'cax11',
+		locationName: 'fsn1',
+		available,
+		availabilityRate: available ? 1 : 0,
+		...(seed ? { seed: true } : {})
+	});
+	const data = [point(start, false, true)];
+	for (const day of [3, 9, 15, 21]) {
+		data.push(
+			point(start + day * 86_400_000, true),
+			point(start + day * 86_400_000 + 1_800_000, false)
+		);
+	}
+	await page.route('**/api/cloud-status/history?*', (route) =>
+		route.fulfill({ json: { success: true, data } })
+	);
+	await page.goto('/cloud-status?hist=st:10,loc:1');
+	const record = page
+		.getByRole('dialog')
+		.getByRole('region', { name: 'Stock over the last 30 days' });
+	await expect(record).toContainText(/Came back\s*4\s+times/);
+	await expect(record).toContainText(/Usually stayed\s*30 min/);
+	await expect(record).toContainText('an alert is the surest way to catch it');
+});
+
 test('the sitemap lists the pages and the CPUs', async ({ request }) => {
 	const body = await (await request.get('/sitemap.xml')).text();
 	expect(body).toContain('/analyze</loc>');

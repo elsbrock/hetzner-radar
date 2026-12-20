@@ -17,6 +17,8 @@
 	import LiveStatus from '#lib/components/shell/LiveStatus.svelte';
 	import CloudAlertDialog from '#lib/components/alerts/CloudAlertDialog.svelte';
 	import CloudOrAuction from '#lib/components/cloud/CloudOrAuction.svelte';
+	import StockRecord from '#lib/components/cloud/StockRecord.svelte';
+	import { stockSummary, type StockSummary } from '#lib/cloud-stock.ts';
 	import Heatmap from '#lib/charts/Heatmap.svelte';
 	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
 	import Readout from '#lib/ui/Readout.svelte';
@@ -213,6 +215,60 @@
 			});
 		return () => controller.abort();
 	});
+
+	/* ------------------------------------------------- one pair's last 30 days */
+
+	const STOCK_WINDOW_MS = 30 * 86_400_000;
+	/** The summary barely moves; a pair opened again within this is not fetched again. */
+	const STOCK_KEEP_MS = 10 * 60_000;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a cache: nothing renders from it
+	const stockCache = new Map<string, { at: number; summary: Promise<StockSummary | null> }>();
+	/** `failed` when the history could not be read; a null summary when nothing is known. */
+	let stock = $state<{ key: string; summary: StockSummary | null; failed?: boolean } | null>(null);
+
+	// Its own window, whatever the heatmap shows, so the figures stay put while it pages.
+	$effect(() => {
+		if (!historyOpen || scope?.kind !== 'pair') return;
+		const { serverTypeId, locationId } = scope;
+		const key = `${serverTypeId}:${locationId}`;
+		let entry = stockCache.get(key);
+		if (!entry || Date.now() - entry.at > STOCK_KEEP_MS) {
+			const end = Date.now();
+			const start = end - STOCK_WINDOW_MS;
+			const params = new URLSearchParams({
+				startDate: new Date(start).toISOString(),
+				endDate: new Date(end).toISOString(),
+				serverTypeId: String(serverTypeId),
+				locationId: String(locationId)
+			});
+			const summary = fetch(`/api/cloud-status/history?${params}`).then(async (r) => {
+				const body = await r.json();
+				if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
+				// Nothing recorded means no change in that time: the matrix says which state it held.
+				const now = status ? cellStatus(status, locationId, serverTypeId) : null;
+				const current = now === 'available' ? true : now === 'supported' ? false : null;
+				return stockSummary(body.data as AvailabilityDataPoint[], start, end, current);
+			});
+			const created = { at: end, summary };
+			stockCache.set(key, created);
+			summary.catch(() => stockCache.get(key) === created && stockCache.delete(key));
+			entry = created;
+		}
+		let current = true;
+		entry.summary.then(
+			(summary) => current && (stock = { key, summary }),
+			() => current && (stock = { key, summary: null, failed: true })
+		);
+		return () => {
+			current = false;
+		};
+	});
+	/** Undefined while it loads. */
+	const stockShown = $derived(
+		scope?.kind === 'pair' && stock?.key === `${scope.serverTypeId}:${scope.locationId}`
+			? stock
+			: undefined
+	);
 
 	const timeOf = (t: number) => formatDate(t, { hour: '2-digit', minute: '2-digit' });
 	const dayOf = (t: number) => formatDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -671,6 +727,17 @@
 					<span class="figure font-medium text-ink">{scopePrice}</span>
 					{priceNote}
 				</p>
+			{/if}
+			{#if scope?.kind === 'pair' && (stockShown === undefined || stockShown.summary || stockShown.failed)}
+				<div class="mb-6 border-b border-line pb-5">
+					{#if stockShown === undefined}
+						<Skeleton class="h-24 w-full" />
+					{:else if stockShown.summary}
+						<StockRecord summary={stockShown.summary} />
+					{:else}
+						<p class="text-sm text-ink-3">Could not load the last 30 days.</p>
+					{/if}
+				</div>
 			{/if}
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<Segmented
