@@ -7,6 +7,7 @@
  * and with --names-from every CPU in a history dataset (/data/history.json).
  * Entries are per socket: core scales them for "2x" listings at lookup.
  * --check exits 1 when a name matches nothing (add it to MANUAL_OVERRIDES).
+ * A new CPU also needs its launch quarter in core's cpu-launches.json, by hand.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';

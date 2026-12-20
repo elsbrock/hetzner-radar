@@ -7,6 +7,7 @@
  */
 
 import cpuSpecTable from '../data/cpu-specs.json';
+import cpuLaunchTable from '../data/cpu-launches.json';
 
 export interface CpuSpec {
 	cores: number;
@@ -65,6 +66,18 @@ export function enrichCpu(rawName: string): CpuEnrichment {
 		cpu_score: spec.score,
 		cpu_multicore_score: spec.multicore_score === null ? null : spec.multicore_score * sockets
 	};
+}
+
+/**
+ * Launch quarters ("2017-Q1"), kept by hand in `data/cpu-launches.json` from
+ * Intel's and AMD's product pages, keyed like the spec table.
+ */
+const LAUNCHES = cpuLaunchTable as Record<string, string>;
+
+/** The year a raw Hetzner CPU name was launched; null when the table lacks it. */
+export function cpuLaunchYear(rawName: string): number | null {
+	const launched = LAUNCHES[normalizeCpuName(rawName)];
+	return launched ? Number(launched.slice(0, 4)) : null;
 }
 
 /** The CPUs known to score at least this much with all their cores. */

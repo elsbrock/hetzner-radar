@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cpuFamily, cpusScoring, enrichCpu } from './cpu';
+import { cpuFamily, cpuLaunchYear, cpusScoring, enrichCpu } from './cpu';
+import specs from '../data/cpu-specs.json';
 
 describe('cpuFamily', () => {
 	it.each([
@@ -44,5 +45,19 @@ describe('enrichCpu', () => {
 
 	it('leaves unknown CPUs empty', () => {
 		expect(enrichCpu('Imaginary 1').cpu_cores).toBeNull();
+	});
+});
+
+describe('cpuLaunchYear', () => {
+	it('reads the year from a raw Hetzner name', () => {
+		expect(cpuLaunchYear('2x Intel® Xeon® Gold 6438Y+')).toBe(2023);
+		expect(cpuLaunchYear('AMD EPYC™ 7502P')).toBe(2019);
+		expect(cpuLaunchYear('Something 9000')).toBeNull();
+	});
+
+	// A CPU added to the spec table needs its launch date too, or the statistics lose it.
+	it('knows every CPU in the spec table', () => {
+		const missing = Object.keys(specs).filter((cpu) => cpuLaunchYear(cpu) === null);
+		expect(missing).toEqual([]);
 	});
 });

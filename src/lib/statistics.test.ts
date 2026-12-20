@@ -84,6 +84,19 @@ describe('computeStatistics', () => {
 		expect(s.index[2]).toBeCloseTo(0.75);
 	});
 
+	it('prices 1,000 Geekbench points by vendor, from the spec table', () => {
+		// Ryzen 5 3600 scores 6,896; Core i7-6700 4,204.
+		expect(s.perThousandPoints.amd).toEqual([50, 40, 30].map((p) => (p / 6896) * 1000));
+		expect(s.perThousandPoints.intel).toEqual([(40 / 4204) * 1000, (40 / 4204) * 1000, null]);
+	});
+
+	it('shares each day’s servers out by the year their CPU came out', () => {
+		expect(s.launchYears).toEqual([
+			{ year: 2015, share: [0.5, 0.5, 0] },
+			{ year: 2019, share: [0.5, 0.5, 1] }
+		]);
+	});
+
 	it('averages the last price of servers that left, never on the running day', () => {
 		expect(s.leaving).toEqual([null, 40, null]);
 	});
@@ -94,8 +107,8 @@ describe('computeStatistics', () => {
 		expect(s.volume.intel).toEqual([1, 1, 0]);
 		expect(s.volume.amd).toEqual([1, 1, 1]);
 		expect(s.cpuModels).toEqual([
-			{ cpu: 'AMD Ryzen 5 3600', vendor: 'AMD', servers: 1 },
-			{ cpu: 'Intel Core i7-6700', vendor: 'Intel', servers: 1 }
+			{ cpu: 'AMD Ryzen 5 3600', vendor: 'AMD', servers: 1, daily: [1, 1, 1] },
+			{ cpu: 'Intel Core i7-6700', vendor: 'Intel', servers: 1, daily: [1, 1, 0] }
 		]);
 		expect(s.datacenters.map((d) => d.datacenter)).toEqual(['FSN1-DC1', 'HEL1-DC2']);
 	});

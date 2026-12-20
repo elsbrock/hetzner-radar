@@ -588,7 +588,8 @@ test('the bars on statistics are as long as their numbers say', async ({ page })
 		.getByRole('listitem')
 		.evaluateAll((rows) =>
 			rows.map((row) => {
-				const [bar, number] = row.lastElementChild!.children;
+				// Name, then bar and number; a row may end with a line after them.
+				const [bar, number] = row.children[1].children;
 				return {
 					width: bar.getBoundingClientRect().width,
 					value: Number(number.textContent!.replace(/\D/g, ''))

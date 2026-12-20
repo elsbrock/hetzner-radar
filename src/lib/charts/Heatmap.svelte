@@ -13,6 +13,7 @@
 		columns,
 		label,
 		ticks,
+		max = 1,
 		formatValue = (v: number) => `${Math.round(v * 100)}%`
 	}: {
 		rows: { key: string; label: string; values: (number | null)[] }[];
@@ -26,6 +27,8 @@
 		 */
 		ticks?: (string | null)[];
 		label: string;
+		/** The share shaded darkest, for rows whose shares stay small; larger ones are as dark. */
+		max?: number;
 		formatValue?: (v: number) => string;
 	} = $props();
 
@@ -84,7 +87,7 @@
 	function shade(v: number | null): string {
 		if (v === null) return 'transparent';
 		// 12% floor keeps a zero visibly "measured, nothing available" rather than blank.
-		return `color-mix(in oklab, var(--series-1) ${Math.round(12 + v * 88)}%, var(--surface))`;
+		return `color-mix(in oklab, var(--series-1) ${Math.round(12 + Math.min(1, v / max) * 88)}%, var(--surface))`;
 	}
 
 	function show(event: PointerEvent | FocusEvent, row: number, col: number) {
@@ -108,9 +111,9 @@
 			<span>0%</span>
 			<span
 				class="h-2 w-24 rounded-full"
-				style:background="linear-gradient(to right, {shade(0)}, {shade(1)})"
+				style:background="linear-gradient(to right, {shade(0)}, {shade(max)})"
 			></span>
-			<span>100%</span>
+			<span>{Math.round(max * 100)}%{max < 1 ? ' or more' : ''}</span>
 		</div>
 		<ViewToggle bind:table={showTable} />
 	</div>

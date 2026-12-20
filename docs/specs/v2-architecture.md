@@ -261,8 +261,8 @@ keeps it off the days the engine wrote itself:
   ten were within 8 % for all servers, and within 14 % for one vendor or country.
   `--force` overrides the check, for an exception someone has looked at.
 - A history lists its reconstructed days (`reconstructed_days`), since exact
-  days lie between them. Charts of server counts and departures shade them as
-  estimates, and the pages say so. Prices are shown like any other day's.
+  days lie between them. Line charts of server counts and departures shade them
+  as estimates, and the pages say so. Prices are shown like any other day's.
 - v1 kept no history of standard servers, so backfilled days hold auctions
   only.
 - Finished months do not see rewritten day files. So a rerun uploads the day

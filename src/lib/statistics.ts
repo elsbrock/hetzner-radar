@@ -1,4 +1,12 @@
-import { hdd, nvme, sata, type History, type Listing } from '@server-radar/core';
+import {
+	cpuLaunchYear,
+	enrichCpu,
+	hdd,
+	nvme,
+	sata,
+	type History,
+	type Listing
+} from '@server-radar/core';
 
 /**
  * Daily aggregates of the auction over the history window, from net prices
@@ -16,6 +24,8 @@ export interface Statistics {
 	perTbNvme: (number | null)[];
 	perTbSata: (number | null)[];
 	perTbHdd: (number | null)[];
+	/** Lowest monthly price per 1,000 Geekbench 6 multicore points, by CPU vendor. */
+	perThousandPoints: { amd: (number | null)[]; intel: (number | null)[] };
 	/** Average last price of servers seen for the last time that day (sold or withdrawn). */
 	leaving: (number | null)[];
 	volume: {
@@ -24,8 +34,14 @@ export interface Statistics {
 		intel: number[];
 		amd: number[];
 	};
-	/** Most listed CPU models over the window, by distinct servers. */
-	cpuModels: { cpu: string; vendor: string; servers: number }[];
+	/**
+	 * Each day, the share of the listed servers whose CPU came out in each year,
+	 * among those whose launch year is known; oldest year first, null on a day
+	 * without any.
+	 */
+	launchYears: { year: number; share: (number | null)[] }[];
+	/** Most listed CPU models over the window, by distinct servers, with how many were listed each day. */
+	cpuModels: { cpu: string; vendor: string; servers: number; daily: number[] }[];
 	/** The datacenters with the most distinct servers over the window. */
 	datacenters: { datacenter: string; servers: number }[];
 }
@@ -55,6 +71,10 @@ interface Kind {
 	/** Lower case. */
 	vendor: string;
 	cpu: string;
+	/** Geekbench 6 multicore, all sockets; null when unknown. */
+	score: number | null;
+	/** The year the CPU came out; null when unknown. */
+	launch: number | null;
 }
 
 /**
@@ -143,7 +163,11 @@ class Gathered {
 					tb: { nvme: n / 1000, sata: s / 1000, hdd: h / 1000 },
 					dc,
 					vendor,
-					cpu: l.cpu
+					cpu: l.cpu,
+					// Today's spec table, not the score stored with the listing, so every day is
+					// measured against the same benchmark.
+					score: enrichCpu(l.cpu).cpu_multicore_score,
+					launch: cpuLaunchYear(l.cpu)
 				}) - 1;
 			this.kindIndex.set(key, index);
 		}
@@ -181,8 +205,10 @@ function summarize(g: Gathered): Statistics {
 		perTbNvme: empty(),
 		perTbSata: empty(),
 		perTbHdd: empty(),
+		perThousandPoints: { amd: empty(), intel: empty() },
 		leaving: empty(),
 		volume: { germany: zeros(), finland: zeros(), intel: zeros(), amd: zeros() },
+		launchYears: [],
 		cpuModels: [],
 		datacenters: []
 	};
@@ -192,6 +218,14 @@ function summarize(g: Gathered): Statistics {
 	const ratioCount = zeros();
 	const leavingSum = zeros();
 	const leavingCount = zeros();
+	const listedByYear = new Map<number, number[]>();
+	const knownYear = zeros();
+	const listedByCpu = new Map<string, number[]>();
+	const counter = <K>(counts: Map<K, number[]>, key: K): number[] => {
+		let c = counts.get(key);
+		if (!c) counts.set(key, (c = zeros()));
+		return c;
+	};
 
 	for (let p = 0; p < g.count; p++) {
 		const k = g.kinds[g.kind[p]];
@@ -207,6 +241,11 @@ function summarize(g: Gathered): Statistics {
 		if (k.tb.nvme > 0) minInto(stats.perTbNvme, d, price / k.tb.nvme);
 		if (k.tb.sata > 0) minInto(stats.perTbSata, d, price / k.tb.sata);
 		if (k.tb.hdd > 0) minInto(stats.perTbHdd, d, price / k.tb.hdd);
+		if (k.score) {
+			const perThousand = (price / k.score) * 1000;
+			if (k.vendor === 'amd') minInto(stats.perThousandPoints.amd, d, perThousand);
+			else if (k.vendor === 'intel') minInto(stats.perThousandPoints.intel, d, perThousand);
+		}
 
 		// The newest day is still running, so nothing has left on it yet.
 		if (g.lastDay.get(id) === d && d < n - 1) {
@@ -218,6 +257,11 @@ function summarize(g: Gathered): Statistics {
 		else volume.germany[d] += 1;
 		if (k.vendor === 'intel') volume.intel[d] += 1;
 		else if (k.vendor === 'amd') volume.amd[d] += 1;
+		if (k.launch !== null) {
+			counter(listedByYear, k.launch)[d] += 1;
+			knownYear[d] += 1;
+		}
+		counter(listedByCpu, k.cpu)[d] += 1;
 	}
 
 	// Distinct servers per CPU model and per datacenter.
@@ -234,8 +278,19 @@ function summarize(g: Gathered): Statistics {
 		if (leavingCount[d]) stats.leaving[d] = leavingSum[d] / leavingCount[d];
 	}
 
+	stats.launchYears = [...listedByYear]
+		.sort(([a], [b]) => a - b)
+		.map(([year, listed]) => ({
+			year,
+			share: listed.map((c, d) => (knownYear[d] ? c / knownYear[d] : null))
+		}));
 	stats.cpuModels = [...serversByCpu]
-		.map(([cpu, servers]) => ({ cpu, vendor: g.vendorOf.get(cpu) ?? '', servers }))
+		.map(([cpu, servers]) => ({
+			cpu,
+			vendor: g.vendorOf.get(cpu) ?? '',
+			servers,
+			daily: listedByCpu.get(cpu) ?? zeros()
+		}))
 		.sort((a, b) => b.servers - a.servers || a.cpu.localeCompare(b.cpu))
 		.slice(0, TOP_CPUS);
 	stats.datacenters = [...serversByDc]

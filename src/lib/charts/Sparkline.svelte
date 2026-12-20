@@ -1,7 +1,8 @@
 <script lang="ts">
 	/**
 	 * A price over time in a table row: a line, a dotted line at the usual
-	 * price and a dot for the price now. No axis, so it shows only the shape;
+	 * price and a dot for the price now. Without a usual price (a count, say)
+	 * there is no dotted line. No axis, so it shows only the shape;
 	 * the figures stand beside it as text. A day without a value is skipped:
 	 * the line joins the days either side.
 	 */
@@ -17,7 +18,7 @@
 		/** One per day, the newest last; null where there was none. */
 		values: (number | null)[];
 		now: number;
-		usual: number;
+		usual?: number;
 		/** The price now is good news. */
 		good?: boolean;
 		label: string;
@@ -27,14 +28,14 @@
 
 	/** Room for the dot. */
 	const PAD = 4;
-	/** The least span drawn, as a share of the usual price, so a price that hardly moves looks calm. */
+	/** The least span drawn, as a share of the usual (or highest) value, so one that hardly moves looks calm. */
 	const MIN_SPAN = 0.2;
 
 	const points = $derived(values.flatMap((v, i) => (v === null ? [] : [{ i, v }])));
 	const scale = $derived.by(() => {
-		const all = [...points.map((p) => p.v), now, usual];
+		const all = [...points.map((p) => p.v), now, ...(usual === undefined ? [] : [usual])];
 		const [low, high] = [Math.min(...all), Math.max(...all)];
-		const span = Math.max(high - low, usual * MIN_SPAN);
+		const span = Math.max(high - low, (usual ?? high) * MIN_SPAN, 1e-9);
 		const bottom = (low + high - span) / 2;
 		return (v: number) => height - PAD - ((v - bottom) / span) * (height - 2 * PAD);
 	});
@@ -44,14 +45,16 @@
 </script>
 
 <svg {width} {height} viewBox="0 0 {width} {height}" role="img" aria-label={label} class="block">
-	<line
-		x1={PAD}
-		x2={width - PAD}
-		y1={scale(usual)}
-		y2={scale(usual)}
-		stroke="var(--line-strong)"
-		stroke-dasharray="2 2"
-	/>
+	{#if usual !== undefined}
+		<line
+			x1={PAD}
+			x2={width - PAD}
+			y1={scale(usual)}
+			y2={scale(usual)}
+			stroke="var(--line-strong)"
+			stroke-dasharray="2 2"
+		/>
+	{/if}
 	<path
 		d={line}
 		fill="none"

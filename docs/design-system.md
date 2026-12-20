@@ -154,9 +154,12 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
   around something small given as `children`).
 - **Overlays:** `Dialog`, a `modal` or a `sheet`. Back closes either.
 
-**`src/lib/charts`:** `LineChart`, `ColumnChart`, `BarList` and `Heatmap`. Each has a table view
-behind `ViewToggle`, and the colours follow the series tokens. `Sparkline` is the exception: a
-small grey line in a table row that shows only the shape of a price, beside its figures as text.
+**`src/lib/charts`:** `LineChart`, `ColumnChart` and `Heatmap` each have a table view behind
+`ViewToggle`; `BarList` is a plain list. The colours follow the series tokens. `Sparkline` is the
+exception: a small grey line in a table row that shows only the shape of a price, beside the price
+as text, or without a usual value the shape of a count. `BarList` draws one at the end of each row
+given a `trend`, beside the row's total. `Heatmap` shades up to a `max` share, for rows whose
+shares stay small.
 
 **Elsewhere:**
 
