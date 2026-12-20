@@ -7,12 +7,15 @@ import {
 	HISTORY_KEY,
 	HISTORY_MONTHS_KEY,
 	historyMonthKey,
+	monthsMeta,
 	parseHistoryMonths,
 	parseSnapshot,
+	parseStoredStatistics,
 	SNAPSHOT_KEY,
+	statisticsKey,
 	type Listing,
 } from '@server-radar/core';
-import { extendMonthlyHistory, foldDayFile, publishSnapshot, readSnapshot, rebuildHistory } from '../auctions/publish';
+import { extendMonthlyHistory, foldDayFile, publishSnapshot, publishStatistics, readSnapshot, rebuildHistory } from '../auctions/publish';
 import { allHistoryDue, historyRebuildDue } from '../auctions/run-import';
 import { buildSeedDays, SETTLE_DAYS } from '../dev/seed';
 import { AUCTION_FIXTURES, AUCTION_TICK_MS, auctionFeedAt, driftedPrice, withPrice } from '../dev/fixtures';
@@ -233,6 +236,52 @@ describe('extendMonthlyHistory', () => {
 
 		await expect(extendMonthlyHistory(kv, r2, at('2026-12-03'), true)).rejects.toThrow('2026-12-02');
 		expect(await record(kv)).toBeNull();
+	});
+});
+
+describe('publishStatistics', () => {
+	const now = new Date('2026-12-07T12:00:00.000Z');
+	async function archived(days: number) {
+		const kv = fakeKv();
+		const r2 = fakeR2();
+		for (let i = days - 1; i >= 0; i--) {
+			const day = new Date(`${daysBefore('2026-12-07', i)}T12:00:00.000Z`);
+			await foldDayFile(r2, [listing(1, 100 + (i % 7), day.toISOString())], day);
+		}
+		return { kv, r2 };
+	}
+	async function stored(kv: KVNamespace, range: '1y' | 'all') {
+		return parseStoredStatistics(await kv.get(statisticsKey(range), 'json'), range);
+	}
+
+	it('stores a year and all of it, read from the months', async () => {
+		const { kv, r2 } = await archived(400);
+		while ((await extendMonthlyHistory(kv, r2, now, false)) !== '2026-12-07');
+		await publishStatistics(kv, now);
+
+		const meta = monthsMeta(parseHistoryMonths(await kv.get(HISTORY_MONTHS_KEY, 'json')), '2026-12-07');
+		const year = await stored(kv, '1y');
+		const all = await stored(kv, 'all');
+		expect(year?.generated_at).toBe(meta?.generated_at);
+		expect(year?.stats.days).toHaveLength(365);
+		expect(year?.stats.days[0]).toBe(daysBefore('2026-12-07', 364));
+		expect(all?.stats.days).toHaveLength(400);
+		expect(all?.stats.lowest.at(-1)).toBe(100);
+	});
+
+	it('stores only the ranges the history reaches', async () => {
+		const { kv, r2 } = await archived(120);
+		while ((await extendMonthlyHistory(kv, r2, now, false)) !== '2026-12-07');
+		await publishStatistics(kv, now);
+		expect((await stored(kv, 'all'))?.stats.days).toHaveLength(120);
+		expect(await kv.get(statisticsKey('1y'))).toBeNull();
+	});
+
+	it('stores nothing until the months are built up to today', async () => {
+		const { kv, r2 } = await archived(120);
+		expect(await extendMonthlyHistory(kv, r2, now, false)).not.toBe('2026-12-07');
+		await publishStatistics(kv, now);
+		expect(await kv.get(statisticsKey('all'))).toBeNull();
 	});
 });
 

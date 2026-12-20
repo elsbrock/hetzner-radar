@@ -9,9 +9,11 @@ import {
 	monthsMeta,
 	parseHistoryMonths,
 	parseSnapshot,
+	parseStoredStatistics,
 	rangeStart,
 	sliceHistory,
 	snapshotState,
+	statisticsKey,
 	utcDay,
 	type CloudStatusData,
 	type EngineRpc,
@@ -21,7 +23,8 @@ import {
 	type HistoryRange,
 	type HistoryState,
 	type Snapshot,
-	type SnapshotState
+	type SnapshotState,
+	type StoredStatistics
 } from '@server-radar/core';
 
 /**
@@ -271,6 +274,25 @@ async function* readMonths(
 			continue;
 		}
 		yield start && history.days[0] < start ? sliceHistory(history, start) : history;
+	}
+}
+
+/**
+ * The statistics of a long range as the engine stored them with its hourly
+ * rebuild, or null when there are none of this version. Not kept per isolate:
+ * one read of a small value, cached at the edge.
+ */
+export async function getStoredStatistics(
+	kv: DataNamespace | undefined,
+	range: HistoryRange
+): Promise<StoredStatistics | null> {
+	if (!kv || range === '90d') return null;
+	try {
+		const value = await kv.get(statisticsKey(range), { type: 'json', cacheTtl: KV_CACHE_TTL_S });
+		return parseStoredStatistics(value, range);
+	} catch (error) {
+		console.error(`stored statistics for ${range} are unreadable`, error);
+		return null;
 	}
 }
 

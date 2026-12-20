@@ -7,7 +7,7 @@ import { DAY_FILE_VERSION, daysBefore, dayFileKey, monthsBetween, utcDay, type D
 import type { Env } from '../env';
 import type { HetznerAuctionFeedServer } from '../auctions/feed';
 import { normalizeAuction, normalizeStandard } from '../auctions/normalize';
-import { extendMonthlyHistory, rebuildHistory } from '../auctions/publish';
+import { extendMonthlyHistory, publishStatistics, rebuildHistory } from '../auctions/publish';
 import { AUCTION_FIXTURES, AUCTION_TICK_MS, driftedPrice, hash, roundCents, STANDARD_FIXTURES, withPrice } from './fixtures';
 
 const DAY_MS = 86_400_000;
@@ -168,5 +168,6 @@ export async function seedHistory(env: Pick<Env, 'DATA' | 'ARCHIVE'>, days: numb
 	for (let i = 0; i <= months; i++) {
 		if ((await extendMonthlyHistory(env.DATA, env.ARCHIVE, now, i === 0)) === utcDay(now)) break;
 	}
+	await publishStatistics(env.DATA, now);
 	return { days: files.length };
 }

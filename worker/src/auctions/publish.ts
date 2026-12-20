@@ -1,12 +1,16 @@
 /**
  * Writes an import's results: the snapshot to KV, today's day file to R2, and
- * the 90-day history and the months of the long history back to KV.
+ * the 90-day history, the months of the long history and the statistics of
+ * its long ranges back to KV.
  */
 
 import {
+	availableRanges,
 	buildHistory,
+	computeStatisticsOver,
 	dayFileKey,
 	daysBefore,
+	decodeHistory,
 	encodeHistory,
 	extendHistory,
 	foldIntoDay,
@@ -16,16 +20,23 @@ import {
 	historyMeta,
 	historyMonthKey,
 	monthDays,
+	monthsMeta,
 	nextMonth,
 	parseHistoryMonths,
 	parseDayFile,
 	parseSnapshot,
+	rangeStart,
+	sliceHistory,
 	SNAPSHOT_KEY,
 	SNAPSHOT_VERSION,
+	STATISTICS_VERSION,
+	statisticsKey,
 	utcDay,
 	type DayFile,
+	type History,
 	type Listing,
 	type Snapshot,
+	type StoredStatistics,
 } from '@server-radar/core';
 
 export async function readSnapshot(data: KVNamespace): Promise<Snapshot | null> {
@@ -113,4 +124,39 @@ export async function extendMonthlyHistory(data: KVNamespace, archive: R2Bucket,
 		await data.put(HISTORY_MONTHS_KEY, JSON.stringify(record));
 	}
 	return nextMonth(record, first, today, false).month === null ? today : daysBefore(today, 1);
+}
+
+/**
+ * Computes the statistics of each long range (a year, all of it) from the
+ * months and stores them, so the statistics page reads one value instead of
+ * every month. Reads a month at a time, as the page would. Does nothing until
+ * the months are built up to today.
+ */
+export async function publishStatistics(data: KVNamespace, now: Date): Promise<void> {
+	const record = parseHistoryMonths(await data.get(HISTORY_MONTHS_KEY, 'json'));
+	const meta = monthsMeta(record, utcDay(now));
+	if (!record || !meta?.last_day) return;
+	for (const range of availableRanges(meta)) {
+		if (range === '90d') continue;
+		const start = rangeStart(range, meta.last_day);
+		const months = Object.keys(record.months)
+			.sort()
+			.filter((month) => !start || monthDays(month).last >= start);
+		const stored: StoredStatistics = {
+			version: STATISTICS_VERSION,
+			range,
+			generated_at: meta.generated_at,
+			stats: await computeStatisticsOver(readMonths(data, months, start)),
+		};
+		await data.put(statisticsKey(range), JSON.stringify(stored));
+	}
+}
+
+/** Months of the long history, oldest first, the first cut to start on `start`. A missing one stops it. */
+async function* readMonths(data: KVNamespace, months: string[], start: string | null): AsyncGenerator<History> {
+	for (const month of months) {
+		const history = decodeHistory(await data.get(historyMonthKey(month), 'json'));
+		if (!history) throw new Error(`history month ${month} is missing or unreadable`);
+		yield start && history.days[0] < start ? sliceHistory(history, start) : history;
+	}
 }

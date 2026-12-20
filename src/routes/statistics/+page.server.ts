@@ -1,8 +1,20 @@
 import { env } from 'cloudflare:workers';
-import { parseHistoryRange, type HistoryRange } from '@server-radar/core';
-import { getHistoryRange } from '#lib/server/data.ts';
-import { computeStatisticsOver, type Statistics } from '#lib/statistics.ts';
+import {
+	computeStatisticsOver,
+	parseHistoryRange,
+	type HistoryRange,
+	type Statistics
+} from '@server-radar/core';
+import { getHistoryRange, getStoredStatistics } from '#lib/server/data.ts';
 import type { PageServerLoad } from './$types';
+
+/**
+ * Statistics the engine stored this long before the history this isolate has
+ * read are still served: they differ by an hour or two of the newest day. The
+ * isolate's copy of the months lags up to ten minutes, the stored statistics
+ * follow the months by a moment, and a failed computation leaves the last.
+ */
+const STORED_GRACE_MS = 3 * 60 * 60_000;
 
 // The history changes at most hourly; compute once per range and version per isolate, and
 // only once at a time: a long range is read a month at a time, which takes a moment.
@@ -15,6 +27,11 @@ export const load: PageServerLoad = async ({ url }) => {
 	if (!generated_at) {
 		return { stats: null, state, generatedAt: null, range, ranges };
 	}
+	const stored = await getStoredStatistics(env.DATA, range);
+	if (stored && Date.parse(stored.generated_at) >= Date.parse(generated_at) - STORED_GRACE_MS) {
+		return { stats: stored.stats, state, generatedAt: stored.generated_at, range, ranges };
+	}
+	// Not stored yet, or too old: compute them from the months, as before the engine stored them.
 	let entry = cache.get(range);
 	if (entry?.at !== generated_at) {
 		const stats = computeStatisticsOver(read.parts());

@@ -38,6 +38,8 @@ export interface ImportOutcome {
 	historyBuiltAt: string | null;
 	/** Today once the long history's months are built, an earlier day while some are due; unchanged when it did not run. */
 	allHistoryThrough: string | null;
+	/** With the hourly rebuild, once the months are built up to today: time to store the statistics. */
+	statisticsDue: boolean;
 }
 
 /** The long history's months are built with each rebuild, and on every import until caught up. */
@@ -120,5 +122,6 @@ export async function runImport(
 		},
 		historyBuiltAt,
 		allHistoryThrough,
+		statisticsDue: rebuildDue && allHistoryThrough === utcDay(now),
 	};
 }

@@ -6,8 +6,14 @@ import {
 	type DayFile,
 	type History,
 	type Listing
-} from '@server-radar/core';
-import { computeStatistics, computeStatisticsOver, latest } from './statistics';
+} from './index';
+import {
+	computeStatistics,
+	computeStatisticsOver,
+	latest,
+	parseStoredStatistics,
+	STATISTICS_VERSION
+} from './statistics';
 
 function listing(id: number, extra: Partial<Listing> = {}): Listing {
 	return {
@@ -171,6 +177,19 @@ describe('computeStatisticsOver', () => {
 		expect(stats.days).toHaveLength(75);
 		expect(stats.estimated).toEqual(files.slice(0, 10).map((f) => f.day));
 		expect(stats.leaving.some((v) => v !== null)).toBe(true);
+	});
+});
+
+describe('parseStoredStatistics', () => {
+	const stats = computeStatistics(buildHistory([], 'g'));
+	const stored = { version: STATISTICS_VERSION, range: 'all', generated_at: 'g', stats };
+
+	it('takes statistics of the range and version asked for, and nothing else', () => {
+		expect(parseStoredStatistics(stored, 'all')).toEqual(stored);
+		expect(parseStoredStatistics(stored, '1y')).toBeNull();
+		expect(parseStoredStatistics({ ...stored, version: STATISTICS_VERSION + 1 }, 'all')).toBeNull();
+		expect(parseStoredStatistics({ ...stored, stats: {} }, 'all')).toBeNull();
+		expect(parseStoredStatistics(null, 'all')).toBeNull();
 	});
 });
 

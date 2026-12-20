@@ -11,11 +11,11 @@ src/
 ├── env.ts                Env, the single source for bindings and variables
 ├── ops.ts                Reports three consecutive failed imports to OPS_NTFY_URL
 ├── auctions/
-│   ├── import-do.ts      AuctionImportDO: alarm loop, failure streak
+│   ├── import-do.ts      AuctionImportDO: alarm loop, failure streak, hourly statistics
 │   ├── run-import.ts     One import: fetch, normalise, publish, history cadence, alerts
 │   ├── feed.ts           Fetches the Hetzner feeds (raw shapes)
 │   ├── normalize.ts      Raw records to Listing (pure)
-│   ├── publish.ts        Snapshot to KV, day file to R2, history to KV
+│   ├── publish.ts        Snapshot to KV, day file to R2, history and statistics to KV
 │   └── alerts.ts         Price alerts: select (pure), record in one D1 batch, then notify
 ├── cloud/
 │   ├── availability-do.ts  CloudAvailabilityDO: poll, detect changes, record, alert
@@ -38,8 +38,9 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 
 - **KV `DATA`**: `snapshot:v2` (every listing now offered), `history:90d`, and the long history:
   one `history:month:YYYY-MM` per calendar month with the small `history:months` record (all
-  derived from the day files, rebuildable). `history:all` and `history:all:meta` are left over
-  from before the months; nothing reads or writes them.
+  derived from the day files, rebuildable), and `statistics:1y` / `statistics:all`, computed from the
+  months with the hourly rebuild. `history:all` and `history:all:meta` are left over from before
+  the months; nothing reads or writes them.
 - **R2 `ARCHIVE`** (bucket `server-radar`): `history/days/YYYY-MM-DD.json`, one per UTC day,
   lowest price per listing. The archive; never deleted by the engine.
 - **D1 `DB`**: user data only (users, alerts, alert history, cloud alerts). No listings.
@@ -55,7 +56,7 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 3. Rebuild the history from the last 90 day files at most hourly, and on the first import of
    each UTC day. With each rebuild, and on every import while it is behind, build one month of
    the long history (`extendMonthlyHistory`): the oldest month missing or built before it ended,
-   else the current month on a rebuild. Day files are read one at a time, so an import never
+   else the current month on a rebuild. Day files are read one at a time, so this step never
    holds more than a month. A day file older than the first (a backfill) or a new
    `HISTORY_MONTHS_VERSION` makes it start over; a day file it cannot read stops it until fixed.
    A final month does not see a rewritten day file: delete `history:months` and every month rebuilds, starting with the next history rebuild.
@@ -63,6 +64,11 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 4. Match price alerts with `packages/core` (`matchesFilter`, `meetsTarget`). Each firing is
    recorded in one D1 batch, which also deletes a one-shot alert, and then sent.
    `ALERTS_MODE=dry-run` only logs.
+5. With a rebuild, once the months are built up to today, and after the import's state is saved:
+   compute the statistics of 1 year and All from the months and store them
+   (`publishStatistics`). It keeps every auction price of the range at once, about 35 MB for 600
+   days and growing with the history, so it runs last: if it fails, the statistics page computes
+   its own until the next hour.
 
 An alert is one-shot unless its `keep_until` lies ahead: then it stays. No alert announces a listing
 twice or sends more than `ALERT_EMAILS_PER_DAY` emails per UTC day. The IPv4 cost is each listing's own `ipv4_price`, not a fixed figure.
@@ -126,7 +132,7 @@ migrations, starts this worker, imports and seeds on first run, then starts the 
 - Email without an `EMAIL` binding is printed to the console. This is also where login codes show up.
 - `/dev/*` routes are the only HTTP surface. Every other request, and every request in production, is a 404:
   - `POST /dev/import` runs one import now.
-  - `POST /dev/seed?days=N` writes N day files ending yesterday and rebuilds both histories (N up to 730).
+  - `POST /dev/seed?days=N` writes N day files ending yesterday, rebuilds both histories and stores the statistics (N up to 730).
   - `POST /dev/cloud/tick` runs one cloud poll now.
   - `GET /dev/state` returns the snapshot, history, and import status.
 

@@ -39,11 +39,20 @@ minute (`AUCTION_IMPORT_INTERVAL_MS`) `AuctionImportDO`:
    value (`history:month:YYYY-MM`, same format), and the small
    `history:months` records which months are built and what they cover. A
    month built after it ended is final; the current month is built again
-   with each rebuild. No step holds more than a month, reading its day files
-   one at a time, so the history can grow without limit. A day file older
+   with each rebuild. This step never holds more than a month, reading its
+   day files one at a time, so the history can grow without limit. A day file older
    than the first one (a backfill) makes it start over, and so does a new
    `HISTORY_MONTHS_VERSION`,
-7. matches price alerts (below).
+7. matches price alerts (below),
+8. with that rebuild, once the months are built up to today, computes the
+   **statistics** of each long range the months reach (1 year, All) and
+   writes them to KV (`statistics:1y`, `statistics:all`, a few hundred KB
+   each), stamped with the months' build time. It reads a month at a time
+   but keeps every auction price of the range in compact form: about 35 MB
+   for 600 days, growing with the history, against the isolate's 128 MB. So
+   it runs last, after the alerts and after the import's state is saved: if
+   it ever outgrew the isolate, that hour's statistics would be lost and the
+   page would compute its own, but no import.
 
 `CloudAvailabilityDO` polls the Hetzner Cloud API every 60 seconds, writes
 state changes to Analytics Engine and matches cloud alerts. It keeps the
@@ -152,7 +161,8 @@ The SvelteKit app reads the snapshot and the history from KV (`DATA`
 binding), caches the parsed values per isolate (the snapshot for 30 seconds),
 and computes everything —
 filtering, price series, statistics, CPU pages — with `packages/core`, on the
-server. The browser receives the current listings (tens of KB) and filters
+server, except the statistics of 1 year and All, which the engine stores
+(below). The browser receives the current listings (tens of KB) and filters
 them locally for instant feedback. History aggregates come from small JSON
 endpoints with edge caching: `/api/history` for a filter's price series,
 `/api/listings/[id]` for one server (its own and its configuration's daily
@@ -166,12 +176,17 @@ visible, except a CPU's own page: once its last server sold, a refresh would
 turn it into a 404 under the visitor.
 
 History views default to 90 days. The search page's price chart and the
-statistics page also offer 1 year and All once the long history reaches past
-90 days and its months are built up to today (read from `history:months`).
+statistics page also offer All once the long history reaches past 90 days,
+and 1 year once it reaches past a year, while its months are built up to
+today (read from `history:months`).
 A longer range is read a month at a time and folded as it goes: the price
 chart's daily prices per month, the statistics through one pass that keeps
 only what they need of each point. No request holds the whole range. A range
-that is not available falls back to 90 days rather than an empty chart.
+that is not available falls back to 90 days rather than an empty chart. The
+statistics page reads the engine's `statistics:<range>` instead while it is at
+most three hours older than the months it has read; otherwise, as before the
+engine stored them and after a change to `STATISTICS_VERSION`, it computes
+them itself, once per isolate.
 
 The 90-day history is published as a dataset at `/data/history.json`: the
 history format with a description, its source and the fair-use terms, served

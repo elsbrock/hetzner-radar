@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { slugifyCpu, type HistoryRange } from '@server-radar/core';
+	import { latest, slugifyCpu, type HistoryRange } from '@server-radar/core';
 	import { goto } from '$app/navigation';
 	import Seo from '#lib/components/shell/Seo.svelte';
 	import ConsoleHeader from '#lib/ui/ConsoleHeader.svelte';
@@ -12,7 +12,6 @@
 	import BarList from '#lib/charts/BarList.svelte';
 	import Heatmap from '#lib/charts/Heatmap.svelte';
 	import type { LineSeries, SeriesSlot } from '#lib/charts/types.ts';
-	import { latest } from '#lib/statistics.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { datacenterName, formatDate, relativeTime } from '#lib/format.ts';
 	import { HISTORY_RANGE_LABELS } from '#lib/constants.ts';

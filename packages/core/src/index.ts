@@ -5,6 +5,7 @@ export * from './match';
 export * from './pricing';
 export * from './snapshot';
 export * from './history';
+export * from './statistics';
 export * from './cpu';
 export * from './cloud';
 export * from './engine';

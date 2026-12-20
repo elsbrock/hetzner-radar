@@ -1,12 +1,6 @@
-import {
-	cpuLaunchYear,
-	enrichCpu,
-	hdd,
-	nvme,
-	sata,
-	type History,
-	type Listing
-} from '@server-radar/core';
+import { cpuLaunchYear, enrichCpu } from './cpu';
+import type { History, HistoryRange } from './history';
+import { hdd, nvme, sata, type Listing } from './listing';
 
 /**
  * Daily aggregates of the auction over the history window, from net prices
@@ -50,7 +44,8 @@ const TOP_CPUS = 12;
 const TOP_DATACENTERS = 12;
 
 function median(values: number[]): number {
-	const s = values.toSorted((a, b) => a - b);
+	// A copy: the engine's TypeScript library predates toSorted.
+	const s = [...values].sort((a, b) => a - b);
 	const mid = s.length >> 1;
 	return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
@@ -310,4 +305,38 @@ export function latest(series: (number | null)[], back = 0): number | null {
 		}
 	}
 	return null;
+}
+
+/* ------------------------------------------------------------ stored */
+
+/**
+ * The engine computes the statistics of each long range after its hourly
+ * rebuild and keeps them here, so the statistics page reads one value instead
+ * of every month. Bump the version whenever `Statistics` changes shape: the
+ * page then computes them itself until the engine has stored the new ones.
+ */
+export const STATISTICS_VERSION = 1;
+
+export function statisticsKey(range: HistoryRange): string {
+	return `statistics:${range}`;
+}
+
+export interface StoredStatistics {
+	version: typeof STATISTICS_VERSION;
+	range: HistoryRange;
+	/** The long history's `generated_at` they were computed from. */
+	generated_at: string;
+	stats: Statistics;
+}
+
+/** Null for anything that is not stored statistics of this range and version. */
+export function parseStoredStatistics(
+	value: unknown,
+	range: HistoryRange
+): StoredStatistics | null {
+	const stored = value as Partial<StoredStatistics> | null;
+	if (!stored || typeof stored !== 'object') return null;
+	if (stored.version !== STATISTICS_VERSION || stored.range !== range) return null;
+	if (typeof stored.generated_at !== 'string' || !Array.isArray(stored.stats?.days)) return null;
+	return stored as StoredStatistics;
 }

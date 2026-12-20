@@ -8,6 +8,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from '../env';
 import { FAILURE_REPORT_THRESHOLD, reportImportFailures } from '../ops';
+import { publishStatistics } from './publish';
 import { runImport, type ImportSummary } from './run-import';
 
 const DEFAULT_INTERVAL_MS = 60_000;
@@ -40,6 +41,21 @@ export class AuctionImportDO extends DurableObject<Env> {
 		}
 	}
 
+	/**
+	 * Stores the long ranges' statistics, after the import's state is saved: it holds every auction
+	 * price of the range at once (about 35 MB for 600 days), so if it ever outgrew the isolate, only
+	 * this hour's statistics would be lost, not the import, and the next import would not retry it.
+	 */
+	private async storeStatistics(now: Date): Promise<void> {
+		const started = Date.now();
+		try {
+			await publishStatistics(this.env.DATA, now);
+			console.log(`[AuctionImportDO] statistics stored in ${Date.now() - started} ms`);
+		} catch (error) {
+			console.error('[AuctionImportDO] statistics failed; the statistics page computes them meanwhile', error);
+		}
+	}
+
 	/** Runs one import now and records the outcome. Failures are returned, not thrown. */
 	async importNow(): Promise<ImportResult> {
 		const now = new Date();
@@ -47,11 +63,12 @@ export class AuctionImportDO extends DurableObject<Env> {
 		try {
 			const lastBuild = (await storage.get<string>('historyBuiltAt')) ?? null;
 			const lastThrough = (await storage.get<string>('allHistoryThrough')) ?? null;
-			const { summary, historyBuiltAt, allHistoryThrough } = await runImport(this.env, now, lastBuild, lastThrough);
+			const { summary, historyBuiltAt, allHistoryThrough, statisticsDue } = await runImport(this.env, now, lastBuild, lastThrough);
 			await storage.put({ failures: 0, lastImport: { at: now.toISOString(), ok: true, summary } });
 			if (historyBuiltAt) await storage.put('historyBuiltAt', historyBuiltAt);
 			if (allHistoryThrough) await storage.put('allHistoryThrough', allHistoryThrough);
 			console.log(`[AuctionImportDO] import ok: ${JSON.stringify(summary)}`);
+			if (statisticsDue) await this.storeStatistics(now);
 			return { ok: true, at: now.toISOString(), summary };
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
