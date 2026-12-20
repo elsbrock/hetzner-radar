@@ -303,7 +303,7 @@
 	/* ---------------------------------------------------------------- SEO */
 
 	const description =
-		'Live Hetzner Cloud server availability across every location. See which CPX, CCX, CAX and other types are in stock right now, plus 30-day patterns.';
+		'Live Hetzner Cloud server availability in every location. See which Cost-Optimized (CX, CAX), CPX and CCX types are in stock right now, plus 30-day patterns.';
 	const jsonLd = [
 		{
 			'@context': 'https://schema.org',
@@ -416,7 +416,7 @@
 
 <ConsoleHeader
 	title="Cloud availability"
-	lede="Hetzner's reported stock for every Cloud server type in every location, checked once a minute. Pick a type, a location or a cell for its history, or get an alert the minute a sold-out type is back."
+	lede="Hetzner's reported stock for every Cloud server type in every location, from Cost-Optimized (CX and CAX) to dedicated CCX, checked once a minute. Pick a type, a location or a cell for its history, or get an alert the minute a sold-out type is back."
 	status={liveStatus}
 	{actions}
 />
