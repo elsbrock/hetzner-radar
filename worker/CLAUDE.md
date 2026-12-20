@@ -56,9 +56,9 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
    each UTC day. With each rebuild, and on every import while it is behind, build one month of
    the long history (`extendMonthlyHistory`): the oldest month missing or built before it ended,
    else the current month on a rebuild. Day files are read one at a time, so an import never
-   holds more than a month. A day file older than the first (a backfill) makes it start over; a
-   day file it cannot read stops it until fixed. A final month does not see a rewritten day file:
-   delete `history:months` and every month rebuilds, starting with the next history rebuild.
+   holds more than a month. A day file older than the first (a backfill) or a new
+   `HISTORY_MONTHS_VERSION` makes it start over; a day file it cannot read stops it until fixed.
+   A final month does not see a rewritten day file: delete `history:months` and every month rebuilds, starting with the next history rebuild.
    Failures are logged and do not fail the import.
 4. Match price alerts with `packages/core` (`matchesFilter`, `meetsTarget`). Each firing is
    recorded in one D1 batch, which also deletes a one-shot alert, and then sent.

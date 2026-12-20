@@ -5,10 +5,10 @@ import {
 	cpuNamesOf,
 	cpuStats,
 	exactDays,
+	feedRow,
+	feedTime,
 	fromV1Row,
 	mapRows,
-	mergeDays,
-	reconstructDays,
 	singleRowShare,
 	type V1Row
 } from './v1';
@@ -278,57 +278,6 @@ describe('exactDays', () => {
 	});
 });
 
-describe('reconstructDays', () => {
-	// Listing 1 is live at export: 40 -> 35 on May 3, still live on May 5.
-	// Listing 2 is gone: 50 on May 1, 45 then 47 on May 2 (two changes in one day).
-	const changes = [
-		listing(1, 40, '2026-05-01T10:00:00.000Z'),
-		listing(1, 35, '2026-05-03T09:00:00.000Z'),
-		listing(2, 50, '2026-05-01T10:00:00.000Z'),
-		listing(2, 45, '2026-05-02T08:00:00.000Z'),
-		listing(2, 47, '2026-05-02T20:00:00.000Z')
-	];
-	const live = new Set([1]);
-
-	function priceOf(days: ReturnType<typeof reconstructDays>, day: string, id: number) {
-		return days.find((d) => d.day === day)?.listings.find((l) => l.id === id)?.price;
-	}
-
-	it('keeps a live listing through the export day and a gone one through its last row', () => {
-		const days = reconstructDays(changes, live, '2026-05-05', '9999-12-31', 'now');
-		expect(days.map((d) => d.day)).toEqual([
-			'2026-05-01',
-			'2026-05-02',
-			'2026-05-03',
-			'2026-05-04',
-			'2026-05-05'
-		]);
-		expect(days.every((d) => d.reconstructed === true)).toBe(true);
-		expect(days[0].updated_at).toBe('now');
-		expect(days.find((d) => d.day === '2026-05-03')?.listings.map((l) => l.id)).toEqual([1]);
-		expect(days.find((d) => d.day === '2026-05-05')?.listings.map((l) => l.id)).toEqual([1]);
-		expect(priceOf(days, '2026-05-01', 1)).toBe(40);
-		// Price changed during May 3: the day's lowest is the new price.
-		expect(priceOf(days, '2026-05-03', 1)).toBe(35);
-		expect(priceOf(days, '2026-05-04', 1)).toBe(35);
-	});
-
-	it('takes the lowest price in effect during a day with two changes', () => {
-		const days = reconstructDays(changes, live, '2026-05-05', '9999-12-31', 'now');
-		// Starts at 50, drops to 45, rises to 47: the day shows 45.
-		expect(priceOf(days, '2026-05-02', 2)).toBe(45);
-		const gone = days.find((d) => d.day === '2026-05-02')?.listings.find((l) => l.id === 2);
-		// Other fields come from the latest row by the end of the day.
-		expect(gone?.seen).toBe('2026-05-02T20:00:00.000Z');
-		expect(days.find((d) => d.day === '2026-05-03')?.listings.some((l) => l.id === 2)).toBe(false);
-	});
-
-	it('emits nothing on or after the cutoff', () => {
-		const days = reconstructDays(changes, live, '2026-05-05', '2026-05-03', 'now');
-		expect(days.map((d) => d.day)).toEqual(['2026-05-01', '2026-05-02']);
-	});
-});
-
 describe('compare', () => {
 	function day(day: string, prices: number[]) {
 		return {
@@ -371,40 +320,38 @@ describe('compare', () => {
 	});
 });
 
-describe('mergeDays', () => {
-	const exact = exactDays(
-		[
-			listing(1, 40, '2026-05-01T10:00:00.000Z'),
-			listing(2, 50, '2026-05-01T10:00:00.000Z'),
-			listing(1, 40, '2026-05-02T10:00:00.000Z')
-		],
-		'then'
-	);
-	// Listing 3 sold between two samples of the daily export; listing 2 dipped between them too.
-	const rebuilt = reconstructDays(
-		[
-			listing(2, 45, '2026-05-01T12:00:00.000Z'),
-			listing(3, 30, '2026-05-01T12:05:00.000Z'),
-			listing(4, 60, '2026-05-03T09:00:00.000Z')
-		],
-		new Set(),
-		'2026-05-03',
-		'9999-12-31',
-		'then'
-	);
-
-	it('keeps every listing either source saw on a day both have, at its lowest price', () => {
-		const days = mergeDays(exact, rebuilt, 'now');
-		const may1 = days.find((d) => d.day === '2026-05-01')!;
-		const prices = Object.fromEntries(may1.listings.map((l) => [l.id, l.price]));
-		expect(prices).toEqual({ 1: 40, 2: 45, 3: 30 });
-		expect(may1.reconstructed).toBeUndefined();
-		expect(may1.updated_at).toBe('now');
-	});
-
-	it('leaves an exact day without a rebuilt one as it is, and adds no days', () => {
-		const days = mergeDays(exact, rebuilt, 'now');
-		expect(days.map((d) => d.day)).toEqual(['2026-05-01', '2026-05-02']);
-		expect(days[1]).toBe(exact[1]);
+describe('feedRow', () => {
+	it('reads a server of the archived feed', () => {
+		const seen = feedTime('/data/20250701/sb-004025.json.gz');
+		expect(seen).toBe('2025-07-01T00:40:25.000Z');
+		expect(feedTime('/data/README.md')).toBeNull();
+		const raw = {
+			id: 2719368,
+			information: ['2 x RAM 16384 MB DDR4'],
+			cpu: 'Intel Core i7-6700',
+			cpu_count: 1,
+			is_highio: false,
+			traffic: 'unlimited',
+			bandwidth: 1000,
+			ram_size: 32,
+			price: 28,
+			setup_price: 0,
+			serverDiskData: { nvme: [], sata: [512, 512], hdd: [], general: [512] },
+			is_ecc: false,
+			datacenter: 'FSN1-DC15',
+			specials: ['IPv4', 'iNIC'],
+			fixed_price: false
+		};
+		expect(mustMap(feedRow(raw, seen!)).listing).toMatchObject({
+			id: 2719368,
+			price: 28,
+			ram_size: 32,
+			sata_drives: [512, 512],
+			nvme_drives: [],
+			with_inic: true,
+			with_gpu: false,
+			location: 'Germany',
+			seen
+		});
 	});
 });

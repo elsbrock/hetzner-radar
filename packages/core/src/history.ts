@@ -46,7 +46,7 @@ export interface DayFile {
 	listings: Listing[];
 	/**
 	 * Rebuilt by the backfill from v1's price-change rows instead of observed:
-	 * a listing that kept its price may be missing, so counts run low.
+	 * how long a listing stayed after its last price change is an estimate.
 	 */
 	reconstructed?: true;
 }
@@ -92,6 +92,8 @@ export interface History {
 	through?: string;
 	/** The last day that came from a reconstructed day file, if any is included. */
 	reconstructed_through?: string;
+	/** Every such day, ascending. Observed days can lie between them. */
+	reconstructed_days?: string[];
 }
 
 export type HistoryState = 'available' | 'unavailable';
@@ -118,7 +120,10 @@ function appendDays(history: History, indexById: Map<number, number>, files: Day
 	for (const file of files) {
 		const dayIndex = history.days.length;
 		history.days.push(file.day);
-		if (file.reconstructed) history.reconstructed_through = file.day;
+		if (file.reconstructed) {
+			history.reconstructed_through = file.day;
+			history.reconstructed_days = [...(history.reconstructed_days ?? []), file.day];
+		}
 		for (const l of file.listings) {
 			let i = indexById.get(l.id);
 			if (i === undefined) {
@@ -165,16 +170,17 @@ function keepDays(history: History, keep: (day: string) => boolean): History {
 		points.day.push(d);
 		points.price.push(price[i]);
 	}
-	// Reconstructed days all come before observed ones.
-	const marked = history.reconstructed_through;
-	const reconstructed = marked === undefined ? undefined : days.filter((d) => d <= marked).at(-1);
+	const reconstructed = history.reconstructed_days?.filter(keep) ?? [];
 	return {
 		generated_at: history.generated_at,
 		days,
 		listings,
 		points,
 		...(history.through !== undefined && { through: history.through }),
-		...(reconstructed !== undefined && { reconstructed_through: reconstructed })
+		...(reconstructed.length > 0 && {
+			reconstructed_through: reconstructed.at(-1),
+			reconstructed_days: reconstructed
+		})
 	};
 }
 
@@ -292,6 +298,7 @@ export interface EncodedHistory {
 	points: History['points'];
 	through?: string;
 	reconstructed_through?: string;
+	reconstructed_days?: string[];
 }
 
 function encodeColumn(values: unknown[]): Column {
@@ -336,7 +343,8 @@ export function encodeHistory(history: History): EncodedHistory {
 		...(history.through !== undefined && { through: history.through }),
 		...(history.reconstructed_through !== undefined && {
 			reconstructed_through: history.reconstructed_through
-		})
+		}),
+		...(history.reconstructed_days && { reconstructed_days: history.reconstructed_days })
 	};
 }
 
@@ -376,7 +384,8 @@ export function decodeHistory(value: unknown): History | null {
 		...(typeof e.through === 'string' && { through: e.through }),
 		...(typeof e.reconstructed_through === 'string' && {
 			reconstructed_through: e.reconstructed_through
-		})
+		}),
+		...(Array.isArray(e.reconstructed_days) && { reconstructed_days: e.reconstructed_days })
 	};
 }
 
@@ -454,7 +463,8 @@ export function listingPrices(
  */
 
 export const HISTORY_MONTHS_KEY = 'history:months';
-export const HISTORY_MONTHS_VERSION = 1;
+/** 2: months say which of their days are reconstructed. A record of another version starts them over. */
+export const HISTORY_MONTHS_VERSION = 2;
 
 /** KV key of one month's history; `month` is YYYY-MM. */
 export function historyMonthKey(month: string): string {

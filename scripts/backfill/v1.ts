@@ -6,15 +6,9 @@
 
 import { IPV4_MONTHLY_FALLBACK_EUR } from '../../packages/core/src/constants';
 import { cpuVendor, enrichCpu, normalizeCpuName, socketCount } from '../../packages/core/src/cpu';
-import {
-	DAY_FILE_VERSION,
-	type DayFile,
-	foldIntoDay,
-	utcDay
-} from '../../packages/core/src/history';
+import { type DayFile, foldIntoDay, utcDay } from '../../packages/core/src/history';
 import type { Listing } from '../../packages/core/src/listing';
 
-const DAY_MS = 86_400_000;
 /** v1 stored ram_size in GB, but some rows carry MB. No auction server has 4 TB, so this much is MB. */
 const RAM_MB_THRESHOLD = 4096;
 
@@ -163,6 +157,32 @@ export function fromV1Row(row: V1Row, names: ReadonlySet<string>): V1Mapping {
 	};
 }
 
+/**
+ * A server of Hetzner's 2025 auction feed, as v1 archived it, as a v1 row. `seen` is when the
+ * feed was fetched.
+ */
+export function feedRow(raw: Record<string, unknown>, seen: string): V1Row {
+	const disks = (raw.serverDiskData ?? {}) as Record<string, unknown>;
+	const specials = Array.isArray(raw.specials) ? raw.specials : [];
+	return {
+		...raw,
+		nvme_drives: disks.nvme,
+		sata_drives: disks.sata,
+		hdd_drives: disks.hdd,
+		with_inic: specials.includes('iNIC'),
+		with_hwr: specials.includes('HWR'),
+		with_gpu: specials.includes('GPU'),
+		with_rps: specials.includes('RPS'),
+		seen
+	};
+}
+
+/** When a feed was fetched, from its path: YYYYMMDD/sb-HHMMSS.json.gz, UTC. */
+export function feedTime(path: string): string | null {
+	const m = path.match(/(\d{4})(\d{2})(\d{2})\/sb-(\d{2})(\d{2})(\d{2})\.json\.gz$/);
+	return m && `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}.000Z`;
+}
+
 /** Maps every row; counts the skipped ones by reason. */
 export function mapRows(rows: V1Row[], names: ReadonlySet<string>): MappedRows {
 	const mapped: V1Mapped[] = [];
@@ -262,82 +282,6 @@ export function exactDays(listings: Listing[], updatedAt: string): DayFile[] {
 		});
 }
 
-function nextDay(day: string): string {
-	return utcDay(Date.parse(`${day}T00:00:00Z`) + DAY_MS);
-}
-
-/**
- * Day files rebuilt from v1's price-change rows. A listing is present from the
- * day of its first row through the day of its last row, or through `exportDay`
- * when it was live then. Its price on a day is the lowest in effect at any time
- * that day; its other fields come from its latest row by the end of the day.
- * Only days strictly before `before` are returned.
- */
-export function reconstructDays(
-	changes: Listing[],
-	liveIds: ReadonlySet<number>,
-	exportDay: string,
-	before: string,
-	updatedAt: string
-): DayFile[] {
-	const rowsById = new Map<number, Listing[]>();
-	for (const l of changes) {
-		const rows = rowsById.get(l.id);
-		if (rows) rows.push(l);
-		else rowsById.set(l.id, [l]);
-	}
-
-	const perDay = new Map<string, Listing[]>();
-	for (const [id, rows] of rowsById) {
-		rows.sort((a, b) => a.seen.localeCompare(b.seen));
-		const first = utcDay(rows[0].seen);
-		const last = liveIds.has(id) ? exportDay : utcDay(rows[rows.length - 1].seen);
-		// Days ascend and rows are sorted, so one pointer walks the rows once.
-		const times = rows.map((r) => Date.parse(r.seen));
-		let next = 0; // the first row not yet in effect
-		for (let day = first; day <= last && day < before; day = nextDay(day)) {
-			const start = Date.parse(`${day}T00:00:00Z`);
-			const end = start + DAY_MS;
-			while (next < rows.length && times[next] <= start) next++;
-			// The latest row at or before the day's start sets the price in effect.
-			let dayPrice = next > 0 ? rows[next - 1].price : Infinity;
-			while (next < rows.length && times[next] < end) {
-				dayPrice = Math.min(dayPrice, rows[next].price);
-				next++;
-			}
-			if (next === 0) continue;
-			const listings = perDay.get(day) ?? [];
-			listings.push({ ...rows[next - 1], price: dayPrice });
-			perDay.set(day, listings);
-		}
-	}
-
-	return [...perDay]
-		.sort(([a], [b]) => a.localeCompare(b))
-		.map(([day, listings]) => ({
-			version: DAY_FILE_VERSION,
-			day,
-			updated_at: updatedAt,
-			listings,
-			reconstructed: true
-		}));
-}
-
-/**
- * Exact days with the reconstructed listings of the same day folded in: every
- * listing either source saw, at its lowest price, with the exact row's fields.
- * The daily export sampled every 15 minutes and missed servers that sold in
- * between; the price changes, written every 5 minutes, caught them. A merged
- * day is not marked reconstructed: nothing in it is guessed.
- */
-export function mergeDays(exact: DayFile[], rebuilt: DayFile[], updatedAt: string): DayFile[] {
-	const rebuiltOn = new Map(rebuilt.map((f) => [f.day, f]));
-	return exact.map((f) => {
-		const other = rebuiltOn.get(f.day);
-		return other ? foldIntoDay(other, f.day, f.listings, updatedAt) : f;
-	});
-}
-
 /* ------------------------------------------------------------ comparison */
 
 interface DayStats {
@@ -361,6 +305,8 @@ export interface DayComparison {
 export interface ComparisonSummary {
 	days: number;
 	count_ratio_median: number;
+	count_error_median: number;
+	count_error_p90: number;
 	min_error_median: number;
 	min_error_p90: number;
 	median_error_median: number;
@@ -406,6 +352,7 @@ export function compare(exact: DayFile[], reconstructed: DayFile[]): Comparison 
 	}
 
 	if (rows.length === 0) return { rows, summary: null };
+	const countErrors = rows.map((r) => Math.abs(r.count_ratio - 1));
 	const minErrors = rows.map((r) => r.min_error);
 	const medianErrors = rows.map((r) => r.median_error);
 	return {
@@ -413,6 +360,8 @@ export function compare(exact: DayFile[], reconstructed: DayFile[]): Comparison 
 		summary: {
 			days: rows.length,
 			count_ratio_median: median(rows.map((r) => r.count_ratio)),
+			count_error_median: median(countErrors),
+			count_error_p90: percentile(countErrors, 0.9),
 			min_error_median: median(minErrors),
 			min_error_p90: percentile(minErrors, 0.9),
 			median_error_median: median(medianErrors),

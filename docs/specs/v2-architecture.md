@@ -41,7 +41,8 @@ minute (`AUCTION_IMPORT_INTERVAL_MS`) `AuctionImportDO`:
    month built after it ended is final; the current month is built again
    with each rebuild. No step holds more than a month, reading its day files
    one at a time, so the history can grow without limit. A day file older
-   than the first one (a backfill) makes it start over,
+   than the first one (a backfill) makes it start over, and so does a new
+   `HISTORY_MONTHS_VERSION`,
 7. matches price alerts (below).
 
 `CloudAvailabilityDO` polls the Hetzner Cloud API every 60 seconds, writes
@@ -230,26 +231,45 @@ the console. Production never takes those paths.
 
 ### History from before the relaunch
 
-The archive starts with a one-off backfill from v1, run at cutover with
-`npm run backfill` (`scripts/backfill-history.ts`):
+The archive starts with a backfill from v1 by `npm run backfill`
+(`scripts/backfill-history.ts`). It ran at cutover on 7 December 2026, and
+again later that month with more exact days and a better estimate; `--until`
+keeps it off the days the engine wrote itself:
 
-- The days in `sb.duckdb` (v1 kept about the last 90) are exact: it
-  recorded every listing each day.
-- Older days, back to May 2025, come from v1's D1 tables `auctions` and
+- Exact days come from three places: `sb.duckdb` at cutover (v1 kept about the
+  last 90 days, every listing each day), an export of the same database from
+  March 2026 (cut to 11 January and later, as older days there only repeat
+  D1), and archived copies of the auction feed from May to August 2025. That
+  day's own price changes are folded in. The first and last day of each source
+  are partial, so they are rebuilt like the days without one.
+- The other days, back to May 2025, come from v1's D1 tables `auctions` and
   `current_auctions`, exported once with `wrangler d1 export` (one read of
   each row). The site never reads D1 for history. `auctions` has a row only
-  when a listing appeared or its price changed, so a listing that kept one
-  price looks gone after a day. These day files are marked `reconstructed`.
-- The converter writes reconstructed days only when asked (`--reconstruct`)
-  and only when, over the days both exports cover, the reconstruction's
-  daily lowest and median prices are within 5 % of the exact ones on nine
-  days in ten (the 90th percentile of the daily error). Otherwise it refuses
-  and writes nothing, and the archive starts with the exact days alone.
+  when a listing appeared, came back or changed its price, and none when it
+  left. These day files are marked `reconstructed`.
+- A reconstructed day counts a listing as present between two price changes
+  at most four days apart, the later one lower. After a longer gap, or at a
+  price no lower, it had left and come back, unless a day between saw it. How
+  long it stayed after its last change is an estimate: the share of such
+  listings (by price, vendor, country and number of changes) still there in
+  the exact weeks before and after.
+- The converter writes reconstructed days only when asked (`--reconstruct`).
+  First it hides about four weeks of exact days at a time and rebuilds them
+  from the rest. If the median daily error of the server count, the lowest or
+  the median price is over 5 % in any of them, it refuses and writes nothing.
+  Days on which v1 wrote no row are not judged. For December's run nine days in
+  ten were within 8 % for all servers, and within 14 % for one vendor or country.
   `--force` overrides the check, for an exception someone has looked at.
-- Charts note reconstructed days, and statistics leave their server counts
-  and departures out.
+- A history lists its reconstructed days (`reconstructed_days`), since exact
+  days lie between them. Charts of server counts and departures shade them as
+  estimates, and the pages say so. Prices are shown like any other day's.
 - v1 kept no history of standard servers, so backfilled days hold auctions
   only.
+- Finished months do not see rewritten day files. So a rerun uploads the day
+  files first; then the months start over, by a new `HISTORY_MONTHS_VERSION`
+  deployed with the engine or by deleting `history:months`; then the app
+  follows. An engine deployed first would finish the months from the old files.
+  Until the last month is built, one per import, the site offers 90 days only.
 
 ## Contracts that must not break
 

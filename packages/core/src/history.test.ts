@@ -8,6 +8,7 @@ import {
 	encodeHistory,
 	extendHistory,
 	foldIntoDay,
+	HISTORY_MONTHS_VERSION,
 	historyMeta,
 	listingPrices,
 	monthDays,
@@ -185,6 +186,22 @@ describe('long history', () => {
 		const decoded = decodeHistory(JSON.parse(JSON.stringify(encodeHistory(history))));
 		expect(decoded?.through).toBe('2026-12-04');
 		expect(decoded?.reconstructed_through).toBe('2026-12-02');
+		expect(decoded?.reconstructed_days).toEqual(['2026-12-01', '2026-12-02']);
+	});
+
+	it('knows its reconstructed days when observed ones lie between them', () => {
+		const mixed = [
+			files[0],
+			{ ...files[1], reconstructed: undefined },
+			day('2026-12-03', [], true)
+		];
+		const history = buildHistory(mixed, 'a');
+		expect(history.reconstructed_days).toEqual(['2026-12-01', '2026-12-03']);
+		expect(sliceHistory(history, '2026-12-02').reconstructed_days).toEqual(['2026-12-03']);
+		// Folded again as an observed day, it is no longer one of them.
+		const again = extendHistory(history, [day('2026-12-03', [listing(1, 30)])], '2026-12-03', 'b');
+		expect(again.reconstructed_days).toEqual(['2026-12-01']);
+		expect(again.reconstructed_through).toBe('2026-12-01');
 	});
 
 	it('offers longer ranges only when there is more to show', () => {
@@ -243,7 +260,7 @@ describe('monthly history', () => {
 			...over
 		}) as MonthEntry;
 	const record = (firstDay: string, months: Record<string, MonthEntry>): HistoryMonths => ({
-		version: 1,
+		version: HISTORY_MONTHS_VERSION,
 		first_day: firstDay,
 		months
 	});
