@@ -19,6 +19,8 @@
 		format?: (v: number) => string;
 	} = $props();
 
+	/** Kept free beside the longest bar, for its number and the gap. */
+	const NUMBER_ROOM = '4.5rem';
 	const max = $derived(Math.max(1, ...rows.map((r) => r.value)));
 </script>
 
@@ -32,9 +34,8 @@
 			</span>
 			<span class="flex min-w-0 items-center gap-2">
 				<span
-					class="h-2.5 rounded-r-[4px]"
-					style:width="{Math.max(0.5, (row.value / max) * 100)}%"
-					style:max-width="calc(100% - 4.5rem)"
+					class="h-2.5 shrink-0 rounded-r-[4px]"
+					style:width="calc((100% - {NUMBER_ROOM}) * {Math.max(0.005, row.value / max)})"
 					style:background={seriesColor(slot)}
 					aria-hidden="true"
 				></span>

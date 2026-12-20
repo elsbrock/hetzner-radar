@@ -486,3 +486,22 @@ test('the price history and statistics show longer ranges', async ({ page }) => 
 	);
 	expect(errors).toEqual([]);
 });
+
+test('the bars on statistics are as long as their numbers say', async ({ page }) => {
+	await page.goto('/statistics');
+	const bars = await page
+		.getByRole('list', { name: /CPU models/ })
+		.getByRole('listitem')
+		.evaluateAll((rows) =>
+			rows.map((row) => {
+				const [bar, number] = row.lastElementChild!.children;
+				return {
+					width: bar.getBoundingClientRect().width,
+					value: Number(number.textContent!.replace(/\D/g, ''))
+				};
+			})
+		);
+	expect(bars.length).toBeGreaterThan(2);
+	for (const { width, value } of bars)
+		expect(Math.abs(width / bars[0].width - value / bars[0].value)).toBeLessThan(0.02);
+});
