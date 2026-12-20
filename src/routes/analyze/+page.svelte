@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { refreshEvery } from '#lib/live.ts';
 	import { onMount, tick, untrack } from 'svelte';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { matchesFilter, monthlyPrice, type HistoryRange, type Listing } from '@server-radar/core';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
@@ -116,6 +116,14 @@
 		const back = type === 'popstate';
 		if (back && leftDialog) return;
 		const params = to.url.searchParams;
+		// A link says how many servers it shows; a price limit left from before would hide some.
+		if (!back && maxPrice && !params.get('max')) toast('Max price cleared, to show all matches.');
+		follow(params, back);
+		sheetOpen = false;
+	});
+
+	/** Takes the search from an address. A link with a filter keeps the order and the view. */
+	function follow(params: Pick<URLSearchParams, 'get'>, back: boolean) {
 		const encoded = params.get('filter');
 		const linked = encoded ? decodeFilterString(encoded) : null;
 		filter = linked ?? createDefaultFilter();
@@ -125,48 +133,65 @@
 			grouped = params.get('group') === '1';
 			view = viewIn(params);
 		}
-		// A link says how many servers it shows; a price limit left from before would hide some.
-		const max = params.get('max') ?? '';
-		if (!back && maxPrice && !max) toast('Max price cleared, to show all matches.');
-		maxPrice = max;
-		sheetOpen = false;
-	});
+		maxPrice = params.get('max') ?? '';
+		settled = inAddress().search;
+	}
+
+	const limit = $derived(parsePrice(maxPrice, prefs.currency));
 
 	/** The address bar's URL: a shallow navigation leaves `page.url` as it was and records the new one in `page.shallow`. */
 	const address = $derived(page.shallow?.url ?? page.url);
 
-	// Keep the address in step, so a reload or a shared link shows the same view.
-	$effect(() => {
+	/** The address with the current search in it. */
+	function inAddress(): URL {
 		const current = $state.snapshot(filter) as ServerFilter;
-		const sortKey = sort;
-		const group = grouped;
-		const shown = view;
-		const only = dealsOnly;
-		const max = limit;
-		// Back out of the filter sheet lands on the address from before it.
-		void address.href;
+		const url = new URL(address.href);
+		const set = (key: string, value: string | null) =>
+			value === null ? url.searchParams.delete(key) : url.searchParams.set(key, value);
+		const encoded = url.searchParams.get('filter');
+		if (sameFilter(current, defaultFilter)) set('filter', null);
+		// A link's filter can be written another way and mean the same.
+		else if (!encoded || !sameFilter(current, decodeFilterString(encoded) ?? defaultFilter))
+			set('filter', encodeFilter(current));
+		set('sort', sort === 'price' ? null : sort);
+		set('group', grouped ? '1' : null);
+		set('view', view === 'history' ? view : null);
+		set('deals', dealsOnly ? '1' : null);
+		set('max', limit === null ? null : String(limit));
+		return url;
+	}
+
+	/** The search this history entry stands for; one that differs is a new step for Back. */
+	let settled = untrack(() => inAddress().search);
+
+	// Keep the address in step, so a reload or a shared link shows the same view, and
+	// Back undoes the last change. Changes in the phone's filter sheet are one step,
+	// taken when it closes: Back out of it lands on the address from before it.
+	$effect(() => {
+		const url = inAddress();
 		if (!ready) return;
 		const timer = setTimeout(() => {
-			const url = new URL(address.href);
-			const encoded = url.searchParams.get('filter');
-			if (sameFilter(current, defaultFilter)) url.searchParams.delete('filter');
-			// A link's filter can be written another way and mean the same.
-			else if (!encoded || !sameFilter(current, decodeFilterString(encoded) ?? defaultFilter))
-				url.searchParams.set('filter', encodeFilter(current));
-			if (sortKey === 'price') url.searchParams.delete('sort');
-			else url.searchParams.set('sort', sortKey);
-			if (group) url.searchParams.set('group', '1');
-			else url.searchParams.delete('group');
-			if (shown === 'history') url.searchParams.set('view', shown);
-			else url.searchParams.delete('view');
-			if (only) url.searchParams.set('deals', '1');
-			else url.searchParams.delete('deals');
-			if (max !== null) url.searchParams.set('max', String(max));
-			else url.searchParams.delete('max');
-			if (url.search !== address.search)
-				goto(url, { shallow: true, replace: true, state: page.state });
+			const inDialog = Boolean(page.state.dialogs?.length);
+			const replace = inDialog || url.search === settled;
+			if (!inDialog) settled = url.search;
+			if (url.search !== address.search) goto(url, { shallow: true, replace, state: page.state });
 		}, 300);
 		return () => clearTimeout(timer);
+	});
+
+	// Back to the search the page was opened with is no navigation to the router, only
+	// another address, so afterNavigate does not hear of it.
+	let before = untrack(() => ({ search: address.search, inDialog: false }));
+	$effect(() => {
+		const now = {
+			search: address.search,
+			inDialog: Boolean(page.state.dialogs?.length)
+		};
+		untrack(() => {
+			if (now.search !== before.search && !before.inDialog && !navigating.to)
+				follow(address.searchParams, true);
+			before = now;
+		});
 	});
 
 	const priceTerms = $derived(`${prefs.vatLabel}${prefs.includeIpv4 ? ', with IPv4' : ''}`);
@@ -175,7 +200,6 @@
 		return prefs.currency === 'USD' ? eur * USD_PER_EUR : eur;
 	}
 
-	const limit = $derived(parsePrice(maxPrice, prefs.currency));
 	const currencySign = $derived(prefs.currency === 'USD' ? '$' : '€');
 	/** Typed, but not a price: it limits nothing, and the field says so. */
 	const unreadable = $derived(

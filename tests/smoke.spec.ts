@@ -250,7 +250,47 @@ test('Back closes the sidebar and keeps the search', async ({ page }) => {
 	await expect.poll(inEntry).toBe(false);
 	await expect(chip).toBeVisible();
 	await page.goBack();
+	await expect(page).toHaveURL(/\/analyze$/);
+	await expect(chip).toBeHidden();
+	await page.goBack();
 	await expect(page).toHaveURL(/\/$/);
+});
+
+test('Back and Forward step through the changes to a search', async ({ page }) => {
+	await page.goto('/guide');
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const memory = page.getByRole('button', { name: /^Remove .*128 GB/ });
+	const limit = page.getByRole('button', { name: /^Remove ≤ €90 a month/ });
+	const sort = page.getByRole('combobox', { name: 'Sort by' });
+	const entries = await page.evaluate(() => history.length);
+
+	await page.getByRole('button', { name: /^Lots of memory/ }).click();
+	await expect(page).toHaveURL(/filter=/);
+	await page.getByPlaceholder('Max price').fill('90');
+	await expect(page).toHaveURL(/max=90/);
+	await sort.selectOption('Most memory');
+	await expect(page).toHaveURL(/sort=ram/);
+	expect(await page.evaluate(() => history.length)).toBe(entries + 3);
+
+	await page.goBack();
+	await expect(sort).toHaveValue('price');
+	await expect(limit).toBeVisible();
+	await page.goBack();
+	await expect(limit).toBeHidden();
+	await expect(memory).toBeVisible();
+	await page.goBack();
+	await expect(memory).toBeHidden();
+	await expect(page).toHaveURL(/\/analyze$/);
+
+	// Going back writes nothing, so the steps ahead are still there.
+	await page.waitForTimeout(500);
+	await page.goForward();
+	await expect(memory).toBeVisible();
+	await page.goForward();
+	await expect(limit).toBeVisible();
+
+	for (let i = 0; i < 3; i++) await page.goBack();
+	await expect(page).toHaveURL(/\/guide$/);
 });
 
 test('the filter and its bar stay in view down the list', async ({ page }) => {
@@ -320,6 +360,10 @@ test('filters set in the phone sheet survive closing it with Back', async ({ pag
 	await expect(sheet).toBeHidden();
 	await expect(tab).not.toHaveText(all);
 	await expect(page).toHaveURL(/analyze\?filter=/);
+	// What was set in the sheet is one step.
+	await page.goBack();
+	await expect(page).toHaveURL(/\/analyze$/);
+	await expect(tab).toHaveText(all);
 });
 
 test('the page stays put while its sidebar scrolls', async ({ page }) => {
