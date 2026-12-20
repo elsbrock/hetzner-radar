@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import type { Listing } from '@server-radar/core';
-import { getSnapshot } from '#lib/server/data.ts';
+import { statusState, summarise } from '#lib/cloud.ts';
+import { getCloudStatus, getSnapshot } from '#lib/server/data.ts';
 import type { PageServerLoad } from './$types';
 
 /** How many servers the scope shows: the cheapest auction listing per CPU model. */
@@ -25,8 +26,9 @@ export const load: PageServerLoad = async ({ depends }) => {
 	depends('app:listings');
 	const now = Date.now();
 
-	const [{ snapshot, state }, watching, delivered] = await Promise.all([
+	const [{ snapshot, state }, cloud, watching, delivered] = await Promise.all([
 		getSnapshot(env?.DATA, now),
+		getCloudStatus(env?.RADAR_WORKER, now),
 		count(
 			env?.DB,
 			'SELECT (SELECT COUNT(*) FROM price_alert) + (SELECT COUNT(*) FROM cloud_availability_alert) AS count'
@@ -54,8 +56,8 @@ export const load: PageServerLoad = async ({ depends }) => {
 		.filter((l) => dropAt(l) > now)
 		.toSorted((a, b) => dropAt(a) - dropAt(b) || a.id - b.id);
 
-	const cpuModels = new Set(listings.map((l) => l.cpu)).size;
-	const datacenters = new Set(listings.map((l) => l.datacenter)).size;
+	// The headline states cloud stock as a fact, so an old status counts as none.
+	const stock = cloud && statusState(cloud.lastUpdated, now) === 'fresh' ? summarise(cloud) : null;
 
 	return {
 		generatedAt: snapshot?.generated_at ?? null,
@@ -65,8 +67,8 @@ export const load: PageServerLoad = async ({ depends }) => {
 		contacts,
 		drops: upcoming.slice(0, DROPS),
 		dropTimes: upcoming.map(dropAt),
-		cpuModels,
-		datacenters,
+		/** Null when the engine has no recent status; the headline then counts price drops. */
+		cloud: stock?.types ? { types: stock.types, soldOut: stock.soldOut } : null,
 		watching,
 		delivered
 	};

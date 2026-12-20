@@ -71,7 +71,18 @@
 		if (sec < 60) return sec === 1 ? '1 second' : `${sec} seconds`;
 		return later(ms);
 	}
-	const fmt = (n: number | null) => (n === null ? '—' : n.toLocaleString('en-US'));
+	const fmt = (n: number) => n.toLocaleString('en-US');
+
+	/** What is watched, for the status strip; a figure that is not known is left out. */
+	const watched = $derived(
+		[
+			`${fmt(data.auctions)} auction servers`,
+			data.cloud && `${fmt(data.cloud.types)} cloud types`,
+			data.watching && `${fmt(data.watching)} ${data.watching === 1 ? 'alert' : 'alerts'} set`
+		]
+			.filter(Boolean)
+			.join(' · ')
+	);
 
 	const MCP_URL = 'https://radar.iodev.org/mcp';
 
@@ -165,11 +176,7 @@
 			class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-line py-3 font-mono text-[0.6875rem] tracking-[0.1em] text-ink-3 uppercase"
 		>
 			<LiveStatus at={data.generatedAt} state={data.state} />
-			<span class="max-md:hidden">
-				Hetzner auction · {fmt(data.auctions)} servers · {fmt(data.cpuModels)} CPU models · {fmt(
-					data.datacenters
-				)} datacenters
-			</span>
+			<span class="max-lg:hidden">{watched}</span>
 			<time class="readout min-w-[8ch] text-right text-sm tracking-[0.08em] text-ink-2">
 				{clock}
 			</time>
@@ -183,7 +190,12 @@
 				>
 					<span class="readout tracking-normal">{fmt(data.auctions)}</span> servers for sale.
 					<span class="mt-1 block text-ink-2">
-						{#if soon > 0}
+						{#if data.cloud?.soldOut}
+							<span class="readout tracking-normal text-signal">{data.cloud.soldOut}</span>
+							cloud {data.cloud.soldOut === 1 ? 'type' : 'types'} sold out everywhere.
+						{:else if data.cloud}
+							Every cloud type is in stock somewhere.
+						{:else if soon > 0}
 							<span class="readout tracking-normal text-signal">{soon}</span>
 							{soon === 1 ? 'drops' : 'drop'} in price within the hour.
 						{:else if nextDrop}
@@ -193,17 +205,17 @@
 						{/if}
 					</span>
 				</h1>
-				<p class="mt-6 max-w-xl text-lg text-ink-2">
-					Hetzner lowers the price of each server in its auction, the
-					<span lang="de">Serverbörse</span>, on a timer until someone buys it. Server Radar reads
-					the auction every minute and keeps 90 days of prices, so you can tell a deal from a normal
-					day, and hear when one comes up.
+				<p class="mt-6 max-w-xl text-lg text-pretty text-ink-2">
+					Server Radar watches Hetzner’s <a class="link" href="/guide">server auction</a>
+					(<span lang="de">Serverbörse</span>), where prices fall until someone buys, and the stock
+					of every cloud server type. See 90 days of prices, and set an alert for your price or a
+					sold-out type.
 				</p>
 				<div class="mt-8 flex flex-wrap gap-3">
 					<Button variant="primary" size="lg" href="/analyze">
 						Search servers <ArrowRight class="size-4" />
 					</Button>
-					<Button size="lg" href="/guide">How the auction works</Button>
+					<Button size="lg" href="/cloud-status">See cloud stock</Button>
 				</div>
 			</div>
 
@@ -223,8 +235,11 @@
 
 		{#if board.length}
 			<div class="pb-10" role="region" aria-labelledby="drops">
-				<div class="flex items-baseline justify-between gap-4 border-b border-line-strong pb-2">
-					<h2 id="drops" class="eyebrow text-ink-2">Next price drops</h2>
+				<div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-line-strong pb-2">
+					<h2 id="drops" class="eyebrow text-ink-2">
+						{soon > 0 ? `Next price drops · ${soon} within the hour` : 'Next price drops'}
+					</h2>
+					<a class="link mr-auto text-label" href="/guide">How the auction works</a>
 					<span class="eyebrow">Price now, per month</span>
 				</div>
 				<ol>

@@ -22,7 +22,8 @@ ground. It is a compact band that holds three things:
 Every page of live data opens on one with `ConsoleHeader`: `/analyze`, `/configurations`,
 `/servers/cpu`, `/servers/cpu/[slug]`, `/cloud-status`, `/statistics` and `/alerts`, and
 `/design` to show it. The landing page's hero is a console as well, with the radar and the board of next
-price drops.
+price drops. Its headline reads out the auction and cloud stock, or the auction alone when there is
+no recent cloud status.
 
 Put `ConsoleHeader` outside the page container, as the page's first top-level element, so it is
 a direct child of `<main id="main">`. A `:has()` rule in `app.css` then turns the header bar dark
@@ -107,7 +108,7 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
    about, and a label pointing to that series wears it too. It is never decoration.
 2. **Mono for figures, Doto for readouts.** Prices and counts in text and tables are
    `.figure`. Doto appears only at display size: a page's key figures in a `ReadoutBar`, and
-   the landing console's clock and countdowns.
+   the landing console's headline counts, clock and countdowns.
 3. **Rules, not boxes.** The strong rule belongs to the section, one each: above the title in a
    `Panel`, or under a title that has none, as the top of its list. Everything inside a section
    is divided by `line`: a list's rows are `li.border-b.border-line`. In a clickable row, the link covers the row with

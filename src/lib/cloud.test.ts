@@ -11,6 +11,7 @@ import {
 	readView,
 	serialiseScope,
 	statusState,
+	summarise,
 	visibleGroups,
 	writeView
 } from './cloud';
@@ -100,6 +101,18 @@ describe('cloud status', () => {
 		expect(parseScope('junk')).toBeNull();
 		expect(knownScope(status, { kind: 'pair', serverTypeId: 1, locationId: 10 })).toBe(true);
 		expect(knownScope(status, { kind: 'serverType', serverTypeId: 45 })).toBe(false);
+	});
+
+	it('counts what is offered, in stock and sold out everywhere', () => {
+		// The deprecated type and the one no location offers count nowhere.
+		expect(summarise(status)).toEqual({
+			pairs: 5,
+			inStock: 2,
+			types: 3,
+			typesInStock: 2,
+			soldOut: 1
+		});
+		expect(summarise({ ...status, availability: {} }).soldOut).toBe(3);
 	});
 
 	it('is stale when the engine has not polled for five minutes', () => {

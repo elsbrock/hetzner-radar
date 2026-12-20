@@ -52,6 +52,7 @@
 		scopeLabel,
 		serialiseScope,
 		statusState,
+		summarise,
 		typeSpecs,
 		visibleGroups,
 		writeView,
@@ -110,31 +111,7 @@
 	const groups = $derived(status ? visibleGroups(status, view) : []);
 	const shownTypes = $derived(groups.reduce((n, g) => n + g.types.length, 0));
 
-	const summary = $derived.by(() => {
-		if (!status) return null;
-		const active = status.serverTypes.filter((t) => !t.deprecated);
-		let pairs = 0;
-		let inStock = 0;
-		for (const l of status.locations) {
-			for (const id of status.supported[l.id] ?? []) {
-				if (!active.some((t) => t.id === id)) continue;
-				pairs += 1;
-				if (status.availability[l.id]?.includes(id)) inStock += 1;
-			}
-		}
-		const somewhere = (id: number) =>
-			status.locations.some((l) => status.availability[l.id]?.includes(id));
-		const offered = (id: number) =>
-			status.locations.some((l) => status.supported[l.id]?.includes(id));
-		const offeredTypes = active.filter((t) => offered(t.id));
-		return {
-			pairs,
-			inStock,
-			types: offeredTypes.length,
-			typesInStock: offeredTypes.filter((t) => somewhere(t.id)).length,
-			soldOut: offeredTypes.filter((t) => !somewhere(t.id)).length
-		};
-	});
+	const summary = $derived(status ? summarise(status) : null);
 
 	function openHistory(next: HistScope) {
 		scope = next;

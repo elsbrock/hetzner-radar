@@ -97,6 +97,46 @@ export function statusState(lastUpdated: string | null, now: number = Date.now()
 	return now - Date.parse(lastUpdated) > STATUS_STALE_AFTER_MS ? 'stale' : 'fresh';
 }
 
+/* -------------------------------------------------------------- summary */
+
+/** Current types only, and only where Hetzner offers them. */
+export interface CloudSummary {
+	/** Type × location pairs on offer, and how many of them are in stock. */
+	pairs: number;
+	inStock: number;
+	types: number;
+	/** Types in stock in at least one location. */
+	typesInStock: number;
+	/** Types in stock nowhere. */
+	soldOut: number;
+}
+
+export function summarise(status: CloudStatusData): CloudSummary {
+	const active = status.serverTypes.filter((t) => !t.deprecated);
+	let pairs = 0;
+	let inStock = 0;
+	for (const l of status.locations) {
+		for (const id of status.supported[l.id] ?? []) {
+			if (!active.some((t) => t.id === id)) continue;
+			pairs += 1;
+			if (status.availability[l.id]?.includes(id)) inStock += 1;
+		}
+	}
+	const offered = active.filter((t) =>
+		status.locations.some((l) => status.supported[l.id]?.includes(t.id))
+	);
+	const typesInStock = offered.filter((t) =>
+		status.locations.some((l) => status.availability[l.id]?.includes(t.id))
+	).length;
+	return {
+		pairs,
+		inStock,
+		types: offered.length,
+		typesInStock,
+		soldOut: offered.length - typesInStock
+	};
+}
+
 /* -------------------------------------------------------------- filters */
 
 export interface CloudView {
