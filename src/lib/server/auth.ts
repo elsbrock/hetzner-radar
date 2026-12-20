@@ -1,3 +1,4 @@
+import { dev } from '$app/env';
 import { getRequestEvent } from '$app/server';
 import { sendMail } from '#lib/mail.ts';
 import { mcp } from '@better-auth/mcp';
@@ -92,6 +93,10 @@ function createAuth(env: PlatformEnv) {
 		database: env.DB as unknown as BetterAuthDatabase,
 		baseURL: resolveBaseUrl(env),
 		secret: env.BETTER_AUTH_SECRET,
+
+		// Reads the schema of every table on an instance's first use, which here is
+		// every request. In development, and so in the smoke tests, it still runs.
+		advanced: { database: { validateSchema: dev } },
 
 		// Sign-in is email OTP only — there are no passwords in this app.
 		emailAndPassword: { enabled: false },
