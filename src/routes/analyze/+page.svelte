@@ -424,10 +424,14 @@
 		<div class="mt-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
 			<!-- Stays in view with a scroll area of its own; the padding keeps focus rings and the scrollbar clear. -->
 			<aside
-				class="sticky top-14 -mx-3 -mt-3 hidden max-h-[calc(100dvh-3.5rem)] self-start overflow-y-auto px-3 pt-4 pb-6 lg:block"
+				class="sticky top-14 -mx-3 -mt-3 hidden max-h-[calc(100dvh-3.5rem)] scroll-pt-16 self-start overflow-y-auto px-3 pb-6 lg:block"
 				aria-label="Filter"
 			>
-				{@render filterHeader()}
+				<!-- Stays while the filter scrolls under it, so Reset is always at hand. -->
+				<!-- The gutter too, so a focus ring scrolled under it does not show beside it; scroll-pt-16 keeps focus clear of it. -->
+				<div class="sticky top-0 z-20 -mx-3 bg-bg px-3 pt-4">
+					<div class="border-b border-line-strong pb-2">{@render filterHeader()}</div>
+				</div>
 				<FilterPanel bind:filter listings={data.listings} />
 				<!-- Last, so a block that comes and goes with the filter never moves its controls. -->
 				{#if cloudMatch && !emptyList}<CloudMatches match={cloudMatch} class="mt-6" />{/if}

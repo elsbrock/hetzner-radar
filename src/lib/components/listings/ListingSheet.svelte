@@ -137,6 +137,12 @@
 	);
 </script>
 
+{#snippet same()}
+	<Button size="sm" href="/analyze?filter={encodeFilter(filterForListing(listing))}">
+		<Search class="size-3.5" /> Same configuration
+	</Button>
+{/snippet}
+
 {#if listing}
 	{@const verdict = contexts && priceVerdict(listing, contexts[configKey(listing)], prefs.view)}
 	<Dialog
@@ -186,25 +192,6 @@
 					</p>
 				{/if}
 			</section>
-
-			<div class="flex flex-wrap gap-2">
-				<Button
-					variant="primary"
-					href={hetznerUrl(listing, 'listing')}
-					target="_blank"
-					rel="noopener"
-				>
-					Open at Hetzner <ExternalLink class="size-3.5" />
-				</Button>
-				<Button href="/analyze?filter={encodeFilter(filterForListing(listing))}">
-					<Search class="size-4" /> Same configuration
-				</Button>
-				{#if onalert}
-					<Button onclick={() => onalert(filterForListing(listing), total)}>
-						<Bell class="size-4" /> Alert me
-					</Button>
-				{/if}
-			</div>
 
 			{#if listings.length > 1}
 				<Panel level={3} title={`Identical servers · ${listings.length}`} class="-mx-5 px-5">
@@ -281,8 +268,10 @@
 			</Panel>
 
 			{#if history?.comparable}
-				<Comparables comparable={history.comparable} />
-			{:else if !history && !historyError}
+				<Comparables comparable={history.comparable} {same} />
+			{:else if history || historyError}
+				<div>{@render same()}</div>
+			{:else}
 				<Skeleton class="h-64 w-full" />
 			{/if}
 
@@ -306,5 +295,22 @@
 				{/if}
 			</Panel>
 		</div>
+
+		{#snippet footer()}
+			{#if onalert}
+				<Button class="max-sm:flex-1" onclick={() => onalert(filterForListing(listing), total)}>
+					<Bell class="size-4" /> Alert me
+				</Button>
+			{/if}
+			<Button
+				variant="primary"
+				class="max-sm:flex-1"
+				href={hetznerUrl(listing, 'listing')}
+				target="_blank"
+				rel="noopener"
+			>
+				Open at Hetzner <ExternalLink class="size-3.5" />
+			</Button>
+		{/snippet}
 	</Dialog>
 {/if}

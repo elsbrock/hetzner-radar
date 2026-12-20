@@ -304,6 +304,8 @@ test('the filter and its bar stay in view down the list', async ({ page }) => {
 	const last = filter.getByRole('button').last();
 	await last.scrollIntoViewIfNeeded();
 	await expect(last).toBeInViewport();
+	// Its heading, with Reset, stays above.
+	await expect(filter.getByRole('heading', { name: 'Filter' })).toBeInViewport();
 });
 
 test('Back closes a window and stays on the page', async ({ page }) => {
@@ -563,6 +565,26 @@ test('the bars on statistics are as long as their numbers say', async ({ page })
 	expect(bars.length).toBeGreaterThan(2);
 	for (const { width, value } of bars)
 		expect(Math.abs(width / bars[0].width - value / bars[0].value)).toBeLessThan(0.02);
+});
+
+test('the buttons of a server stay in view down its details', async ({ page }) => {
+	for (const [width, height] of [
+		[1440, 900],
+		[390, 844]
+	]) {
+		await page.setViewportSize({ width, height });
+		await page.goto('/analyze', { waitUntil: 'networkidle' });
+		await page
+			.locator('tr.cursor-pointer, li button.font-medium')
+			.locator('visible=true')
+			.first()
+			.click();
+		const sheet = page.getByRole('dialog');
+		await sheet.getByRole('heading', { name: 'Specification' }).scrollIntoViewIfNeeded();
+		await expect(sheet.getByRole('heading', { name: 'Specification' })).toBeInViewport();
+		await expect(sheet.getByRole('link', { name: 'Open at Hetzner' })).toBeInViewport({ ratio: 1 });
+		await expect(sheet.getByRole('button', { name: 'Alert me' })).toBeInViewport({ ratio: 1 });
+	}
 });
 
 test('each server shows its price over 90 days, and the list still fits', async ({ page }) => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { monthlyPrice } from '@server-radar/core';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Panel from '#lib/ui/Panel.svelte';
@@ -10,7 +11,14 @@
 	 * What else could do this server's job: other configurations, and other
 	 * CPUs. Every row, and "Show all", opens the search filtered to just that.
 	 */
-	let { comparable }: { comparable: Comparable } = $props();
+	let {
+		comparable,
+		same
+	}: {
+		comparable: Comparable;
+		/** The way to this very configuration, under the others. */
+		same: Snippet;
+	} = $props();
 
 	const configurations = $derived(comparable.configurations);
 	const cpus = $derived(comparable.cpus);
@@ -79,6 +87,7 @@
 	{:else}
 		<p class="text-sm text-ink-2">No comparable configuration is listed right now.</p>
 	{/if}
+	<div class="mt-3">{@render same()}</div>
 </Panel>
 
 <Panel level={3} title="Comparable CPUs" class="-mx-5 px-5">
