@@ -8,6 +8,9 @@
 	import Panel from '#lib/ui/Panel.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import CpuMap from '#lib/components/cpu/CpuMap.svelte';
+	import Sparkline from '#lib/charts/Sparkline.svelte';
+	import Hint from '#lib/ui/Hint.svelte';
+	import { LINE_MIN_DAYS, priceVerdict, type PriceContext } from '#lib/price-context.ts';
 	import { cheapestListing, valueFrontier, type CpuVendor } from '#lib/cpu-pages.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { refreshEvery } from '#lib/live.ts';
@@ -16,6 +19,16 @@
 	let { data } = $props();
 
 	onMount(() => refreshEvery('app:listings'));
+
+	/** What the cheapest server of each CPU model cost each day, by slug; the page does not wait for it. */
+	let contexts: Record<string, PriceContext> = $state({});
+	onMount(() => {
+		fetch('/api/price-context?by=cpu')
+			.then((r) => (r.ok ? r.json() : null))
+			.then((body) => (contexts = body?.configs ?? {}))
+			.catch(() => {});
+	});
+	const isAuction = (l: Listing) => l.server_type === 'auction';
 
 	const VENDORS: CpuVendor[] = ['AMD', 'Intel', 'Other'];
 	const cost = (l: Listing) => monthlyPrice(l, prefs.view);
@@ -164,6 +177,15 @@
 									Geekbench<span class="max-sm:hidden">&nbsp;6 multicore</span>
 								</th>
 								<th scope="col" class="hidden text-right sm:table-cell sm:w-24">Listed</th>
+								<th scope="col" class="hidden lg:table-cell lg:w-32">
+									<span class="inline-flex items-center gap-1">
+										90 days
+										<Hint
+											label="About the price lines"
+											text="The cheapest auction server with this CPU on each of the last 90 days. The dot is the cheapest now, green when below the dotted line, its usual price. There is no line where a standard server is cheaper, or where the CPU was listed on fewer than {LINE_MIN_DAYS} of those days."
+										/>
+									</span>
+								</th>
 								<th scope="col" class="text-right sm:w-36">
 									From<span class="max-sm:hidden">, monthly</span>
 								</th>
@@ -172,6 +194,10 @@
 						<tbody>
 							{#each group.cpus as cpu (cpu.slug)}
 								{@const cheapest = cheapestListing(cpu.listings, cost)}
+								{@const cheapestAuction = cheapestListing(cpu.listings.filter(isAuction), cost)}
+								{@const context = contexts[cpu.slug]}
+								{@const verdict =
+									cheapestAuction && priceVerdict(cheapestAuction, context, prefs.view)}
 								<tr>
 									<td>
 										<a class="link font-medium text-ink" href="/servers/cpu/{cpu.slug}">
@@ -191,6 +217,19 @@
 									</td>
 									<td class="figure hidden text-right text-ink-2 sm:table-cell">
 										{cpu.listings.length}
+									</td>
+									<td class="hidden py-1 align-middle lg:table-cell">
+										<!-- Only beside its own price: a cheaper standard server shows in From. -->
+										{#if cheapest === cheapestAuction && cheapestAuction && context && verdict && context.days >= LINE_MIN_DAYS}
+											<!-- Net prices: VAT, IPv4 and the currency move every point alike. -->
+											<Sparkline
+												values={context.daily}
+												now={cheapestAuction.price}
+												usual={context.usual}
+												good={verdict.tone === 'good'}
+												label="Cheapest over 90 days, {verdict.text}"
+											/>
+										{/if}
 									</td>
 									<td class="figure text-right text-ink">
 										{cheapest ? prefs.price(cost(cheapest)) : '—'}

@@ -10,6 +10,10 @@
 	import ReadoutBar from '#lib/ui/ReadoutBar.svelte';
 	import Panel from '#lib/ui/Panel.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Sparkline from '#lib/charts/Sparkline.svelte';
+	import { configKey } from '#lib/listings.ts';
+	import { LINE_MIN_DAYS, priceVerdict, type PriceContext } from '#lib/price-context.ts';
+	import { onMount } from 'svelte';
 	import { cheapestListing, priceRange, variantsOf, type CpuVariant } from '#lib/cpu-pages.ts';
 	import { createDefaultFilter, encodeFilter, type ServerFilter } from '#lib/filter.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
@@ -25,6 +29,15 @@
 	const related = $derived(data.related);
 	const sheetListings = $derived(cheapest ? [cheapest] : []);
 	let sheetOpen = $state(false);
+
+	/** What each configuration usually costs, for its line; the page does not wait for it. */
+	let contexts: Record<string, PriceContext> = $state({});
+	onMount(() => {
+		fetch('/api/price-context')
+			.then((r) => (r.ok ? r.json() : null))
+			.then((body) => (contexts = body?.configs ?? {}))
+			.catch(() => {});
+	});
 
 	const listedLabel = $derived(
 		`${cpu.listings.length} live listing${cpu.listings.length === 1 ? '' : 's'}`
@@ -222,13 +235,18 @@
 	{#if variants.length > 0}
 		<Panel title="Common configurations" class="mt-12">
 			<p class="mb-3 text-label text-ink-2">
-				The configurations it is listed in most, with the cheapest monthly price of each. A row
-				opens the search for this CPU with that much memory.
+				The configurations it is listed in most, with the cheapest monthly price of each.
+				<span class="max-lg:hidden">
+					Its line is that price over 90 days, the dot green when below usual.
+				</span>
+				A row opens the search for this CPU with that much memory.
 			</p>
 			<ul class="border-t border-line">
 				{#each variants as v (`${v.ramSize}-${v.isEcc}-${v.nvme.count}-${v.nvme.size}-${v.sata.size}-${v.hdd.size}`)}
+					{@const context = contexts[configKey(v.cheapest)]}
+					{@const verdict = priceVerdict(v.cheapest, context, prefs.view)}
 					<li
-						class="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-line py-3 transition-colors hover:bg-surface-2 md:grid-cols-[8rem_minmax(0,1fr)_6rem_10rem_7rem] md:items-baseline"
+						class="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-line py-3 transition-colors hover:bg-surface-2 md:grid-cols-[8rem_minmax(0,1fr)_6rem_10rem_7rem] md:items-baseline lg:grid-cols-[8rem_minmax(0,1fr)_6rem_10rem_6rem_7rem]"
 					>
 						<a
 							href={variantHref(v)}
@@ -236,6 +254,20 @@
 						>
 							{v.ramSize} GB{v.isEcc ? ' ECC' : ''}
 						</a>
+						<!-- Its cheapest server's configuration; net prices, which VAT and IPv4 move alike. -->
+						<span class="hidden self-center lg:order-last lg:block">
+							{#if context && verdict && context.days >= LINE_MIN_DAYS}
+								<Sparkline
+									values={context.daily}
+									now={v.cheapest.price}
+									usual={context.usual}
+									good={verdict.tone === 'good'}
+									label="Price over 90 days, {verdict.text}"
+									width={80}
+									height={22}
+								/>
+							{/if}
+						</span>
 						<p class="figure text-right font-medium text-ink md:order-last">
 							{prefs.price(cost(v.cheapest))}
 						</p>

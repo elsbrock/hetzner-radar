@@ -87,6 +87,16 @@ describe('priceContexts', () => {
 		expect(Object.keys(priceContexts(h))).toEqual([configKey(other)]);
 		expect(priceContexts(h, new Set([configKey(short)]))).toEqual({});
 	});
+
+	it('groups by another key when given one: the cheapest of any configuration', () => {
+		const small = listing(1, 40, { ram_size: 32 });
+		const large = listing(2, 60, { ram_size: 128 });
+		const rows: [number, number, number][] = [];
+		for (let day = 0; day < MIN_DAYS; day++) rows.push([0, day, day < 3 ? 40 : 90], [1, day, 60]);
+		const ctx = priceContexts(history([small, large], rows), undefined, (l) => l.cpu);
+		expect(Object.keys(ctx)).toEqual(['AMD Ryzen 5 3600']);
+		expect(ctx['AMD Ryzen 5 3600'].daily).toEqual([40, 40, 40, 60, 60, 60, 60]);
+	});
 });
 
 describe('priceVerdict', () => {

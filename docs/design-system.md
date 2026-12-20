@@ -168,4 +168,5 @@ shares stay small.
   `prefs.price(monthlyPrice(listing, prefs.view))` (`#lib/prefs.svelte.ts`, `@server-radar/core`).
   This applies VAT, the IPv4 address and the currency the visitor chose.
 - **Data:** a page's data comes from its `+page.server.ts`, which reads the snapshot and
-  history through `#lib/server/data.ts`.
+  history through `#lib/server/data.ts`. History aggregates a page can do without at first, such
+  as the price lines, load after it from the `/api/*` endpoints.

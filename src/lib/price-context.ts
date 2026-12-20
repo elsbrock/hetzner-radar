@@ -34,12 +34,17 @@ export const LINE_MIN_DAYS = 30;
 
 /**
  * Price context per configuration key (`configKey`), auction machines only,
- * for the keys given or every key in the history.
+ * for the keys given or every key in the history. With `by`, per whatever
+ * key it gives instead, such as the CPU model.
  */
-export function priceContexts(history: History, keys?: Set<string>): Record<string, PriceContext> {
+export function priceContexts(
+	history: History,
+	keys?: Set<string>,
+	by: (listing: Listing) => string = configKey
+): Record<string, PriceContext> {
 	const keyOf = history.listings.map((l) => {
 		if (l.server_type !== 'auction') return null;
-		const key = configKey(l);
+		const key = by(l);
 		return !keys || keys.has(key) ? key : null;
 	});
 	const perKey = new Map<string, Map<number, number>>();

@@ -18,7 +18,9 @@
 	import Hint from '#lib/ui/Hint.svelte';
 	import PriceMark from '#lib/components/deals/PriceMark.svelte';
 	import { answer, NEEDS, priceLevel, type Need, type NeedId } from '#lib/deals.ts';
-	import type { PriceContext } from '#lib/price-context.ts';
+	import Sparkline from '#lib/charts/Sparkline.svelte';
+	import { configKey } from '#lib/listings.ts';
+	import { LINE_MIN_DAYS, priceVerdict, type PriceContext } from '#lib/price-context.ts';
 	import { encodeFilter } from '#lib/filter.ts';
 	import { USD_PER_EUR, storageLines } from '#lib/format.ts';
 	import { refreshEvery } from '#lib/live.ts';
@@ -269,8 +271,9 @@
 		</table>
 		<p class="mt-3 max-w-[95ch] text-label text-ink-3">
 			A month, {prefs.vatLabel}, {prefs.includeIpv4 ? 'with' : 'without'} an IPv4 address. Usually is
-			the cheapest auction server on a typical day of the last 90. Standard servers add a setup fee and
-			can take weeks to arrive:
+			the cheapest auction server on a typical day of the last 90. The line beside each auction server
+			below is its configuration’s cheapest price on each of those days, the dot green when below usual.
+			Standard servers add a setup fee and can take weeks to arrive:
 			<a
 				class="underline underline-offset-2 hover:text-ink"
 				href="https://docs.hetzner.com/general/infrastructure-and-availability/order-processing"
@@ -297,6 +300,8 @@
 				{#if servers.length}
 					<ul class="mt-2">
 						{#each servers as l, i (l.id)}
+							{@const context = contexts[configKey(l)]}
+							{@const verdict = priceVerdict(l, context, prefs.view)}
 							<li class="relative border-b border-line py-2.5 text-sm hover:bg-surface-2">
 								<div class="flex items-baseline gap-2">
 									<button
@@ -314,8 +319,22 @@
 											Standard {l.information[0] ?? ''}
 										</span>
 									{/if}
-									<span class="figure ml-auto text-ink {i === 0 ? 'font-semibold' : ''}">
-										{prefs.price(monthlyPrice(l, prefs.view))}
+									<span class="ml-auto flex shrink-0 items-center gap-3 self-center">
+										{#if context && verdict && context.days >= LINE_MIN_DAYS}
+											<!-- Net prices: VAT, IPv4 and the currency move every point alike. -->
+											<Sparkline
+												values={context.daily}
+												now={l.price}
+												usual={context.usual}
+												good={verdict.tone === 'good'}
+												label="Price over 90 days, {verdict.text}"
+												width={64}
+												height={18}
+											/>
+										{/if}
+										<span class="figure text-ink {i === 0 ? 'font-semibold' : ''}">
+											{prefs.price(monthlyPrice(l, prefs.view))}
+										</span>
 									</span>
 								</div>
 								<p class="truncate text-label text-ink-3" title={specLine(need, l)}>

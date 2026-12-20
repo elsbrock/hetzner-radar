@@ -45,6 +45,7 @@
 </script>
 
 <svg {width} {height} viewBox="0 0 {width} {height}" role="img" aria-label={label} class="block">
+	<title>{label}</title>
 	{#if usual !== undefined}
 		<line
 			x1={PAD}
