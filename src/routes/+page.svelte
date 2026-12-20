@@ -188,13 +188,11 @@
 					id="hero"
 					class="text-[2.5rem] leading-[1.02] font-semibold tracking-[-0.035em] text-ink sm:text-[3.75rem]"
 				>
-					<span class="readout tracking-normal">{fmt(data.auctions)}</span> servers for sale.
+					<span class="readout tracking-normal">{fmt(data.auctions)}</span> servers at auction.
 					<span class="mt-1 block text-ink-2">
 						{#if data.cloud?.soldOut}
 							<span class="readout tracking-normal text-signal">{data.cloud.soldOut}</span>
 							cloud {data.cloud.soldOut === 1 ? 'type' : 'types'} sold out everywhere.
-						{:else if data.cloud}
-							Every cloud type is in stock somewhere.
 						{:else if soon > 0}
 							<span class="readout tracking-normal text-signal">{soon}</span>
 							{soon === 1 ? 'drops' : 'drop'} in price within the hour.
@@ -208,8 +206,10 @@
 				<p class="mt-6 max-w-xl text-lg text-pretty text-ink-2">
 					Server Radar watches Hetzner’s <a class="link" href="/guide">server auction</a>
 					(<span lang="de">Serverbörse</span>), where prices fall until someone buys, and the stock
-					of every cloud server type. See 90 days of prices, and set an alert for your price or a
-					sold-out type.
+					of every cloud server type. See 90 days of prices, and
+					<!-- Signed out, /alerts is only a sign-in form; the guide says what an alert does. -->
+					<a class="link" href={data.session ? '/alerts' : '/guide#alerts'}>set an alert</a> for your
+					price or a sold-out type.
 				</p>
 				<div class="mt-8 flex flex-wrap gap-3">
 					<Button variant="primary" size="lg" href="/analyze">
@@ -237,7 +237,9 @@
 			<div class="pb-10" role="region" aria-labelledby="drops">
 				<div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-line-strong pb-2">
 					<h2 id="drops" class="eyebrow text-ink-2">
-						{soon > 0 ? `Next price drops · ${soon} within the hour` : 'Next price drops'}
+						{soon > 0 && data.cloud?.soldOut
+							? `Next price drops · ${soon} within the hour`
+							: 'Next price drops'}
 					</h2>
 					<a class="link mr-auto text-label" href="/guide">How the auction works</a>
 					<span class="eyebrow">Price now, per month</span>

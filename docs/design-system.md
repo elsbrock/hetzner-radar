@@ -22,8 +22,8 @@ ground. It is a compact band that holds three things:
 Every page of live data opens on one with `ConsoleHeader`: `/analyze`, `/configurations`,
 `/servers/cpu`, `/servers/cpu/[slug]`, `/cloud-status`, `/statistics` and `/alerts`, and
 `/design` to show it. The landing page's hero is a console as well, with the radar and the board of next
-price drops. Its headline reads out the auction and cloud stock, or the auction alone when there is
-no recent cloud status.
+price drops. Its headline reads out the auction and the cloud types that are sold out, or the
+auction alone when none is or there is no recent cloud status.
 
 Put `ConsoleHeader` outside the page container, as the page's first top-level element, so it is
 a direct child of `<main id="main">`. A `:has()` rule in `app.css` then turns the header bar dark

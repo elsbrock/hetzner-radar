@@ -67,7 +67,7 @@ export const load: PageServerLoad = async ({ depends }) => {
 		contacts,
 		drops: upcoming.slice(0, DROPS),
 		dropTimes: upcoming.map(dropAt),
-		/** Null when the engine has no recent status; the headline then counts price drops. */
+		/** Null when the engine has no recent status. Without sold-out types the headline counts price drops. */
 		cloud: stock?.types ? { types: stock.types, soldOut: stock.soldOut } : null,
 		watching,
 		delivered
