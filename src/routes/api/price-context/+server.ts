@@ -7,7 +7,8 @@ import type { RequestHandler } from './$types';
 
 /**
  * What each auction machine listed right now usually costs, from the 90-day
- * history: `{ configs: { [configKey]: { usual, low, days } } }`, net EUR.
+ * history: `{ configs: { [configKey]: { usual, low, days, daily } } }`,
+ * net EUR.
  * Machines with too little history are left out; with no history, `configs`
  * is empty and the search shows no comparison.
  */

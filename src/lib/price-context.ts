@@ -19,10 +19,18 @@ export interface PriceContext {
 	low: number;
 	/** Days it was listed. */
 	days: number;
+	/** Its cheapest net price on each day of the period, oldest first; null where none was listed. */
+	daily: (number | null)[];
 }
 
 /** Fewer days than this say too little about a usual price. */
 export const MIN_DAYS = 7;
+/**
+ * Days a configuration must have been listed for its price to be drawn as a
+ * line: a third of them. A line through a few scattered days would look
+ * steadier than the price was.
+ */
+export const LINE_MIN_DAYS = 30;
 
 /**
  * Price context per configuration key (`configKey`), auction machines only,
@@ -52,7 +60,8 @@ export function priceContexts(history: History, keys?: Set<string>): Record<stri
 		out[key] = {
 			usual: mins.length % 2 ? mins[mid] : (mins[mid - 1] + mins[mid]) / 2,
 			low: mins[0],
-			days: mins.length
+			days: mins.length,
+			daily: history.days.map((_, d) => days.get(d) ?? null)
 		};
 	}
 	return out;

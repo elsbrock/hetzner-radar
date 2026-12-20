@@ -42,10 +42,10 @@ describe('listings', () => {
 		const atLow = listing(4, 80, { ram_size: 256 });
 		const unknown = listing(5, 10, { ram_size: 512 });
 		const contexts: Record<string, PriceContext> = {
-			[configKey(far)]: { usual: 55, low: 40, days: 30 },
-			[configKey(near)]: { usual: 105, low: 100, days: 30 },
-			[configKey(flat)]: { usual: 30, low: 30, days: 30 },
-			[configKey(atLow)]: { usual: 90, low: 80, days: 30 }
+			[configKey(far)]: { usual: 55, low: 40, days: 30, daily: [] },
+			[configKey(near)]: { usual: 105, low: 100, days: 30, daily: [] },
+			[configKey(flat)]: { usual: 30, low: 30, days: 30, daily: [] },
+			[configKey(atLow)]: { usual: 90, low: 80, days: 30, daily: [] }
 		};
 		const verdict = (l: Listing) => priceVerdict(l, contexts[configKey(l)], view);
 		const all = [unknown, far, near, flat, atLow];

@@ -3,10 +3,12 @@
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Hint from '#lib/ui/Hint.svelte';
+	import Sparkline from '#lib/charts/Sparkline.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { datacenterName, relativeTime, storageLines } from '#lib/format.ts';
 	import { configKey, type ListingGroup } from '#lib/listings.ts';
-	import { priceVerdict, type PriceContext } from '#lib/price-context.ts';
+	import { LINE_MIN_DAYS, priceVerdict, type PriceContext } from '#lib/price-context.ts';
 	import { scrollFade } from '#lib/ui/scroll-fade.ts';
 
 	/**
@@ -39,6 +41,11 @@
 		return pageSize;
 	});
 	const visible = $derived(groups.slice(0, shown));
+	/** The column of price lines: kept while the comparison loads, gone where no row has one. */
+	const trends = $derived(
+		contexts === null ||
+			groups.some((g) => (contexts[configKey(g.listings[0])]?.days ?? 0) >= LINE_MIN_DAYS)
+	);
 
 	function price(l: Listing) {
 		return monthlyPrice(l, prefs.view);
@@ -125,6 +132,24 @@
 	{/if}
 {/snippet}
 
+{#snippet trendCell(l: Listing)}
+	{@const context = contexts?.[configKey(l)]}
+	{@const verdict = priceVerdict(l, context, prefs.view)}
+	{#if context && verdict && context.days >= LINE_MIN_DAYS}
+		<!-- Net prices: VAT, IPv4 and the currency move every point alike, so the shape is the same. -->
+		<Sparkline
+			values={context.daily}
+			now={l.price}
+			usual={context.usual}
+			good={verdict.tone === 'good'}
+			label="Price over 90 days, lowest {prefs.price(verdict.low)}"
+		/>
+	{:else if contexts}
+		<!-- Nothing to draw, rather than nothing loaded yet. -->
+		<span class="text-ink-3">—</span>
+	{/if}
+{/snippet}
+
 <!-- Wide screens: the table needs about 780px beside the filter sidebar. -->
 <div use:scrollFade class="scroll-fade hidden overflow-x-auto xl:block">
 	<table class="table-ui">
@@ -134,6 +159,17 @@
 				<th scope="col">Memory</th>
 				<th scope="col">Storage</th>
 				<th scope="col">Location</th>
+				{#if trends}
+					<th scope="col">
+						<span class="inline-flex items-center gap-1">
+							90 days
+							<Hint
+								label="About the price lines"
+								text="The cheapest offer of the same configuration on each of the last 90 days. The dot is this server’s price, the dotted line what the configuration usually costs. A configuration listed on fewer than {LINE_MIN_DAYS} of those days has no line."
+							/>
+						</span>
+					</th>
+				{/if}
 				<th scope="col" class="text-right">Price / month</th>
 			</tr>
 		</thead>
@@ -151,6 +187,7 @@
 							? `${new Set(group.listings.map((m) => m.datacenter)).size} locations`
 							: datacenterName(l.datacenter)}
 					</td>
+					{#if trends}<td class="w-30">{@render trendCell(l)}</td>{/if}
 					<td class="w-40 text-right whitespace-nowrap">{@render priceCell(group)}</td>
 				</tr>
 			{/each}

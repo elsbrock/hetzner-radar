@@ -82,7 +82,8 @@
 	role="tooltip"
 	popover="manual"
 	class={cn(
-		'fixed inset-auto m-0 max-w-[calc(100vw-1rem)] rounded-md border border-line bg-bg px-2.5 py-2 text-label font-normal text-ink-2 shadow-(--shadow-overlay)',
+		// Plain text wherever it sits: inside a table header it would take on its capitals and mono.
+		'fixed inset-auto m-0 max-w-[calc(100vw-1rem)] rounded-md border border-line bg-bg px-2.5 py-2 text-left font-sans text-label font-normal tracking-normal whitespace-normal text-ink-2 normal-case shadow-(--shadow-overlay)',
 		tipClass
 	)}
 >

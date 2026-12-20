@@ -158,7 +158,7 @@ endpoints with edge caching: `/api/history` for a filter's price series,
 `/api/listings/[id]` for one server (its own and its configuration's daily
 prices, and what else is listed that compares with it), `/api/price-context`
 for what each listed machine usually costs (the median of its cheapest price
-per day over 90 days), and `/api/usual-prices` for the same over every auction
+per day over 90 days, and those daily prices for the line beside each server), and `/api/usual-prices` for the same over every auction
 server that meets a need on Best deals. There is no WASM and no client-side
 database. Pages showing live data re-run their loaders every minute while
 visible, except a CPU's own page: once its last server sold, a refresh would

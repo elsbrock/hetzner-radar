@@ -33,6 +33,7 @@
 	import ColumnChart from '#lib/charts/ColumnChart.svelte';
 	import Heatmap from '#lib/charts/Heatmap.svelte';
 	import LineChart from '#lib/charts/LineChart.svelte';
+	import Sparkline from '#lib/charts/Sparkline.svelte';
 	import { applyTheme } from '#lib/prefs.svelte.ts';
 
 	type Theme = 'system' | 'light' | 'dark';
@@ -409,6 +410,27 @@
 				<BarList label="Listings by location" rows={locations} />
 			</Panel>
 		</div>
+
+		<Panel title="Price line">
+			<p class="mb-3 text-sm text-ink-2">
+				Beside a price in a table row, with no axis: the price below usual, then above it.
+			</p>
+			<div class="flex gap-8">
+				<Sparkline
+					values={priceSeries[0].points.map((p) => p.y)}
+					now={31}
+					usual={35}
+					good
+					label="Sample price over 90 days"
+				/>
+				<Sparkline
+					values={priceSeries[0].points.map((p) => p.y)}
+					now={40}
+					usual={35}
+					label="Sample price over 90 days"
+				/>
+			</div>
+		</Panel>
 
 		<Panel title="Cloud availability">
 			<Heatmap

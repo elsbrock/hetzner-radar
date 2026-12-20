@@ -59,7 +59,21 @@ describe('priceContexts', () => {
 			rows.push([0, day, p], [1, day, p + 5]);
 		});
 		const ctx = priceContexts(history([a, b], rows));
-		expect(ctx[configKey(a)]).toEqual({ usual: 46, low: 40, days: 7 });
+		expect(ctx[configKey(a)]).toEqual({
+			usual: 46,
+			low: 40,
+			days: 7,
+			daily: prices
+		});
+	});
+
+	it('leaves a gap for each day the machine was not listed', () => {
+		const rows: [number, number, number][] = [];
+		for (let day = 0; day < 10; day++) if (day !== 3) rows.push([0, day, 40 + day]);
+		const a = listing(1, 40);
+		const { daily, days } = priceContexts(history([a], rows))[configKey(a)];
+		expect(daily).toEqual([40, 41, 42, null, 44, 45, 46, 47, 48, 49]);
+		expect(days).toBe(9);
 	});
 
 	it(`needs ${MIN_DAYS} days, leaves out standard servers, and keeps only the keys asked for`, () => {
@@ -76,7 +90,7 @@ describe('priceContexts', () => {
 });
 
 describe('priceVerdict', () => {
-	const context = { usual: 50, low: 40, days: 30 };
+	const context = { usual: 50, low: 40, days: 30, daily: [] };
 
 	it('calls a price at the low a 90-day low', () => {
 		expect(priceVerdict(listing(1, 40), context, net)).toMatchObject({
@@ -87,7 +101,7 @@ describe('priceVerdict', () => {
 	});
 
 	it('does not call a price that never moves a low', () => {
-		const flat = { usual: 50, low: 50, days: 30 };
+		const flat = { usual: 50, low: 50, days: 30, daily: [] };
 		expect(priceVerdict(listing(1, 50), flat, net)).toMatchObject({
 			tone: 'plain',
 			atLow: false,
@@ -114,7 +128,7 @@ describe('priceVerdict', () => {
 		expect(lowText(40)).toBe('90-day low');
 		expect(lowText(50)).toBe('25% above 90-day low');
 		expect(lowText(40.1)).toBe('just above 90-day low');
-		expect(lowText(50, { usual: 50, low: 50, days: 30 })).toBe('usual price');
+		expect(lowText(50, { usual: 50, low: 50, days: 30, daily: [] })).toBe('usual price');
 	});
 
 	it('compares in the visitor’s price view', () => {

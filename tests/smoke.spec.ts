@@ -564,3 +564,23 @@ test('the bars on statistics are as long as their numbers say', async ({ page })
 	for (const { width, value } of bars)
 		expect(Math.abs(width / bars[0].width - value / bars[0].value)).toBeLessThan(0.02);
 });
+
+test('each server shows its price over 90 days, and the list still fits', async ({ page }) => {
+	for (const width of [1280, 1440]) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/analyze', { waitUntil: 'networkidle' });
+		const table = page.getByRole('table').first();
+		await expect(table.getByRole('columnheader', { name: /90 days/ })).toBeVisible();
+		await expect(table.getByRole('img', { name: /^Price over 90 days/ }).first()).toBeVisible();
+		// Its explanation reads as text, not as the column heading it sits in.
+		await table.getByRole('button', { name: 'About the price lines' }).click();
+		const tip = page.getByRole('tooltip').filter({ hasText: 'usually costs' });
+		await expect(tip).toBeVisible();
+		await expect(tip).toHaveCSS('text-transform', 'none');
+		await expect(tip).toHaveCSS('white-space', 'normal');
+		await page.keyboard.press('Escape');
+		expect(
+			await table.evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth)
+		).toBeLessThanOrEqual(0);
+	}
+});

@@ -8,7 +8,7 @@ quiet, ruled datasheet.
 - **Components:** `src/lib/ui`, and the charts in `src/lib/charts`.
 - **Live view:** `/design` in development shows every token and the components, in either
   theme. The rest are seen in use: `PageHeader` on any content page, `Toaster` after an action,
-  `TreeSelect` in the search filter, `ViewToggle` on any chart.
+  `TreeSelect` in the search filter, `ViewToggle` on any chart but `Sparkline`.
 
 ## Two surfaces
 
@@ -155,7 +155,8 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
 - **Overlays:** `Dialog`, a `modal` or a `sheet`. Back closes either.
 
 **`src/lib/charts`:** `LineChart`, `ColumnChart`, `BarList` and `Heatmap`. Each has a table view
-behind `ViewToggle`, and the colours follow the series tokens.
+behind `ViewToggle`, and the colours follow the series tokens. `Sparkline` is the exception: a
+small grey line in a table row that shows only the shape of a price, beside its figures as text.
 
 **Elsewhere:**
 
