@@ -26,16 +26,12 @@ export const load: PageServerLoad = async ({ depends }) => {
 	depends('app:listings');
 	const now = Date.now();
 
-	const [{ snapshot, state }, cloud, watching, delivered] = await Promise.all([
+	const [{ snapshot, state }, cloud, watching] = await Promise.all([
 		getSnapshot(env?.DATA, now),
 		getCloudStatus(env?.RADAR_WORKER, now),
 		count(
 			env?.DB,
 			'SELECT (SELECT COUNT(*) FROM price_alert) + (SELECT COUNT(*) FROM cloud_availability_alert) AS count'
-		),
-		count(
-			env?.DB,
-			'SELECT (SELECT COUNT(*) FROM price_alert_history) + (SELECT COUNT(*) FROM cloud_alert_history) AS count'
 		)
 	]);
 
@@ -69,7 +65,6 @@ export const load: PageServerLoad = async ({ depends }) => {
 		dropTimes: upcoming.map(dropAt),
 		/** Null when the engine has no recent status. Without sold-out types the headline counts price drops. */
 		cloud: stock?.types ? { types: stock.types, soldOut: stock.soldOut } : null,
-		watching,
-		delivered
+		watching
 	};
 };
