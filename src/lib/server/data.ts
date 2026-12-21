@@ -267,14 +267,42 @@ async function* readMonths(
 	start: string | null
 ): AsyncGenerator<History> {
 	for (const month of months) {
-		const value = await kv.get(historyMonthKey(month), { type: 'json', cacheTtl: KV_CACHE_TTL_S });
-		const history = decodeHistory(value);
-		if (!history) {
-			console.error(`history month ${month} is missing or unreadable`);
-			continue;
-		}
+		const history = await readMonth(kv, month);
+		if (!history) continue;
 		yield start && history.days[0] < start ? sliceHistory(history, start) : history;
 	}
+}
+
+async function readMonth(kv: DataNamespace, month: string): Promise<History | null> {
+	const value = await kv.get(historyMonthKey(month), { type: 'json', cacheTtl: KV_CACHE_TTL_S });
+	const history = decodeHistory(value);
+	if (!history) console.error(`history month ${month} is missing or unreadable`);
+	return history;
+}
+
+/**
+ * The months of the long history a server was listed in, oldest first; empty
+ * when none has it. For one gone before the 90-day history begins (`before`,
+ * its first day): the months are searched back from there, one at a time.
+ */
+export async function getMonthsOf(
+	kv: DataNamespace | undefined,
+	id: number,
+	before: string | undefined,
+	now: number = Date.now()
+): Promise<History[]> {
+	const record = kv ? await getHistoryMonths(kv, now) : null;
+	if (!kv || !record) return [];
+	const months = Object.keys(record.months)
+		.sort()
+		.filter((month) => !before || monthDays(month).first < before);
+	const found: History[] = [];
+	for (const month of months.reverse()) {
+		const history = await readMonth(kv, month);
+		if (history?.listings.some((l) => l.id === id)) found.unshift(history);
+		else if (found.length) break;
+	}
+	return found;
 }
 
 /**

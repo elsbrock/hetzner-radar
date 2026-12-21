@@ -10,6 +10,7 @@ import {
 	encodeHistory,
 	historyMeta,
 	historyMonthKey,
+	listingPrices,
 	monthOf,
 	type CloudStatusData,
 	type DayFile,
@@ -19,6 +20,7 @@ import {
 	getCloudStatus,
 	getHistory,
 	getHistoryRange,
+	getMonthsOf,
 	getSnapshot,
 	resetDataCache,
 	type DataNamespace
@@ -172,6 +174,41 @@ describe('data layer', () => {
 
 			const all = await getHistoryRange(kv, 'all', now);
 			expect(await daysOf(all)).toEqual(files.map((f) => f.day));
+		});
+
+		it('finds the months a server gone before the 90 days was listed in', async () => {
+			const old = { ...listing, id: 2 };
+			// From the last day of one month to the first of the next.
+			const [first, second] = [monthNames[3], monthNames[4]];
+			const seen = files.filter(
+				(f, i) =>
+					(monthOf(f.day) === first && monthOf(files[i + 1].day) === second) ||
+					(monthOf(f.day) === second && monthOf(files[i - 1].day) === first)
+			);
+			const data = values(monthNames);
+			for (const { day } of seen) {
+				const month = files.filter((f) => monthOf(f.day) === monthOf(day));
+				data[historyMonthKey(monthOf(day))] = encodeHistory(
+					buildHistory(
+						month.map((f) => (f.day === day ? { ...f, listings: [listing, old] } : f)),
+						'b',
+						Infinity
+					)
+				);
+			}
+			const { kv, get } = kvWith(data);
+			const found = await getMonthsOf(kv, 2, recent.days[0], now);
+			expect(found.flatMap((h) => listingPrices(h, 2)).map((p) => p.day)).toEqual(
+				seen.map((f) => f.day)
+			);
+			// Not the months the 90 days cover, and none further back than needed.
+			const read = get.mock.calls.map(([key]) => key);
+			expect(read).not.toContain(historyMonthKey('2026-12'));
+			expect(read).toContain(historyMonthKey(monthNames[2]));
+			expect(read).not.toContain(historyMonthKey(monthNames[1]));
+
+			expect(await getMonthsOf(kv, 3, recent.days[0], now)).toEqual([]);
+			expect(await getMonthsOf(kvWith({}).kv, 2, undefined, now + 3_600_000)).toEqual([]);
 		});
 
 		it('falls back to 90 days while the months are missing or not built up to today', async () => {
