@@ -382,6 +382,46 @@ test('a link to a server that has sold shows what it was', async ({ page, reques
 	await expect(page).toHaveURL(/\/analyze$/);
 });
 
+test('a click on a column heading sorts by it, a second one the other way', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const table = page.getByRole('table').first();
+	const column = (name: string) => table.getByRole('columnheader', { name });
+	const select = page.getByRole('combobox', { name: 'Sort by' });
+	const memory = async () =>
+		(await table.locator('tbody td:nth-child(2)').allInnerTexts()).map(parseFloat);
+	await expect(column('Price / month')).toHaveAttribute('aria-sort', 'ascending');
+
+	await column('Memory').getByRole('button').click();
+	await expect(column('Memory')).toHaveAttribute('aria-sort', 'descending');
+	await expect(column('Price / month')).not.toHaveAttribute('aria-sort');
+	await expect(select).toHaveValue('ram');
+	const most = await memory();
+	expect(most).toEqual(most.toSorted((a, b) => b - a));
+	await expect(page).toHaveURL(/sort=ram$/);
+
+	// Anywhere in the heading, not only on its text.
+	const box = (await column('Memory').boundingBox())!;
+	await column('Memory').click({ position: { x: box.width - 3, y: 3 } });
+	await expect(column('Memory')).toHaveAttribute('aria-sort', 'ascending');
+	const least = await memory();
+	expect(least).toEqual(least.toSorted((a, b) => a - b));
+	expect(least[0]).toBeLessThan(most[0]);
+	await expect(page).toHaveURL(/sort=ram-asc$/);
+
+	await page.reload({ waitUntil: 'networkidle' });
+	await expect(column('Memory')).toHaveAttribute('aria-sort', 'ascending');
+	for (const [name, first] of [
+		['CPU', 'cpu'],
+		['Storage', 'storage'],
+		['Location', 'location'],
+		['90 days', 'low'],
+		['Price / month', 'price']
+	]) {
+		await column(name).getByRole('button', { name, exact: true }).click();
+		await expect(select).toHaveValue(first);
+	}
+});
+
 test('Back and Forward step through the changes to a search', async ({ page }) => {
 	await page.goto('/guide');
 	await page.goto('/analyze', { waitUntil: 'networkidle' });

@@ -50,17 +50,24 @@ describe('listings', () => {
 		const verdict = (l: Listing) => priceVerdict(l, contexts[configKey(l)], view);
 		const all = [unknown, far, near, flat, atLow];
 		expect(sortListings(all, 'low', view, verdict).map((l) => l.id)).toEqual([4, 3, 2, 1, 5]);
+		expect(sortListings(all, 'low-desc', view, verdict).map((l) => l.id)).toEqual([1, 2, 3, 4, 5]);
 		// With nothing to compare, by price.
 		expect(sortListings(all, 'low', view).map((l) => l.id)).toEqual([5, 3, 1, 4, 2]);
 	});
 
-	it('puts unknown CPU scores last', () => {
-		const sorted = sortListings(
-			[listing(1, 30), listing(2, 40, { cpu_multicore_score: 9000 })],
-			'cpu',
-			view
+	it('sorts by location, datacenters by their number', () => {
+		const at = ['HEL1-DC2', 'FSN1-DC14', 'FSN1-DC2', 'FSN1', 'NBG1-DC3'].map((datacenter, i) =>
+			listing(i + 1, 40, { datacenter })
 		);
-		expect(sorted.map((l) => l.id)).toEqual([2, 1]);
+		expect(sortListings(at, 'location', view).map((l) => l.id)).toEqual([4, 3, 2, 1, 5]);
+		expect(sortListings(at, 'location-desc', view).map((l) => l.id)).toEqual([5, 1, 2, 3, 4]);
+	});
+
+	it('puts unknown CPU scores last', () => {
+		const both = [listing(1, 30), listing(2, 40, { cpu_multicore_score: 9000 })];
+		for (const key of ['cpu', 'cpu-asc'] as const) {
+			expect(sortListings(both, key, view).map((l) => l.id)).toEqual([2, 1]);
+		}
 	});
 
 	it('puts fixed-price servers last when sorting by next drop', () => {

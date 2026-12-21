@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { monthlyPrice, type Listing } from '@server-radar/core';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -7,23 +9,28 @@
 	import Sparkline from '#lib/charts/Sparkline.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { datacenterName, relativeTime, storageLines } from '#lib/format.ts';
-	import { configKey, type ListingGroup } from '#lib/listings.ts';
+	import { configKey, type ListingGroup, type SortKey } from '#lib/listings.ts';
 	import { LINE_MIN_DAYS, priceVerdict, type PriceContext } from '#lib/price-context.ts';
 	import { scrollFade } from '#lib/ui/scroll-fade.ts';
 
 	/**
 	 * The result list. A table on wide screens, stacked rows on phones; one row
-	 * per group of identical machines (a group of one when grouping is off).
+	 * per group of identical machines (a group of one when grouping is off). The
+	 * table's column headings sort it.
 	 */
 	let {
 		groups,
 		onselect,
+		sort,
+		onsort,
 		pageSize = 50,
-		contexts = {},
-		against = 'usual'
+		contexts = {}
 	}: {
 		groups: ListingGroup[];
 		onselect: (group: ListingGroup) => void;
+		/** The order the groups are in. */
+		sort: SortKey;
+		onsort: (sort: SortKey) => void;
 		pageSize?: number;
 		/**
 		 * What each machine usually costs, by configKey; empty shows no comparison.
@@ -31,9 +38,32 @@
 		 * when it arrives.
 		 */
 		contexts?: Record<string, PriceContext> | null;
-		/** What a row compares its price with: the usual one, or the 90-day low when sorted by it. */
-		against?: 'usual' | 'low';
 	} = $props();
+
+	/** What a row compares its price with: the usual one, or the 90-day low when sorted by it. */
+	const against = $derived(sort === 'low' || sort === 'low-desc' ? 'low' : 'usual');
+
+	/** Each column's orders; the first is what its first click gives. */
+	const COLUMNS = {
+		cpu: { ascending: 'cpu-asc', descending: 'cpu', first: 'cpu' },
+		memory: { ascending: 'ram-asc', descending: 'ram', first: 'ram' },
+		storage: { ascending: 'storage-asc', descending: 'storage', first: 'storage' },
+		location: { ascending: 'location', descending: 'location-desc', first: 'location' },
+		trend: { ascending: 'low', descending: 'low-desc', first: 'low' },
+		price: { ascending: 'price', descending: 'price-desc', first: 'price' }
+	} satisfies Record<string, { ascending: SortKey; descending: SortKey; first: SortKey }>;
+	type Column = keyof typeof COLUMNS;
+
+	function direction(column: Column): 'ascending' | 'descending' | undefined {
+		const { ascending, descending } = COLUMNS[column];
+		return sort === ascending ? 'ascending' : sort === descending ? 'descending' : undefined;
+	}
+
+	function sortBy(column: Column) {
+		const { ascending, descending, first } = COLUMNS[column];
+		const now = direction(column);
+		onsort(now ? (now === 'ascending' ? descending : ascending) : first);
+	}
 
 	// Back to the first page whenever the results change.
 	let shown = $derived.by(() => {
@@ -69,6 +99,27 @@
 		return `drops ${relativeTime(l.next_reduce_at)}`;
 	}
 </script>
+
+{#snippet heading(column: Column, label: string)}
+	{@const now = direction(column)}
+	{@const { ascending, first } = COLUMNS[column]}
+	{@const Arrow = (now ? now === 'ascending' : first === ascending) ? ArrowUp : ArrowDown}
+	<!-- The whole cell takes the click (its heading is `relative`). -->
+	<button
+		type="button"
+		class="group inline-flex items-center gap-1 align-middle uppercase after:absolute after:inset-0 hover:text-ink {now
+			? 'text-ink'
+			: ''} {column === 'price' ? 'flex-row-reverse' : ''}"
+		onclick={() => sortBy(column)}
+	>
+		{label}
+		<!-- Its place is kept, so a heading does not move when it is sorted by. -->
+		<Arrow
+			class="size-3 {now ? '' : 'opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60'}"
+			aria-hidden="true"
+		/>
+	</button>
+{/snippet}
 
 {#snippet cpuCell(group: ListingGroup)}
 	{@const l = group.listings[0]}
@@ -115,8 +166,12 @@
 		<p class="text-label" aria-hidden="true">&nbsp;</p>
 	{/if}
 	{#if group.listings.length > 1}
+		{@const others = group.listings.slice(1).map(price)}
+		{@const least = Math.min(...others)}
 		<p class="text-label text-ink-2">
-			+{group.listings.length - 1} more up to {prefs.price(price(group.listings.at(-1)!), true)}
+			+{others.length} more {least < price(l)
+				? `from ${prefs.price(least, true)}`
+				: `up to ${prefs.price(Math.max(...others), true)}`}
 		</p>
 	{:else if note}
 		<p
@@ -155,22 +210,34 @@
 	<table class="table-ui">
 		<thead>
 			<tr>
-				<th scope="col">CPU</th>
-				<th scope="col">Memory</th>
-				<th scope="col">Storage</th>
-				<th scope="col">Location</th>
+				<th scope="col" class="relative" aria-sort={direction('cpu')}>
+					{@render heading('cpu', 'CPU')}
+				</th>
+				<th scope="col" class="relative" aria-sort={direction('memory')}>
+					{@render heading('memory', 'Memory')}
+				</th>
+				<th scope="col" class="relative" aria-sort={direction('storage')}>
+					{@render heading('storage', 'Storage')}
+				</th>
+				<th scope="col" class="relative" aria-sort={direction('location')}>
+					{@render heading('location', 'Location')}
+				</th>
 				{#if trends}
-					<th scope="col">
-						<span class="inline-flex items-center gap-1">
-							90 days
-							<Hint
-								label="About the price lines"
-								text="The cheapest offer of the same configuration on each of the last 90 days. The dot is this server’s price, the dotted line what the configuration usually costs. A configuration listed on fewer than {LINE_MIN_DAYS} of those days has no line."
-							/>
+					<th scope="col" class="relative" aria-sort={direction('trend')}>
+						<span class="inline-flex items-center gap-1 align-middle">
+							{@render heading('trend', '90 days')}
+							<span class="relative z-10 flex">
+								<Hint
+									label="About the price lines"
+									text="The cheapest offer of the same configuration on each of the last 90 days. The dot is this server’s price, the dotted line what the configuration usually costs. A configuration listed on fewer than {LINE_MIN_DAYS} of those days has no line."
+								/>
+							</span>
 						</span>
 					</th>
 				{/if}
-				<th scope="col" class="text-right">Price / month</th>
+				<th scope="col" class="relative text-right" aria-sort={direction('price')}>
+					{@render heading('price', 'Price / month')}
+				</th>
 			</tr>
 		</thead>
 		<tbody>

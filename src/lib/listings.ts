@@ -1,16 +1,36 @@
 import { monthlyPrice, totalStorage, type Listing, type PriceView } from '@server-radar/core';
+import { datacenterName } from './format';
 import type { PriceVerdict } from './price-context';
 
-export type SortKey = 'price' | 'price-desc' | 'low' | 'cpu' | 'ram' | 'storage' | 'drop';
+export type SortKey =
+	| 'price'
+	| 'price-desc'
+	| 'low'
+	| 'low-desc'
+	| 'cpu'
+	| 'cpu-asc'
+	| 'ram'
+	| 'ram-asc'
+	| 'storage'
+	| 'storage-asc'
+	| 'drop'
+	| 'location'
+	| 'location-desc';
 
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 	{ value: 'price', label: 'Lowest price' },
 	{ value: 'price-desc', label: 'Highest price' },
 	{ value: 'low', label: 'Closest to 90-day low' },
+	{ value: 'low-desc', label: 'Furthest above 90-day low' },
 	{ value: 'cpu', label: 'Fastest CPU' },
+	{ value: 'cpu-asc', label: 'Slowest CPU' },
 	{ value: 'ram', label: 'Most memory' },
+	{ value: 'ram-asc', label: 'Least memory' },
 	{ value: 'storage', label: 'Most storage' },
-	{ value: 'drop', label: 'Next price drop' }
+	{ value: 'storage-asc', label: 'Least storage' },
+	{ value: 'drop', label: 'Next price drop' },
+	{ value: 'location', label: 'Location, A to Z' },
+	{ value: 'location-desc', label: 'Location, Z to A' }
 ];
 
 function dropTime(l: Listing): number {
@@ -25,21 +45,31 @@ export function sortListings(
 	verdict: (l: Listing) => PriceVerdict | null = () => null
 ): Listing[] {
 	const price = (l: Listing) => monthlyPrice(l, view);
-	const against = (l: Listing, ref: 'low' | 'usual') => {
+	const against = (l: Listing, ref: 'low' | 'usual', none = Infinity) => {
 		const v = verdict(l);
-		return v ? price(l) / v[ref] : Infinity;
+		return v ? price(l) / v[ref] : none;
 	};
+	const location = (a: Listing, b: Listing) =>
+		datacenterName(a.datacenter).localeCompare(datacenterName(b.datacenter), 'en', {
+			numeric: true
+		});
 	const by: Record<SortKey, (a: Listing, b: Listing) => number> = {
 		price: (a, b) => price(a) - price(b),
 		'price-desc': (a, b) => price(b) - price(a),
 		// At the low, the one further below its usual price leads; without a comparison, last.
 		low: (a, b) =>
 			against(a, 'low') - against(b, 'low') || against(a, 'usual') - against(b, 'usual'),
+		'low-desc': (a, b) => against(b, 'low', -Infinity) - against(a, 'low', -Infinity),
 		// Unknown scores sort last.
 		cpu: (a, b) => (b.cpu_multicore_score ?? -1) - (a.cpu_multicore_score ?? -1),
+		'cpu-asc': (a, b) => (a.cpu_multicore_score ?? Infinity) - (b.cpu_multicore_score ?? Infinity),
 		ram: (a, b) => b.ram_size - a.ram_size,
+		'ram-asc': (a, b) => a.ram_size - b.ram_size,
 		storage: (a, b) => totalStorage(b) - totalStorage(a),
-		drop: (a, b) => dropTime(a) - dropTime(b)
+		'storage-asc': (a, b) => totalStorage(a) - totalStorage(b),
+		drop: (a, b) => dropTime(a) - dropTime(b),
+		location,
+		'location-desc': (a, b) => location(b, a)
 	};
 	// Ties fall back to price, so equal machines list cheapest first.
 	return [...listings].sort((a, b) => by[key](a, b) || price(a) - price(b) || a.id - b.id);

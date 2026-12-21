@@ -553,7 +553,7 @@
 									<button type="button" class="link" onclick={alertForSearch}>
 										Get an alert
 									</button>
-								{:else if sort === 'low'}
+								{:else if sort === 'low' || sort === 'low-desc'}
 									No 90-day low to compare with, so these are by price.
 								{/if}
 							</p>
@@ -589,12 +589,7 @@
 					{:else}
 						<!-- Under the count, so "Show servers" in the phone's filter sheet still lands on the chips. -->
 						{#if cloudMatch}<CloudMatches match={cloudMatch} class="mt-4 mb-6 lg:hidden" />{/if}
-						<ListingTable
-							{groups}
-							onselect={open}
-							{contexts}
-							against={sort === 'low' ? 'low' : 'usual'}
-						/>
+						<ListingTable {groups} onselect={open} {contexts} {sort} onsort={(by) => (sort = by)} />
 					{/if}
 				</div>
 			</div>
