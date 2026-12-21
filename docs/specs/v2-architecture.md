@@ -165,8 +165,10 @@ server, except the statistics of 1 year and All, which the engine stores
 (below). The browser receives the current listings (tens of KB) and filters
 them locally for instant feedback. History aggregates come from small JSON
 endpoints with edge caching: `/api/history` for a filter's price series,
-`/api/listings/[id]` for one server (its own and its configuration's daily
-prices, and what else is listed that compares with it), `/api/price-context`
+`/api/listings/[id]` for one server, sold ones included (its own and its
+configuration's daily prices, and what else is listed that compares with it;
+for one gone before the 90-day history, from the months it was listed in, found
+by reading them back one at a time), `/api/price-context`
 for what each listed machine usually costs (the median of its cheapest price
 per day over 90 days, and those daily prices for the line beside each server; with `?by=cpu`, the
 same for the cheapest server of each CPU model), and `/api/usual-prices` for the same over every auction

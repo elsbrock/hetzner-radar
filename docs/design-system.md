@@ -152,7 +152,8 @@ and `focus` tokens do not: use them as `var(--series-1)` and so on.
 - **Forms:** `Field` (label, hint and error wiring), `Input`, `Select`, `Checkbox`, `Switch`,
   `Segmented`, `Tabs`, `RangeSlider`, `OptionList`, `TreeSelect` and `Hint` (a "?", or a tooltip
   around something small given as `children`).
-- **Overlays:** `Dialog`, a `modal` or a `sheet`. Back closes either.
+- **Overlays:** `Dialog`, a `modal` or a `sheet`. Back closes either. With `entry` its history
+  entry survives a reload, for one that opens again from the address (`?server=<id>`).
 
 **`src/lib/charts`:** `LineChart`, `ColumnChart` and `Heatmap` each have a table view behind
 `ViewToggle`; `BarList` is a plain list. The colours follow the series tokens. `Sparkline` is the
