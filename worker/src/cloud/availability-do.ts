@@ -9,6 +9,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { cloudCatalogueAt } from '../dev/fixtures';
 import { isDevelopment, type Env } from '../env';
+import { alarmRun } from '../metrics';
 import { deliverersFor } from '../notify/dispatch';
 import { processCloudChanges } from './alerts';
 import { analyticsEngineHistory, memoryHistory, type AvailabilityHistory, type HistoryQuery } from './history';
@@ -55,11 +56,16 @@ export class CloudAvailabilityDO extends DurableObject<Env> {
 	}
 
 	async alarm(): Promise<void> {
+		const run = alarmRun(this.env, 'CloudAvailabilityDO');
+		let failed = true;
 		try {
-			await this.poll(new Date());
+			const changes = await this.poll(new Date());
+			run.metrics.counter('radar_availability_changes_total', changes.length);
+			failed = false;
 		} catch (error) {
 			console.error('[CloudAvailabilityDO] poll failed', error);
 		} finally {
+			this.ctx.waitUntil(run.done(failed));
 			await this.ctx.storage.setAlarm(Date.now() + this.intervalMs());
 		}
 	}

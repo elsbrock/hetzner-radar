@@ -10,6 +10,7 @@ src/
 ├── index.ts              WorkerEntrypoint: RPC (`EngineRpc` in core) and /dev/* routes
 ├── env.ts                Env, the single source for bindings and variables
 ├── ops.ts                Reports three consecutive failed imports to OPS_NTFY_URL
+├── metrics.ts            Alarm runs over OTLP for the infra dashboard (job server-radar-worker)
 ├── auctions/
 │   ├── import-do.ts      AuctionImportDO: alarm loop, failure streak, hourly statistics
 │   ├── run-import.ts     One import: fetch, normalise, publish, history cadence, alerts

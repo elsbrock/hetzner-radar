@@ -7,6 +7,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from '../env';
+import { alarmRun } from '../metrics';
 import { FAILURE_REPORT_THRESHOLD, reportImportFailures } from '../ops';
 import { publishStatistics } from './publish';
 import { runImport, type ImportSummary } from './run-import';
@@ -34,9 +35,12 @@ export class AuctionImportDO extends DurableObject<Env> {
 	}
 
 	async alarm(): Promise<void> {
+		const run = alarmRun(this.env, 'AuctionImportDO');
+		let failed = true;
 		try {
-			await this.importNow();
+			failed = !(await this.importNow()).ok;
 		} finally {
+			this.ctx.waitUntil(run.done(failed));
 			await this.ctx.storage.setAlarm(Date.now() + this.intervalMs());
 		}
 	}
