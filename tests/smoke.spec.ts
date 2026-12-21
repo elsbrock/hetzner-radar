@@ -805,6 +805,8 @@ test('the buttons of a server stay in view down its details', async ({ page }) =
 			.first()
 			.click();
 		const sheet = page.getByRole('dialog');
+		// Loaded, or what comes above would still push it out of view.
+		await expect(sheet.getByRole('heading', { name: 'Comparable CPUs' })).toBeVisible();
 		await sheet.getByRole('heading', { name: 'Specification' }).scrollIntoViewIfNeeded();
 		await expect(sheet.getByRole('heading', { name: 'Specification' })).toBeInViewport();
 		await expect(sheet.getByRole('link', { name: 'Open at Hetzner' })).toBeInViewport({ ratio: 1 });
