@@ -66,6 +66,14 @@ export interface Listing {
 	seen: string;
 }
 
+/**
+ * Hetzner's feeds now and then give a price of 0 for a few minutes. Such an
+ * entry is no offer: it would meet every alert and be every server's lowest price.
+ */
+export function hasPrice(listing: Listing): boolean {
+	return listing.price > 0;
+}
+
 export interface DriveTotals {
 	count: number;
 	/** GB. */

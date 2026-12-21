@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	createDefaultFilter,
 	daysBefore,
 	type DayFile,
 	decodeHistory,
@@ -16,9 +17,11 @@ import {
 	type Listing,
 } from '@server-radar/core';
 import { extendMonthlyHistory, foldDayFile, publishSnapshot, publishStatistics, readSnapshot, rebuildHistory } from '../auctions/publish';
-import { allHistoryDue, historyRebuildDue } from '../auctions/run-import';
+import { allHistoryDue, historyRebuildDue, runImport } from '../auctions/run-import';
 import { buildSeedDays, SETTLE_DAYS } from '../dev/seed';
-import { AUCTION_FIXTURES, AUCTION_TICK_MS, auctionFeedAt, driftedPrice, withPrice } from '../dev/fixtures';
+import { AUCTION_FIXTURES, AUCTION_TICK_MS, auctionFeedAt, driftedPrice, STANDARD_FIXTURES, withPrice } from '../dev/fixtures';
+import type { Env } from '../env';
+import { d1, migrated } from './sqlite-d1';
 
 /** In-memory KV: values are stored as JSON text, like the real namespace. */
 function fakeKv(): KVNamespace {
@@ -142,6 +145,67 @@ describe('rebuildHistory', () => {
 		expect(history!.days).toEqual(['2026-12-05', '2026-12-07']);
 		expect(history!.listings.map((l) => l.id)).toEqual([1]);
 		expect(history!.points.price).toEqual([58, 60]);
+	});
+});
+
+describe('a price of zero in a feed', () => {
+	const now = new Date('2026-12-17T21:05:00.000Z');
+	const product = STANDARD_FIXTURES[0];
+	const auction = AUCTION_FIXTURES[0];
+	const free = {
+		product: { ...product, product: { id: 999_001 }, name: 'FREE', priceData: { price: 0 } },
+		auction: { ...auction, Id: 999_002, Prices: { ...auction.Prices, monthly: { EUR: 0 } } },
+	};
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	function setUp(auctions: unknown[], products: unknown[]) {
+		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+		vi.stubGlobal('fetch', async (url: string) => Response.json({ server: url.includes('standard') ? products : auctions }));
+		const db = migrated();
+		db.exec(
+			`INSERT INTO user (id, email, name, email_verified, created_at, updated_at)
+			VALUES ('u1', 'a@example.com', 'a', 1, '2026-01-01', '2026-01-01')`,
+		);
+		db.prepare(
+			`INSERT INTO price_alert (id, name, filter, price, vat_rate, user_id, email_notifications)
+			VALUES (1, 'Cheap', ?, 5, 0, 'u1', 1)`,
+		).run(JSON.stringify(createDefaultFilter()));
+		const env = {
+			DB: d1(db),
+			DATA: fakeKv(),
+			ARCHIVE: fakeR2(),
+			ENVIRONMENT: 'production',
+			ALERTS_MODE: 'live',
+			HETZNER_AUCTION_API_URL: 'https://feed.test/auction',
+			HETZNER_STANDARD_API_URL: 'https://feed.test/standard',
+			MAIN_APP_URL: 'https://radar.iodev.org',
+		} as unknown as Env;
+		const deliverers = { email: vi.fn(async () => undefined), discord: vi.fn(async () => true), webhook: vi.fn(async () => true) };
+		return { env, deliverers, db };
+	}
+
+	it('is not a listing: nothing is published and no alert fires', async () => {
+		const { env, deliverers, db } = setUp([auction, free.auction], [product, free.product]);
+
+		const { summary } = await runImport(env, now, null, null, deliverers);
+
+		const snapshot = await readSnapshot(env.DATA);
+		expect(snapshot!.listings.length).toBeGreaterThan(1);
+		expect(snapshot!.listings.every((l) => l.price > 0)).toBe(true);
+		expect(summary.auctions).toBe(1);
+		expect(deliverers.email).not.toHaveBeenCalled();
+		expect(db.prepare('SELECT count(*) AS n FROM price_alert').get()).toEqual({ n: 1 });
+	});
+
+	it('refuses an auction feed in which no server has a price', async () => {
+		const { env, deliverers } = setUp([free.auction], [product]);
+
+		await expect(runImport(env, now, null, null, deliverers)).rejects.toThrow('refusing to publish');
+		expect(await readSnapshot(env.DATA)).toBeNull();
 	});
 });
 

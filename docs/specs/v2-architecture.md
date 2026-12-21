@@ -28,7 +28,8 @@ minute (`AUCTION_IMPORT_INTERVAL_MS`) `AuctionImportDO`:
 1. fetches the auction feed and the fixed-price ("standard") catalogue,
 2. normalises both into `Listing` records (`packages/core`), keeping
    Hetzner's next scheduled price reduction as `next_reduce_at` (null for a
-   fixed price; the landing page counts down to it),
+   fixed price; the landing page counts down to it), and leaving out entries
+   the feed gives a price of 0 for a while: they are no offer,
 3. writes the **snapshot** to KV (`snapshot:v2`),
 4. folds the listings into today's **day file** in R2
    (`history/days/YYYY-MM-DD.json`, lowest price per listing that UTC day),

@@ -15,6 +15,7 @@ import {
 	monthsBetween,
 	monthsMeta,
 	nextMonth,
+	parseDayFile,
 	parseHistoryMeta,
 	parseHistoryRange,
 	rangeStart,
@@ -72,6 +73,16 @@ describe('day files', () => {
 		expect(byId.get(1)).toBe(38);
 		expect(byId.get(2)).toBe(50);
 		expect(day.updated_at).toBe('t2');
+	});
+
+	it('are read without the listings that had no price', () => {
+		const day = foldIntoDay(
+			null,
+			'2026-12-17',
+			[listing(1, 40), listing(2, -1.7), listing(3, 0)],
+			't'
+		);
+		expect(parseDayFile(day)?.listings.map((l) => l.id)).toEqual([1]);
 	});
 
 	it('use UTC calendar days', () => {

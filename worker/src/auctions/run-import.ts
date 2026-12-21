@@ -4,7 +4,7 @@
  * Lives outside the Durable Object so it can be tested without the runtime.
  */
 
-import { utcDay, type Listing } from '@server-radar/core';
+import { hasPrice, utcDay, type Listing } from '@server-radar/core';
 import type { Env } from '../env';
 import { isDevelopment } from '../env';
 import { deliverersFor, type Deliverers } from '../notify/dispatch';
@@ -47,14 +47,25 @@ export function allHistoryDue(rebuildDue: boolean, through: string | null, now: 
 	return rebuildDue || through === null || through < utcDay(now);
 }
 
+/** Leaves out what has no price right now; it is back with the first import that has one. */
+function priced(listings: Listing[]): Listing[] {
+	const kept = listings.filter(hasPrice);
+	if (kept.length < listings.length) {
+		const dropped = listings.filter((l) => !hasPrice(l)).map((l) => `${l.server_type} ${l.id}`);
+		console.warn(`[import] left out ${dropped.length} listings without a price: ${dropped.join(', ')}`);
+	}
+	return kept;
+}
+
 async function auctionListings(env: Env, now: Date): Promise<Listing[]> {
 	const raw: HetznerAuctionFeedServer[] = isDevelopment(env)
 		? auctionFeedAt(Math.floor(now.getTime() / AUCTION_TICK_MS))
 		: await fetchFeed<HetznerAuctionFeedServer>(env.HETZNER_AUCTION_API_URL);
-	if (raw.length === 0) {
+	const listings = priced(raw.map((server) => normalizeAuction(server, now)));
+	if (listings.length === 0) {
 		throw new Error('auction feed has no servers; refusing to publish an empty snapshot');
 	}
-	return raw.map((server) => normalizeAuction(server, now));
+	return listings;
 }
 
 /**
@@ -67,7 +78,7 @@ async function standardListings(env: Env, now: Date): Promise<{ listings: Listin
 	}
 	try {
 		const products = await fetchFeed<HetznerCatalogueProduct>(env.HETZNER_STANDARD_API_URL);
-		return { listings: products.flatMap((p) => normalizeStandard(p, now)), carried: false };
+		return { listings: priced(products.flatMap((p) => normalizeStandard(p, now))), carried: false };
 	} catch (error) {
 		console.error('[import] standard catalogue failed; carrying over the previous standard listings', error);
 		const previous = await readSnapshot(env.DATA);

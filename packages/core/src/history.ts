@@ -14,7 +14,7 @@
  * hold all of it; a small record says which months are built.
  */
 
-import type { Listing } from './listing';
+import { hasPrice, type Listing } from './listing';
 import { applyView, NET_PRICE, type PriceView } from './pricing';
 
 export const DAY_FILE_VERSION = 1;
@@ -51,12 +51,13 @@ export interface DayFile {
 	reconstructed?: true;
 }
 
+/** Leaves out listings without a price, which files from December 2026 can hold. */
 export function parseDayFile(value: unknown): DayFile | null {
 	if (!value || typeof value !== 'object') return null;
 	const d = value as Partial<DayFile>;
 	if (d.version !== DAY_FILE_VERSION || typeof d.day !== 'string' || !Array.isArray(d.listings))
 		return null;
-	return d as DayFile;
+	return { ...(d as DayFile), listings: d.listings.filter(hasPrice) };
 }
 
 /** Adds one import's listings to a day file, keeping each listing's lowest price. */
