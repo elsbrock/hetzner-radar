@@ -198,7 +198,7 @@ describe('data layer', () => {
 			}
 			const { kv, get } = kvWith(data);
 			const found = await getMonthsOf(kv, 2, recent.days[0], now);
-			expect(found.flatMap((h) => listingPrices(h, 2)).map((p) => p.day)).toEqual(
+			expect(found!.flatMap((h) => listingPrices(h, 2)).map((p) => p.day)).toEqual(
 				seen.map((f) => f.day)
 			);
 			// Not the months the 90 days cover, and none further back than needed.
@@ -208,7 +208,11 @@ describe('data layer', () => {
 			expect(read).not.toContain(historyMonthKey(monthNames[1]));
 
 			expect(await getMonthsOf(kv, 3, recent.days[0], now)).toEqual([]);
-			expect(await getMonthsOf(kvWith({}).kv, 2, undefined, now + 3_600_000)).toEqual([]);
+			// Not "none has it" while the months are missing or still being built.
+			for (const kv of [kvWith({}).kv, kvWith(values(monthNames.slice(0, -1))).kv]) {
+				resetDataCache();
+				expect(await getMonthsOf(kv, 2, undefined, now)).toBeNull();
+			}
 		});
 
 		it('falls back to 90 days while the months are missing or not built up to today', async () => {

@@ -48,6 +48,7 @@
 		type ServerFilter
 	} from '#lib/filter.ts';
 	import {
+		SERVER_PARAM,
 		SORT_OPTIONS,
 		configKey,
 		groupListings,
@@ -180,7 +181,10 @@
 			const inDialog = Boolean(page.state.dialogs?.length);
 			const replace = inDialog || url.search === settled;
 			if (!inDialog) settled = url.search;
-			if (url.search !== address.search) goto(url, { shallow: true, replace, state: page.state });
+			// The open sidebar's entry has to survive a reload still.
+			const persistState = page.state.dialogs?.includes(SERVER_PARAM);
+			if (url.search !== address.search)
+				goto(url, { shallow: true, replace, state: page.state, persistState });
 		}, 300);
 		return () => clearTimeout(timer);
 	});

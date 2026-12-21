@@ -356,6 +356,7 @@ test('a link to a server opens it, and Back shows the page', async ({ page }) =>
 	// Nothing to open.
 	await page.goto('/analyze?server=abc', { waitUntil: 'networkidle' });
 	await expect(page).toHaveURL(/\/analyze$/);
+	await expect(page.getByText('The server in this link could not be read.')).toBeVisible();
 	await expect(sheet).toBeHidden();
 	await page.goto('/analyze?server=999999999', { waitUntil: 'networkidle' });
 	await expect(sheet).toContainText('no record of a server');

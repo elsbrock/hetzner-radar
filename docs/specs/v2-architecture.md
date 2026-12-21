@@ -167,8 +167,8 @@ them locally for instant feedback. History aggregates come from small JSON
 endpoints with edge caching: `/api/history` for a filter's price series,
 `/api/listings/[id]` for one server, sold ones included (its own and its
 configuration's daily prices, and what else is listed that compares with it;
-for one gone before the 90-day history, from the months it was listed in, found
-by reading them back one at a time), `/api/price-context`
+for one gone before the 90-day history, from the months it was last listed in,
+found by reading them back one at a time once they are built up to today), `/api/price-context`
 for what each listed machine usually costs (the median of its cheapest price
 per day over 90 days, and those daily prices for the line beside each server; with `?by=cpu`, the
 same for the cheapest server of each CPU model), and `/api/usual-prices` for the same over every auction

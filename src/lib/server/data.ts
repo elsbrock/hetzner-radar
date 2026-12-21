@@ -281,18 +281,19 @@ async function readMonth(kv: DataNamespace, month: string): Promise<History | nu
 }
 
 /**
- * The months of the long history a server was listed in, oldest first; empty
- * when none has it. For one gone before the 90-day history begins (`before`,
- * its first day): the months are searched back from there, one at a time.
+ * The months of the long history a server was last listed in, oldest first;
+ * empty when none has it, null while they are not built up to today. For one
+ * gone before the 90-day history begins (`before`, its first day): the months
+ * are searched back from there, one at a time, to the first without it.
  */
 export async function getMonthsOf(
 	kv: DataNamespace | undefined,
 	id: number,
 	before: string | undefined,
 	now: number = Date.now()
-): Promise<History[]> {
+): Promise<History[] | null> {
 	const record = kv ? await getHistoryMonths(kv, now) : null;
-	if (!kv || !record) return [];
+	if (!kv || !record || !monthsMeta(record, utcDay(now))) return null;
 	const months = Object.keys(record.months)
 		.sort()
 		.filter((month) => !before || monthDays(month).first < before);

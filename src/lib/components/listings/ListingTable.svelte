@@ -91,6 +91,14 @@
 		].filter((x): x is string => Boolean(x));
 	}
 
+	/** Where a group's servers are. Sorted by location, the one it is sorted by leads. */
+	function locations({ listings }: ListingGroup): string {
+		const first = datacenterName(listings[0].datacenter);
+		const count = new Set(listings.map((l) => l.datacenter)).size;
+		if (count === 1) return first;
+		return direction('location') ? `${first} +${count - 1}` : `${count} locations`;
+	}
+
 	function dropNote(l: Listing): string | null {
 		if (l.server_type === 'standard') return 'fixed price';
 		if (l.fixed_price || !l.next_reduce_at) return 'no further drops';
@@ -107,7 +115,7 @@
 	<!-- The whole cell takes the click (its heading is `relative`). -->
 	<button
 		type="button"
-		class="group inline-flex items-center gap-1 align-middle uppercase after:absolute after:inset-0 hover:text-ink {now
+		class="group inline-flex items-center gap-1 align-middle uppercase underline-offset-4 after:absolute after:inset-0 hover:text-ink hover:underline {now
 			? 'text-ink'
 			: ''} {column === 'price' ? 'flex-row-reverse' : ''}"
 		onclick={() => sortBy(column)}
@@ -250,9 +258,7 @@
 						{#each storageLines(l) as line (line)}<div>{line}</div>{:else}—{/each}
 					</td>
 					<td class="whitespace-nowrap text-ink-2">
-						{group.listings.length > 1
-							? `${new Set(group.listings.map((m) => m.datacenter)).size} locations`
-							: datacenterName(l.datacenter)}
+						{locations(group)}
 					</td>
 					{#if trends}<td class="w-30">{@render trendCell(l)}</td>{/if}
 					<td class="w-40 text-right whitespace-nowrap">{@render priceCell(group)}</td>

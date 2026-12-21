@@ -15,6 +15,7 @@
 	import Comparables from './Comparables.svelte';
 	import LineChart from '#lib/charts/LineChart.svelte';
 	import type { LineSeries } from '#lib/charts/types.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { datacenterName, formatDay, relativeTime, storageLines } from '#lib/format.ts';
 	import { encodeFilter, filterForListing, type ServerFilter } from '#lib/filter.ts';
@@ -76,6 +77,8 @@
 	let missing = $state(false);
 	const listing = $derived(listings.find((l) => l.id === id) ?? history?.listing);
 	const gone = $derived(history?.available === false);
+	/** Not among the page's listings, and the live ones are unavailable: it may be gone. */
+	const unsure = $derived(history?.available === null && !listings.some((l) => l.id === id));
 
 	/** The address bar's URL: a shallow navigation leaves `page.url` as it was and records the new one in `page.shallow`. */
 	const address = $derived(page.shallow?.url ?? page.url);
@@ -107,6 +110,7 @@
 		const server = serverIn(url.searchParams);
 		url.searchParams.delete(SERVER_PARAM);
 		await goto(url, { shallow: true, replace: true, state: page.state });
+		if (server === null) toast('The server in this link could not be read.', 'warn');
 		openLinked(server);
 	});
 
@@ -235,10 +239,15 @@
 				<Callout title="No longer offered">
 					Last seen {formatDay(listing.seen)}, {relativeTime(listing.seen)}.
 				</Callout>
+			{:else if unsure}
+				<Callout tone="warn" title="This server may no longer be offered">
+					The live listings are unavailable right now. Last seen {formatDay(listing.seen)},
+					{relativeTime(listing.seen)}.
+				</Callout>
 			{/if}
 			<section>
 				<p class="text-label text-ink-3">
-					{gone ? 'Last monthly price' : 'Monthly price'} · {prefs.vatLabel}
+					{gone || unsure ? 'Last monthly price' : 'Monthly price'} · {prefs.vatLabel}
 				</p>
 				<p class="mt-0.5 text-[2rem] leading-tight font-semibold">{prefs.price(total)}</p>
 				<dl class="mt-2 grid gap-1 text-sm">
@@ -255,7 +264,7 @@
 						</div>
 					{/if}
 				</dl>
-				{#if listing.server_type === 'auction' && !gone}
+				{#if listing.server_type === 'auction' && !gone && !unsure}
 					<p class="mt-2 text-label text-ink-2">
 						{#if listing.fixed_price || !listing.next_reduce_at}
 							This price is final; it will not drop further.
@@ -271,13 +280,15 @@
 				{#if verdict}
 					<p class="mt-2 text-label text-ink-2">
 						<!-- Not its price's place in the last 90 days, which it may not have been listed in. -->
-						{#if !gone}
+						{#if !gone && !unsure}
 							<span class="font-medium {verdict.tone === 'good' ? 'text-good' : 'text-ink'}">
 								{verdict.text[0].toUpperCase() + verdict.text.slice(1)}.
 							</span>
 						{/if}
 						This machine usually goes for {prefs.price(verdict.usual)}: its cheapest price on a
-						typical day over the last 90 days. The lowest was {prefs.price(verdict.low)}.
+						typical day over the last 90 days. The lowest in that time was {prefs.price(
+							verdict.low
+						)}.
 					</p>
 				{/if}
 			</section>
