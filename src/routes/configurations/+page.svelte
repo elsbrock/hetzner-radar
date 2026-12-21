@@ -66,9 +66,15 @@
 	let alertFilter: ServerFilter = $state(createDefaultFilter());
 	let alertPrice: number | null = $state(null);
 	let alertSubject: string | undefined = $state();
+	let alertServer: number | null = $state(null);
 	/** Suggests a price in the visitor's currency, from one in EUR. */
-	function createAlert(filter: ServerFilter, eur: number | null, subject?: string) {
+	function createAlert(
+		filter: ServerFilter,
+		eur: number | null,
+		{ subject, server = null }: { subject?: string; server?: number | null }
+	) {
 		alertFilter = filter;
+		alertServer = server;
 		alertSubject = subject;
 		alertPrice =
 			eur === null ? null : Math.floor(prefs.currency === 'USD' ? eur * USD_PER_EUR : eur);
@@ -80,7 +86,7 @@
 		createAlert(
 			need.filter(),
 			usualPrice(need.id) ?? (cheapest ? monthlyPrice(cheapest, prefs.view) : null),
-			`with ${need.title.replace(/^A /, 'a ')}`
+			{ subject: `with ${need.title.replace(/^A /, 'a ')}` }
 		);
 	}
 
@@ -387,12 +393,13 @@
 	bind:open={sheetOpen}
 	listings={selected}
 	{contexts}
-	onalert={(filter, eur) => createAlert(filter, eur)}
+	onalert={(filter, eur, server) => createAlert(filter, eur, { server })}
 />
 
 <AlertDialog
 	bind:open={alertOpen}
 	filter={alertFilter}
+	server={alertServer}
 	subject={alertSubject}
 	suggestedPrice={alertPrice}
 	signedIn={data.signedIn}

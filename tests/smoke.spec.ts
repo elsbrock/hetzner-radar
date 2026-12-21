@@ -168,6 +168,51 @@ test('same configuration narrows the search, and Back restores it', async ({ pag
 	await expect.poll(() => rows.count()).toBe(all);
 });
 
+test('Back and Forward return to the server that was open', async ({ page }) => {
+	const errors = collectErrors(page);
+	const sheet = page.getByRole('dialog');
+	const title = sheet.getByRole('heading', { level: 2 });
+	const chips = page.getByRole('button', { name: /^Remove / });
+	for (const path of ['/analyze', '/configurations']) {
+		await page.goto('/guide');
+		await page.goto(path, { waitUntil: 'networkidle' });
+		if (path === '/analyze') await page.locator('tr.cursor-pointer').first().click();
+		else await page.getByRole('listitem').getByRole('button').first().click();
+		await expect(page).toHaveURL(/server=\d+$/);
+		const address = page.url();
+		const cpu = await title.innerText();
+
+		// Out by a link in the sidebar, and back to it.
+		await sheet.getByRole('link', { name: 'Same configuration' }).click();
+		await expect(sheet).toBeHidden();
+		await expect(page).toHaveURL(/analyze\?filter=/);
+		await expect(chips.first()).toBeVisible();
+		await page.goBack();
+		await expect(page).toHaveURL(address);
+		await expect(title).toHaveText(cpu);
+		await page.goForward();
+		await expect(sheet).toBeHidden();
+		await expect(page).toHaveURL(/analyze\?filter=/);
+		await expect(chips.first()).toBeVisible();
+		await page.goBack();
+		await expect(title).toHaveText(cpu);
+
+		// Closed, Forward opens it again; Back closes it and then leaves.
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+		await expect(page).toHaveURL(path);
+		await expect(chips).toHaveCount(0);
+		await page.goForward();
+		await expect(title).toHaveText(cpu);
+		await expect(page).toHaveURL(address);
+		await page.goBack();
+		await expect(sheet).toBeHidden();
+		await page.goBack();
+		await expect(page).toHaveURL(/\/guide$/);
+	}
+	expect(errors).toEqual([]);
+});
+
 test('the max price is part of the address, and Back restores it', async ({ page }) => {
 	await page.goto('/analyze', { waitUntil: 'networkidle' });
 	// What narrows the search, not how many servers it finds: an import may change that.
@@ -378,6 +423,18 @@ test('a link to a server that has sold shows what it was', async ({ page, reques
 	await sheet.getByRole('button', { name: 'Alert me' }).click();
 	await expect(sheet.getByRole('heading', { name: 'Create price alert' })).toBeVisible();
 	await expect(page).toHaveURL(/\/analyze$/);
+	// Signing in returns to the server; an alert for the whole search returns to that.
+	await expect(sheet.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+		'href',
+		`/auth/login?destination=${encodeURIComponent(`/analyze?server=${sold.id}`)}`
+	);
+	await page.goBack();
+	await expect(sheet).toBeHidden();
+	await page.getByRole('button', { name: 'Alert me' }).click();
+	await expect(sheet.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+		'href',
+		`/auth/login?destination=${encodeURIComponent('/analyze')}`
+	);
 	await page.goBack();
 	await expect(sheet).toBeHidden();
 	await expect(page).toHaveURL(/\/analyze$/);

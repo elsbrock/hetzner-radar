@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { applyView, hetznerUrl, monthlyPrice, type Listing } from '@server-radar/core';
@@ -41,7 +41,7 @@
 		/** What each machine usually costs, by configKey; empty shows no comparison. */
 		contexts?: Record<string, PriceContext> | null;
 		/** Create an alert for a filter, given the listing's price in EUR; omitted where alerts are not offered. */
-		onalert?: (filter: ServerFilter, priceEur: number) => void;
+		onalert?: (filter: ServerFilter, priceEur: number, server: number) => void;
 	} = $props();
 
 	/** The server from the address the page was opened with, until it is closed. */
@@ -99,9 +99,10 @@
 		open = true;
 	}
 
-	// A reload keeps the sheet's entry. At once: an entry without its dialog goes back.
-	onMount(() => {
-		if (inEntry) openLinked(serverIn(address.searchParams));
+	// The sheet's entry without the sheet: after a reload, or Back or Forward to it. Opens
+	// it at once, as the dialog goes back from an entry it is not open in.
+	$effect(() => {
+		if (inEntry && !untrack(() => open)) openLinked(untrack(() => serverIn(address.searchParams)));
 	});
 	// A link's entry becomes the page under the sheet, which then gets one of its own.
 	afterNavigate(async ({ shallow }) => {
@@ -202,7 +203,7 @@
 		<Button
 			variant={gone ? 'primary' : 'secondary'}
 			class="max-sm:flex-1"
-			onclick={() => onalert(filterForListing(listing), total)}
+			onclick={() => onalert(filterForListing(listing), total, listing.id)}
 		>
 			<Bell class="size-4" /> Alert me
 		</Button>

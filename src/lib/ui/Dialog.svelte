@@ -46,8 +46,9 @@
 		size?: 'sm' | 'md' | 'lg';
 		class?: string;
 		/**
-		 * Names its history entry, which then survives a reload: for a dialog that
-		 * is in the address and opens again from it. Unique on the page.
+		 * Names its history entry, which then survives a reload and a link followed
+		 * from it: for a dialog that is in the address, whose owner opens it again
+		 * when the page is back on that entry. Unique on the page.
 		 */
 		entry?: string;
 		footer?: Snippet;
@@ -125,8 +126,10 @@
 
 	// A link inside leaves from the page under the dialogs, so Back returns there and
 	// does not stop at a closed one. (Replacing the entry would not do: the router
-	// takes both for one page and would not load the first again.)
+	// takes both for one page and would not load the first again.) A dialog that opens
+	// again from its entry is left as it is, so Back returns to it.
 	beforeNavigate(({ type, to, shallow, willUnload, cancel }) => {
+		if (entry) return;
 		const dialogs = page.state.dialogs ?? [];
 		if (dialogs.at(-1) !== key || shallow || willUnload || !to || type !== 'link') return;
 		next = new URL(to.url);

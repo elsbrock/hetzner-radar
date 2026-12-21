@@ -33,6 +33,7 @@
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { formatDate, USD_PER_EUR } from '#lib/format.ts';
+	import { SERVER_PARAM } from '#lib/listings.ts';
 
 	/**
 	 * Creates a price alert for a filter, or edits one (`alert` given). A new
@@ -42,6 +43,7 @@
 	let {
 		open = $bindable(false),
 		filter = null,
+		server = null,
 		subject = 'matching this filter',
 		alert = null,
 		again = null,
@@ -52,6 +54,8 @@
 	}: {
 		open?: boolean;
 		filter?: ServerFilter | null;
+		/** The server whose sidebar it was opened from, which signing in returns to. */
+		server?: number | null;
 		/** Which servers the filter finds, after "a server": "with 16+ cores". */
 		subject?: string;
 		alert?: EditableAlert | null;
@@ -123,9 +127,11 @@
 	);
 	// A shallow navigation (the filter in /analyze's address) leaves `page.url` as it was.
 	const address = $derived(page.shallow?.url ?? page.url);
-	const loginHref = $derived(
-		`/auth/login?destination=${encodeURIComponent(address.pathname + address.search)}`
-	);
+	const loginHref = $derived.by(() => {
+		const back = new URL(address.href);
+		if (server !== null) back.searchParams.set(SERVER_PARAM, String(server));
+		return `/auth/login?destination=${encodeURIComponent(back.pathname + back.search)}`;
+	});
 </script>
 
 <Dialog

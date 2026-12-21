@@ -93,13 +93,14 @@
 	let alertOpen = $state(false);
 	let alertFilter: ServerFilter = $state(createDefaultFilter());
 	let alertPrice: number | null = $state(null);
+	let alertServer: number | null = $state(null);
 
 	onMount(() => {
 		if (data.invalidFilter) {
 			toast('The filter in this link could not be read, so all servers are shown.', 'warn');
 		}
 		// The server in the address opens in the sidebar, with the group its row stands for.
-		const server = serverIn(page.url.searchParams);
+		const server = serverIn(address.searchParams);
 		selected =
 			groups.find((g) => g.listings.some((l) => l.id === server))?.listings ??
 			data.listings.filter((l) => l.id === server);
@@ -107,10 +108,14 @@
 		return refreshEvery('app:listings');
 	});
 
-	// Closing a dialog goes back over its history entry, within the same search.
+	/** Whether this history entry is the open sidebar's, which has the server in its address. */
+	const inSheet = $derived(page.state.dialogs?.includes(SERVER_PARAM) ?? false);
+
+	// Closing a dialog goes back over its history entry, within the same search. The
+	// sidebar's can also be left for another search, by Forward.
 	let leftDialog = false;
 	beforeNavigate(() => {
-		leftDialog = Boolean(page.state.dialogs?.length);
+		leftDialog = Boolean(page.state.dialogs?.length) && !inSheet;
 	});
 
 	// The address is the search. A link to this page with another filter, such as
@@ -126,7 +131,7 @@
 		// A link says how many servers it shows; a price limit left from before would hide some.
 		if (!back && maxPrice && !params.get('max')) toast('Max price cleared, to show all matches.');
 		follow(params, back);
-		sheetOpen = false;
+		if (!inSheet) sheetOpen = false;
 	});
 
 	/** Takes the search from an address. A link with a filter keeps the order and the view. */
@@ -182,9 +187,8 @@
 			const replace = inDialog || url.search === settled;
 			if (!inDialog) settled = url.search;
 			// The open sidebar's entry has to survive a reload still.
-			const persistState = page.state.dialogs?.includes(SERVER_PARAM);
 			if (url.search !== address.search)
-				goto(url, { shallow: true, replace, state: page.state, persistState });
+				goto(url, { shallow: true, replace, state: page.state, persistState: inSheet });
 		}, 300);
 		return () => clearTimeout(timer);
 	});
@@ -347,8 +351,9 @@
 		);
 	}
 
-	function createAlert(target: ServerFilter, price: number | null) {
+	function createAlert(target: ServerFilter, price: number | null, server: number | null = null) {
 		alertFilter = target;
+		alertServer = server;
 		alertPrice = price;
 		sheetOpen = false;
 		alertOpen = true;
@@ -655,12 +660,13 @@
 	bind:open={sheetOpen}
 	listings={selected}
 	{contexts}
-	onalert={(target, eur) => createAlert(target, Math.floor(display(eur)))}
+	onalert={(target, eur, server) => createAlert(target, Math.floor(display(eur)), server)}
 />
 
 <AlertDialog
 	bind:open={alertOpen}
 	filter={alertFilter}
+	server={alertServer}
 	suggestedPrice={alertPrice}
 	signedIn={data.signedIn}
 	channels={data.channels}
