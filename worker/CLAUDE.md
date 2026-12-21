@@ -44,16 +44,17 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
   the months; nothing reads or writes them.
 - **R2 `ARCHIVE`** (bucket `server-radar`): `history/days/YYYY-MM-DD.json`, one per UTC day,
   lowest price per listing. The archive; never deleted by the engine.
-- **D1 `DB`**: user data only (users, alerts, alert history, cloud alerts). No listings.
+- **D1 `DB`**: user data only (users, alerts, alert history, cloud alerts, the links in alert
+  emails). No listings.
 - **Analytics Engine** `cloud_availability_v2`: availability state changes.
 - **Durable Object storage**: failure streak, last import, history build time, how far the all-time
   history reaches, cloud matrices.
 
 ## Import (every `AUCTION_IMPORT_INTERVAL_MS`, default 1 min)
 
-1. Fetch the auction feed (required; zero servers is an error) and the standard catalogue
+1. Fetch the auction feed (required; no server with a price is an error) and the standard catalogue
    (optional; on failure the previous snapshot's standard listings are kept for the tick).
-2. Normalise, publish the snapshot, fold today's day file.
+2. Normalise, leaving out entries with a price of 0, publish the snapshot, fold today's day file.
 3. Rebuild the history from the last 90 day files at most hourly, and on the first import of
    each UTC day. With each rebuild, and on every import while it is behind, build one month of
    the long history (`extendMonthlyHistory`): the oldest month missing or built before it ended,
@@ -63,7 +64,8 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
    A final month does not see a rewritten day file: delete `history:months` and every month rebuilds, starting with the next history rebuild.
    Failures are logged and do not fail the import.
 4. Match price alerts with `packages/core` (`matchesFilter`, `meetsTarget`). Each firing is
-   recorded in one D1 batch, which also deletes a one-shot alert, and then sent.
+   recorded in one D1 batch, which also deletes a one-shot alert, and then sent. An email gets a
+   link to keep the alert watching or stop it, stored before sending (`alert_email_link`).
    `ALERTS_MODE=dry-run` only logs.
 5. With a rebuild, once the months are built up to today, and after the import's state is saved:
    compute the statistics of 1 year and All from the months and store them

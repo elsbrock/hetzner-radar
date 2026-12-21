@@ -77,7 +77,9 @@ cutover steps).
 R2 day files are the archive: one per UTC day, rewritten during that day as
 imports lower a listing's price, and left alone after it. They are readable
 by hand and kept beyond 90 days (storage is negligible). The KV histories
-are derived caches and can be rebuilt from them at any time.
+are derived caches and can be rebuilt from them at any time. Files from
+December 2026 hold some entries with a price of 0; `parseDayFile` leaves them
+out on every read, so that filter must stay as long as those files do.
 
 ### One matcher: `packages/core`
 
@@ -152,6 +154,28 @@ re-arm it. It can keep watching too, with these differences:
   restocks outlive a poll, so they are cleared before they are sent.
 - A user's alerts share one message per poll, except that alerts which only
   send email get their own: one that reached Discord replaces the email.
+
+An alert email links to a page that keeps its alerts watching or stops them
+without signing in, `/alert-email/<token>`:
+
+- The engine stores an `alert_email_link` row for each message that may go out
+  by email, before sending it: after recording the firing for a price alert,
+  before sending for cloud alerts. (The email goes out only when no Discord or
+  webhook message got through, so some links are never sent.) Where that write
+  fails, the email points at the alerts page as before.
+  Discord and webhook messages carry no link; the webhook JSON is a contract.
+- The token is the key, so the page needs no session. Opening it changes
+  nothing, because mail scanners open links: only its buttons do. A link works
+  for 30 days, and the page sends `Referrer-Policy: same-origin` so the token
+  stays on the site.
+- "Keep watching" renews the 30 days of an alert that watches, re-arms a paused
+  cloud alert, or sets a closed price alert up again from its firing (within
+  the limit of five, and unless another alert has its name). Once set up again,
+  the page acts on the alert that watches the firing's filter now, whatever its
+  name. "Stop" closes a price alert and pauses a cloud alert. The
+  choice is stored in `alert_email_answer` (`keep`, `got_one` or
+  `not_looking`; the latest counts), to tell users who got a server from those
+  who gave up.
 
 `recentlySeen` stays in the stored format and is ignored: matching is always
 against the current snapshot.
