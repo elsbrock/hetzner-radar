@@ -51,6 +51,7 @@ export async function GET(event: RequestEvent) {
 			priceAlertMatches,
 			cloudAlerts,
 			cloudAlertHistory,
+			alertEmailAnswers,
 			connectedApps
 		] = await Promise.all([
 			rows(
@@ -75,6 +76,12 @@ export async function GET(event: RequestEvent) {
 			),
 			rows(
 				'SELECT id, alert_id, server_type_id, server_type_name, location_id, location_name, event_type, triggered_at FROM cloud_alert_history WHERE user_id = ? ORDER BY triggered_at DESC',
+				userId
+			),
+			// What was chosen through the link in an alert email. Not the link itself:
+			// it works without signing in, so it does not belong in a file.
+			rows(
+				'SELECT l.created_at AS email_sent_at, a.alert_id, a.answer, a.answered_at FROM alert_email_answer a JOIN alert_email_link l ON l.token = a.token WHERE l.user_id = ? ORDER BY a.answered_at DESC',
 				userId
 			),
 			// Applications connected over OAuth. Shares the settings page's helper so
@@ -103,6 +110,7 @@ export async function GET(event: RequestEvent) {
 			price_alert_history: priceAlertHistory,
 			cloud_availability_alerts: cloudAlerts,
 			cloud_alert_history: cloudAlertHistory,
+			alert_email_answers: alertEmailAnswers,
 			connected_applications: connectedApps
 		};
 

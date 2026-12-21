@@ -64,9 +64,13 @@ export interface CloudMatch {
 	change: CloudChange;
 }
 
+/**
+ * `emailToken`: the email's link to keep its alerts watching or stop them,
+ * stored before sending. Without one, the email points at the alerts page.
+ */
 export type Notification =
-	| { kind: 'price-alert'; recipient: Recipient; channels: ChannelPrefs; alert: PriceAlertEvent }
-	| { kind: 'cloud-availability'; recipient: Recipient; channels: ChannelPrefs; matches: CloudMatch[] };
+	| { kind: 'price-alert'; recipient: Recipient; channels: ChannelPrefs; alert: PriceAlertEvent; emailToken?: string | null }
+	| { kind: 'cloud-availability'; recipient: Recipient; channels: ChannelPrefs; matches: CloudMatch[]; emailToken?: string | null };
 
 export interface ChannelResult {
 	channel: ChannelName;

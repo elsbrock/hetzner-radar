@@ -226,3 +226,31 @@ describe('an alert that keeps watching', () => {
 		expect(all('SELECT id FROM price_alert')).toEqual([{ id: 1 }]);
 	});
 });
+
+describe('the link in its email', () => {
+	it('is stored with the firing, before the email goes out', async () => {
+		addAlert();
+		await run(listing(11));
+		const links = all(
+			'SELECT l.token, l.user_id, h.alert_id FROM alert_email_link l INNER JOIN price_alert_history h ON h.id = l.price_firing_id',
+		);
+		expect(links).toEqual([{ token: expect.any(String), user_id: 'u1', alert_id: 1 }]);
+		expect(sent[0]).toContain(`To keep it watching for 30 days:\n  https://radar.iodev.org/alert-email/${links[0].token}\n`);
+	});
+
+	it('is left out, and the email still sent, when it cannot be stored', async () => {
+		addAlert();
+		db.exec("CREATE TRIGGER broken BEFORE INSERT ON alert_email_link BEGIN SELECT RAISE(ABORT, 'no'); END");
+		expect(await run(listing(11))).toEqual({ triggered: 1, fired: 1, failed: 0 });
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toContain('choose "Watch again"');
+		expect(all('SELECT alert_id FROM price_alert_history')).toEqual([{ alert_id: 1 }]);
+	});
+
+	it('is not made for an alert without email', async () => {
+		addAlert({ discord: 1 });
+		db.exec('UPDATE price_alert SET email_notifications = 0');
+		await run(listing(11));
+		expect(all('SELECT token FROM alert_email_link')).toEqual([]);
+	});
+});

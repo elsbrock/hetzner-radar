@@ -113,13 +113,14 @@ interface Match {
 }
 
 /** Sends one message about these matches, which share a user. Returns the results per channel. */
-function notify(matches: Match[], deliverers: Deliverers, appUrl: string) {
+function notify(matches: Match[], emailToken: string | null, deliverers: Deliverers, appUrl: string) {
 	const cloudMatches: CloudMatch[] = matches.map(({ alert, change }) => ({
 		alert: { id: alert.id, name: alert.name, notify: alert.notify, keepUntil: alert.keepUntil },
 		change,
 	}));
 	const notification: Notification = {
 		kind: 'cloud-availability',
+		emailToken,
 		recipient: matches[0].alert.recipient,
 		channels: {
 			email: matches.some((m) => m.alert.notify.email),
@@ -165,6 +166,35 @@ function recordStatements(db: D1Database, matches: Match[], emailed: boolean): D
 				.bind(emailed && alert.notify.email ? 1 : 0, alert.id),
 		),
 	];
+}
+
+/** The alerts an email about these matches covers. */
+const emailedAlerts = (matches: Match[]) => [...new Set(matches.filter((m) => m.alert.notify.email).map((m) => m.alert.id))];
+
+/**
+ * Stores a link for each message that may go out by email, before sending, so
+ * the link works once it arrives. Null where none was stored: that email
+ * points at the alerts page instead.
+ */
+async function storeEmailLinks(db: D1Database, groups: Match[][]): Promise<Array<string | null>> {
+	const tokens = groups.map((matches) => (emailedAlerts(matches).length > 0 ? crypto.randomUUID() : null));
+	const statements = groups.flatMap((matches, i) => {
+		const token = tokens[i];
+		if (!token) return [];
+		return [
+			db
+				.prepare('INSERT INTO alert_email_link (token, user_id, cloud_alert_ids) VALUES (?, ?, ?)')
+				.bind(token, matches[0].alert.userId, JSON.stringify(emailedAlerts(matches))),
+		];
+	});
+	if (statements.length === 0) return tokens;
+	try {
+		await db.batch(statements);
+		return tokens;
+	} catch (error) {
+		console.error('[cloud alerts] could not store email links', error);
+		return tokens.map(() => null);
+	}
 }
 
 /** Messages sent at the same time. One change can concern hundreds of users. */
@@ -235,9 +265,11 @@ export async function processCloudChanges(
 	let notified = 0;
 	const queue = [...groups.values()];
 	while (queue.length > 0) {
+		const chunk = queue.splice(0, SEND_AT_ONCE);
+		const tokens = await storeEmailLinks(db, chunk);
 		const statements = await Promise.all(
-			queue.splice(0, SEND_AT_ONCE).map(async (matches) => {
-				const results = await notify(matches, deliverers, appUrl);
+			chunk.map(async (matches, i) => {
+				const results = await notify(matches, tokens[i], deliverers, appUrl);
 				notified += results.filter((r) => r.success).length;
 				const emailed = results.some((r) => r.channel === 'email' && r.success);
 				// Recorded, and paused, whether or not a message got through.

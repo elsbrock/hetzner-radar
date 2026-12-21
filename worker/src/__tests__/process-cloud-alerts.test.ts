@@ -277,12 +277,48 @@ describe('several alerts in one poll', () => {
 		}
 		const real = d1(db);
 		let batches = 0;
+		// The second batch records the first 20 messages; the first stored their links.
+		const flaky = {
+			prepare: real.prepare.bind(real),
+			batch: (statements: D1PreparedStatement[]) => (++batches === 2 ? Promise.reject(new Error('D1 is down')) : real.batch(statements)),
+		} as unknown as D1Database;
+		await processCloudChanges(flaky, [change()], [], deliverers, 'https://radar.iodev.org');
+		expect(sent).toHaveLength(25);
+		expect(armed()).toHaveLength(20);
+	});
+});
+
+describe('the link in its email', () => {
+	it('is stored before the email goes out, with the alerts it covers', async () => {
+		addAlert();
+		addAlert({ id: 'b', types: [11] });
+		await run(change(10), change(11));
+		const links = all('SELECT token, user_id, cloud_alert_ids FROM alert_email_link');
+		expect(links).toEqual([{ token: expect.any(String), user_id: 'u1', cloud_alert_ids: expect.any(String) }]);
+		expect(JSON.parse(String(links[0].cloud_alert_ids)).sort()).toEqual(['a', 'b']);
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toContain(`https://radar.iodev.org/alert-email/${links[0].token}`);
+		expect(sent[0]).not.toContain('rearm=');
+	});
+
+	it('is left out, and the email still sent, when it cannot be stored', async () => {
+		addAlert();
+		const real = d1(db);
+		let batches = 0;
 		const flaky = {
 			prepare: real.prepare.bind(real),
 			batch: (statements: D1PreparedStatement[]) => (++batches === 1 ? Promise.reject(new Error('D1 is down')) : real.batch(statements)),
 		} as unknown as D1Database;
 		await processCloudChanges(flaky, [change()], [], deliverers, 'https://radar.iodev.org');
-		expect(sent).toHaveLength(25);
-		expect(armed()).toHaveLength(20);
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toContain('/alerts?tab=cloud-alerts&rearm=a');
+		expect(armed()).toEqual([]);
+	});
+
+	it('is not made for a message without email', async () => {
+		addUser('u2', 'https://discord.com/api/webhooks/x');
+		addAlert({ id: 'd', user: 'u2', email: 0, discord: 1 });
+		await run(change());
+		expect(all('SELECT token FROM alert_email_link')).toEqual([]);
 	});
 });

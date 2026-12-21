@@ -179,6 +179,25 @@ describe('email text', () => {
 		expect(text.toLowerCase()).not.toContain('good news');
 	});
 
+	it("links to the email's page to keep watching or stop, when it has one", () => {
+		const token = 'f0e1d2c3-0000-4000-8000-000000000000';
+		const page = `${APP}/alert-email/${token}`;
+		const closed = renderEmail({ ...priceAlert(), emailToken: token }, APP).text;
+		expect(closed).toContain(`This alert has fired and is now closed. To keep it watching for 30 days:\n  ${page}\n`);
+		const kept = priceAlert({ alert: { ...priceAlert().alert, keepUntil: '2027-01-18 19:45:19' } });
+		expect(renderEmail({ ...kept, emailToken: token }, APP).text).toContain(
+			`This alert keeps watching until 18 January 2027. Got one, or no longer looking? Stop it:\n  ${page}\n`,
+		);
+		const paused = renderEmail({ ...cloudAlert({ email: true, discord: false, webhook: false }), emailToken: token }, APP).text;
+		expect(paused).toContain(`This alert has fired and is paused. To keep it watching for 30 days:\n  ${page}\n`);
+		expect(paused).not.toContain('rearm=');
+		const watching = cloudAlert({ email: true, discord: false, webhook: false });
+		watching.matches[0].alert.keepUntil = '2027-01-18 19:45:19';
+		expect(renderEmail({ ...watching, emailToken: token }, APP).text).toContain(`Got one, or no longer looking? Stop it:\n  ${page}\n`);
+		watching.matches[0].change.eventType = 'unavailable';
+		expect(renderEmail({ ...watching, emailToken: token }, APP).text).toContain(`No longer needed? Stop it:\n  ${page}\n`);
+	});
+
 	it('counts several cloud changes in the subject', () => {
 		const notification = cloudAlert({ email: true, discord: false, webhook: false });
 		const first = notification.matches[0];

@@ -52,6 +52,11 @@ function cloudStatusLink(appUrl: string): string {
 	return `${appUrl}/alerts?tab=cloud-alerts`;
 }
 
+/** The page where an email's alerts can keep watching or stop, without signing in. */
+function emailLink(appUrl: string, token: string): string {
+	return `${appUrl}/alert-email/${token}`;
+}
+
 function describeAction(eventType: 'available' | 'unavailable'): string {
 	return eventType === 'available' ? 'is now available' : 'is no longer available';
 }
@@ -87,12 +92,17 @@ function longDay(at: string): string {
 	});
 }
 
-/** Whether the alert goes on, and how to change that. */
-function whatNext(alert: PriceAlertEvent, appUrl: string): string[] {
+/** Whether the alert goes on, and how to change that. `link`: the email's page for that. */
+function whatNext(alert: PriceAlertEvent, appUrl: string, link: string | null): string[] {
 	if (!alert.keepUntil) {
-		return ['This alert has fired and is now closed. To keep watching, open the link above and choose "Watch again".'];
+		return link
+			? [`This alert has fired and is now closed. To keep it watching for ${ALERT_KEEP_DAYS} days:`, `  ${link}`]
+			: ['This alert has fired and is now closed. To keep watching, open the link above and choose "Watch again".'];
 	}
-	const lines = [`This alert keeps watching until ${longDay(alert.keepUntil)}. Change or stop it at ${appUrl}/alerts`];
+	const until = `This alert keeps watching until ${longDay(alert.keepUntil)}.`;
+	const lines = link
+		? [`${until} Got one, or no longer looking? Stop it:`, `  ${link}`]
+		: [`${until} Change or stop it at ${appUrl}/alerts`];
 	if (alert.lastEmailToday) {
 		lines.unshift(
 			`This is the last email for this alert today: it sends at most ${ALERT_EMAILS_PER_DAY} a day. The next can come after midnight UTC.`,
@@ -102,7 +112,7 @@ function whatNext(alert: PriceAlertEvent, appUrl: string): string[] {
 	return lines;
 }
 
-function priceAlertEmail(alert: PriceAlertEvent, appUrl: string): EmailMessage {
+function priceAlertEmail(alert: PriceAlertEvent, appUrl: string, link: string | null): EmailMessage {
 	const count = alert.servers.length;
 	const listed = alert.servers.slice(0, EMAIL_MAX_SERVERS);
 	const width = Math.max(0, ...listed.map((s) => euro(s.price).length));
@@ -123,7 +133,7 @@ function priceAlertEmail(alert: PriceAlertEvent, appUrl: string): EmailMessage {
 		'',
 		'Server Radar checks the auction every minute, but auctions move fast: a server may already be sold.',
 		'',
-		...whatNext(alert, appUrl),
+		...whatNext(alert, appUrl, link),
 		...signature(appUrl),
 	);
 	return {
@@ -132,10 +142,19 @@ function priceAlertEmail(alert: PriceAlertEvent, appUrl: string): EmailMessage {
 	};
 }
 
-/** Which of the alerts go on and which are paused, and how to change that. */
-function whatNextCloud(matches: CloudMatch[], appUrl: string): string[] {
+/** Which of the alerts go on and which are paused, and how to change that. `page`: the email's page for that. */
+function whatNextCloud(matches: CloudMatch[], appUrl: string, page: string | null): string[] {
 	const alerts = [...new Map(matches.map((m) => [m.alert.id, m.alert])).values()];
 	const paused = alerts.filter((a) => !a.keepUntil);
+	const one = alerts.length === 1;
+	if (page && paused.length === alerts.length) {
+		return [
+			one
+				? `This alert has fired and is paused. To keep it watching for ${ALERT_KEEP_DAYS} days:`
+				: `These alerts have fired and are paused. To keep them watching for ${ALERT_KEEP_DAYS} days:`,
+			`  ${page}`,
+		];
+	}
 	const link = `  ${cloudStatusLink(appUrl)}`;
 	if (paused.length === alerts.length) {
 		const rearmLink = alerts.length === 1 ? `${link}&rearm=${alerts[0].id}` : link;
@@ -152,10 +171,16 @@ function whatNextCloud(matches: CloudMatch[], appUrl: string): string[] {
 			? `${name(a)} keeps watching until ${longDay(a.keepUntil)}, with at most one email every ${CLOUD_ALERT_EMAIL_GAP_HOURS} hours.`
 			: `${name(a)} has fired and is paused.`,
 	);
+	if (page) {
+		// "Got one?" only fits news of stock.
+		const why = matches.some((m) => m.change.eventType === 'available') ? 'Got one, or no longer looking?' : 'No longer needed?';
+		const ask = one ? `${why} Stop it:` : `${why} Stop them, or keep the paused ones watching:`;
+		return [...lines, '', ask, `  ${page}`];
+	}
 	return [...lines, '', alerts.length === 1 ? 'Change or stop it:' : 'Change, stop or re-arm them:', link];
 }
 
-function cloudEmail(matches: CloudMatch[], appUrl: string): EmailMessage {
+function cloudEmail(matches: CloudMatch[], appUrl: string, link: string | null): EmailMessage {
 	const label = (state: 'available' | 'unavailable') => (state === 'available' ? 'In stock' : 'Sold out');
 	const indent = ' '.repeat(2 + 'In stock'.length + 3);
 
@@ -175,7 +200,7 @@ function cloudEmail(matches: CloudMatch[], appUrl: string): EmailMessage {
 		'',
 		`Current availability: ${appUrl}/cloud-status`,
 		'',
-		...whatNextCloud(matches, appUrl),
+		...whatNextCloud(matches, appUrl, link),
 		...signature(appUrl),
 	);
 
@@ -189,10 +214,12 @@ function cloudEmail(matches: CloudMatch[], appUrl: string): EmailMessage {
 }
 
 export function renderEmail(notification: Notification, appUrl: string): EmailMessage {
-	if (notification.kind === 'price-alert') return priceAlertEmail(notification.alert, appUrl);
+	const link = notification.emailToken ? emailLink(appUrl, notification.emailToken) : null;
+	if (notification.kind === 'price-alert') return priceAlertEmail(notification.alert, appUrl, link);
 	return cloudEmail(
 		notification.matches.filter((m) => m.alert.notify.email),
 		appUrl,
+		link,
 	);
 }
 

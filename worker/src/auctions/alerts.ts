@@ -115,10 +115,11 @@ function hasInstantChannel(alert: AlertRow): boolean {
 	return Boolean((alert.discord_notifications && alert.discord_webhook_url) || (alert.webhook_notifications && alert.webhook_url));
 }
 
-function notificationFor(t: DueAlert, firingId: number): Notification {
+function notificationFor(t: DueAlert, firingId: number, emailToken: string | null): Notification {
 	const { alert } = t;
 	return {
 		kind: 'price-alert',
+		emailToken,
 		recipient: {
 			email: alert.email,
 			discordWebhookUrl: alert.discord_webhook_url,
@@ -231,9 +232,27 @@ async function record(db: D1Database, t: TriggeredAlert): Promise<number> {
  * Records first, sends second: the other way round, a failed write would send
  * the same message again on every import.
  */
+/**
+ * Stores the link for the email about a firing, before it is sent. Null when
+ * that fails: the email then points at the alerts page, and still goes out.
+ */
+async function storeEmailLink(db: D1Database, userId: string, firingId: number): Promise<string | null> {
+	const token = crypto.randomUUID();
+	try {
+		await db.prepare('INSERT INTO alert_email_link (token, user_id, price_firing_id) VALUES (?, ?, ?)').bind(token, userId, firingId).run();
+		return token;
+	} catch (error) {
+		console.error(`[alerts] could not store the email link of firing ${firingId}`, error);
+		return null;
+	}
+}
+
 async function fire(db: D1Database, t: DueAlert, deliverers: Deliverers, appUrl: string): Promise<void> {
 	const firingId = await record(db, t);
-	const results = await dispatch(notificationFor(t, firingId), deliverers, appUrl);
+	// Only for a message that may go out by email; it does when no instant channel delivers.
+	const mayEmail = Boolean(t.alert.email_notifications && t.alert.email) && t.emailsLeft > 0;
+	const emailToken = mayEmail ? await storeEmailLink(db, t.alert.user_id, firingId) : null;
+	const results = await dispatch(notificationFor(t, firingId, emailToken), deliverers, appUrl);
 	if (results.some((r) => r.channel === 'email' && r.success)) {
 		await db.prepare('UPDATE price_alert_history SET emailed = 1 WHERE id = ?').bind(firingId).run();
 	}

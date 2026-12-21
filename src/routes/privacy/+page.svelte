@@ -63,6 +63,12 @@
 						choose to opt-in or opt-out at any time.
 					</li>
 					<li>
+						<strong>Links in Alert Emails:</strong> An alert email has a link to keep its alerts watching
+						or stop them without signing in. When you use it, we store what you chose, such as that you
+						got a server, to learn whether alerts help. Whoever has the email can use its link for 30
+						days.
+					</li>
+					<li>
 						<strong>Account Deletion:</strong> Users have the ability to delete their account at any time
 						via self-service. Deleting your account will also remove all associated data from our servers.
 					</li>
