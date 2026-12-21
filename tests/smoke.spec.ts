@@ -289,6 +289,99 @@ test('Back closes the sidebar and keeps the search', async ({ page }) => {
 	await expect(page).toHaveURL(/\/$/);
 });
 
+test('a reload keeps the sidebar open, and leaves no step behind', async ({ page }) => {
+	const errors = collectErrors(page);
+	await page.goto('/guide');
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const entries = await page.evaluate(() => history.length);
+	const sheet = page.getByRole('dialog');
+	await page.getByText('Group identical').first().click();
+	await expect(page).toHaveURL(/group=1$/);
+	await page
+		.locator('tr.cursor-pointer', { hasText: /\+\d+ more/ })
+		.first()
+		.click();
+	await expect(page).toHaveURL(/group=1&server=\d+$/);
+	const first = page.url();
+	await sheet.locator('tbody tr').nth(1).getByRole('button').click();
+	await expect(page).not.toHaveURL(first);
+	await expect(page).toHaveURL(/group=1&server=\d+$/);
+	const address = page.url();
+	const about = await sheet.locator('header').first().innerText();
+	expect(about).toContain(`#${new URL(address).searchParams.get('server')}`);
+
+	for (let i = 0; i < 2; i++) {
+		await page.reload({ waitUntil: 'networkidle' });
+		await expect(sheet.locator('header').first()).toHaveText(about, { useInnerText: true });
+		await expect(sheet.getByRole('heading', { name: /^Identical servers/ })).toBeVisible();
+		await expect(page).toHaveURL(address);
+	}
+	expect(await page.evaluate(() => history.length)).toBe(entries + 2);
+
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	await expect(page).toHaveURL(/analyze\?group=1$/);
+	// Other windows still open and close with Back.
+	await page.getByRole('button', { name: /VAT/ }).click();
+	await expect(sheet.getByRole('heading', { name: 'Price display' })).toBeVisible();
+	await expect.poll(() => page.evaluate(() => history.length)).toBe(entries + 2);
+	await page.goBack();
+	await expect(sheet).toBeHidden();
+	await page.goBack();
+	await expect(page).toHaveURL(/\/analyze$/);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/guide$/);
+	expect(errors).toEqual([]);
+});
+
+test('a link to a server opens it, and Back shows the page', async ({ page }) => {
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await page.locator('tr.cursor-pointer').first().click();
+	await expect(page).toHaveURL(/server=\d+$/);
+	const query = new URL(page.url()).search;
+	const sheet = page.getByRole('dialog');
+	const title = await sheet.getByRole('heading', { level: 2 }).innerText();
+	for (const path of ['/', '/analyze', '/configurations']) {
+		await page.goto('/guide');
+		await page.goto(path + query, { waitUntil: 'networkidle' });
+		await expect(sheet.getByRole('heading', { level: 2 })).toHaveText(title);
+		await expect(page).toHaveURL(path + query);
+		await page.goBack();
+		await expect(sheet).toBeHidden();
+		await expect(page).toHaveURL(path);
+		await page.goBack();
+		await expect(page).toHaveURL(/\/guide$/);
+	}
+
+	// Nothing to open.
+	await page.goto('/analyze?server=abc', { waitUntil: 'networkidle' });
+	await expect(page).toHaveURL(/\/analyze$/);
+	await expect(sheet).toBeHidden();
+	await page.goto('/analyze?server=999999999', { waitUntil: 'networkidle' });
+	await expect(sheet).toContainText('no record of a server');
+});
+
+test('a link to a server that has sold shows what it was', async ({ page, request }) => {
+	const { listings } = await (await request.get('/data/history.json')).json();
+	const sold = listings.reduce((a: { seen: string }, b: { seen: string }) =>
+		b.seen < a.seen ? b : a
+	);
+	await page.goto(`/analyze?server=${sold.id}`, { waitUntil: 'networkidle' });
+	const sheet = page.getByRole('dialog');
+	await expect(sheet.getByRole('heading', { level: 2 })).toContainText(sold.cpu);
+	await expect(sheet).toContainText(`#${sold.id}`);
+	await expect(sheet).toContainText('No longer offered');
+	await expect(sheet.getByRole('img', { name: /price of this configuration/ })).toBeVisible();
+	await expect(sheet.getByRole('link', { name: 'Open at Hetzner' })).toBeHidden();
+
+	await sheet.getByRole('button', { name: 'Alert me' }).click();
+	await expect(sheet.getByRole('heading', { name: 'Create price alert' })).toBeVisible();
+	await expect(page).toHaveURL(/\/analyze$/);
+	await page.goBack();
+	await expect(sheet).toBeHidden();
+	await expect(page).toHaveURL(/\/analyze$/);
+});
+
 test('Back and Forward step through the changes to a search', async ({ page }) => {
 	await page.goto('/guide');
 	await page.goto('/analyze', { waitUntil: 'networkidle' });

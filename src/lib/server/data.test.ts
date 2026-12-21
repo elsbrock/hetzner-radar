@@ -185,7 +185,7 @@ describe('data layer', () => {
 					(monthOf(f.day) === first && monthOf(files[i + 1].day) === second) ||
 					(monthOf(f.day) === second && monthOf(files[i - 1].day) === first)
 			);
-			const data = values(monthNames);
+			const data: Record<string, unknown> = values(monthNames);
 			for (const { day } of seen) {
 				const month = files.filter((f) => monthOf(f.day) === monthOf(day));
 				data[historyMonthKey(monthOf(day))] = encodeHistory(

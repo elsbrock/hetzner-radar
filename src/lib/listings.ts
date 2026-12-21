@@ -63,6 +63,15 @@ export function configKey(l: Listing): string {
 	].join('|');
 }
 
+/** The query parameter with the server open in the sidebar. */
+export const SERVER_PARAM = 'server';
+
+/** The id of the server an address opens, or null. */
+export function serverIn(params: Pick<URLSearchParams, 'get'>): number | null {
+	const id = Number(params.get(SERVER_PARAM));
+	return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 export interface ListingGroup {
 	key: string;
 	/** Members in the given order; the first represents the group. */

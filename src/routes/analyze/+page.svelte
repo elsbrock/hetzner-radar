@@ -51,6 +51,7 @@
 		SORT_OPTIONS,
 		configKey,
 		groupListings,
+		serverIn,
 		sortListings,
 		type ListingGroup,
 		type SortKey
@@ -96,6 +97,11 @@
 		if (data.invalidFilter) {
 			toast('The filter in this link could not be read, so all servers are shown.', 'warn');
 		}
+		// The server in the address opens in the sidebar, with the group its row stands for.
+		const server = serverIn(page.url.searchParams);
+		selected =
+			groups.find((g) => g.listings.some((l) => l.id === server))?.listings ??
+			data.listings.filter((l) => l.id === server);
 		ready = true;
 		return refreshEvery('app:listings');
 	});

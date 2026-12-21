@@ -34,6 +34,7 @@
 		variant = 'modal',
 		size = 'md',
 		class: className = '',
+		entry,
 		footer,
 		children,
 		onclose
@@ -44,6 +45,11 @@
 		variant?: 'modal' | 'sheet';
 		size?: 'sm' | 'md' | 'lg';
 		class?: string;
+		/**
+		 * Names its history entry, which then survives a reload: for a dialog that
+		 * is in the address and opens again from it. Unique on the page.
+		 */
+		entry?: string;
 		footer?: Snippet;
 		children: Snippet;
 		onclose?: () => void;
@@ -53,6 +59,7 @@
 	let openedAt = 0;
 	const uid = $props.id();
 	const titleId = `dialog-${uid}`;
+	const key = $derived(entry ?? uid);
 
 	$effect(() => {
 		if (!dialog) return;
@@ -78,7 +85,7 @@
 	 * entry lists every dialog open in it: one opened over another adds itself,
 	 * and Back closes the upper one first.
 	 */
-	const entered = $derived(page.state.dialogs?.includes(uid) ?? false);
+	const entered = $derived(page.state.dialogs?.includes(key) ?? false);
 	let wasEntered = false;
 	/** Where a link in the dialog leads, followed once its entry is gone. */
 	let next: URL | null = null;
@@ -86,8 +93,12 @@
 	async function enter() {
 		while (returning) await returning;
 		if (!dialog?.open || entered) return;
-		const dialogs = [...(page.state.dialogs ?? []), uid];
-		goto(window.location.href, { shallow: true, state: { ...page.state, dialogs } });
+		const dialogs = [...(page.state.dialogs ?? []), key];
+		goto(window.location.href, {
+			shallow: true,
+			state: { ...page.state, dialogs },
+			persistState: entry !== undefined
+		});
 	}
 
 	async function leave() {
@@ -117,7 +128,7 @@
 	// takes both for one page and would not load the first again.)
 	beforeNavigate(({ type, to, shallow, willUnload, cancel }) => {
 		const dialogs = page.state.dialogs ?? [];
-		if (dialogs.at(-1) !== uid || shallow || willUnload || !to || type !== 'link') return;
+		if (dialogs.at(-1) !== key || shallow || willUnload || !to || type !== 'link') return;
 		next = new URL(to.url);
 		cancel();
 		goBack(dialogs.length);

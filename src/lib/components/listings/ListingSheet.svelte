@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { applyView, hetznerUrl, monthlyPrice, type Listing } from '@server-radar/core';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -16,13 +19,15 @@
 	import { datacenterName, formatDay, relativeTime, storageLines } from '#lib/format.ts';
 	import { encodeFilter, filterForListing, type ServerFilter } from '#lib/filter.ts';
 	import { viewQuery } from '#lib/view.ts';
-	import { configKey } from '#lib/listings.ts';
+	import { configKey, SERVER_PARAM, serverIn } from '#lib/listings.ts';
 	import type { Comparable } from '#lib/comparable.ts';
 	import { priceVerdict, type PriceContext } from '#lib/price-context.ts';
 
 	/**
 	 * Details for one listing, or for a group of identical machines (then the
-	 * offers are listed and one is shown in detail).
+	 * offers are listed and one is shown in detail). The server shown is in the
+	 * address (`?server=<id>`), and a page opened with one shows it, also when it
+	 * is not among the page's listings or no longer offered.
 	 */
 	let {
 		open = $bindable(false),
@@ -38,10 +43,12 @@
 		onalert?: (filter: ServerFilter, priceEur: number) => void;
 	} = $props();
 
-	// A new selection starts at its cheapest offer.
+	/** The server from the address the page was opened with, until it is closed. */
+	let linked: number | null = $state(null);
+	// A new selection starts at its cheapest offer, a server from the address at itself.
 	let activeId = $derived.by((): number | null => {
 		void listings;
-		return null;
+		return linked;
 	});
 	/** Identical servers shown before "Show all": the cheapest few. */
 	const OFFERS = 4;
@@ -49,30 +56,71 @@
 		void listings;
 		return false;
 	});
-	const listing = $derived(listings.find((l) => l.id === activeId) ?? listings[0]);
+	const id = $derived(activeId ?? listings[0]?.id);
 
 	type Prices = { day: string; price: number }[];
 	/** This server's own prices, and the lowest of its configuration per day. */
 	type History = {
+		listing: Listing;
 		prices: Prices;
 		configuration: Prices;
 		state: 'available' | 'unavailable';
 		/** Null while the live listings are unavailable. */
 		comparable: Comparable | null;
-		available: boolean;
+		/** Null while the live listings are unavailable. */
+		available: boolean | null;
 	};
 	let history = $state<History | null>(null);
 	let historyError = $state(false);
+	/** No record of a server with this id. */
+	let missing = $state(false);
+	const listing = $derived(listings.find((l) => l.id === id) ?? history?.listing);
+	const gone = $derived(history?.available === false);
+
+	/** The address bar's URL: a shallow navigation leaves `page.url` as it was and records the new one in `page.shallow`. */
+	const address = $derived(page.shallow?.url ?? page.url);
+	/** Whether this history entry is the open sheet's. Only that one has the server in its address, so Back leaves it. */
+	const inEntry = $derived(page.state.dialogs?.includes(SERVER_PARAM) ?? false);
 
 	$effect(() => {
-		if (!open || !listing) return;
-		const id = listing.id;
+		if (!open || !inEntry || id === undefined) return;
+		const url = new URL(address.href);
+		if (url.searchParams.get(SERVER_PARAM) === String(id)) return;
+		url.searchParams.set(SERVER_PARAM, String(id));
+		goto(url, { shallow: true, replace: true, state: page.state, persistState: true });
+	});
+
+	function openLinked(server: number | null) {
+		if (server === null) return;
+		linked = server;
+		open = true;
+	}
+
+	// A reload keeps the sheet's entry. At once: an entry without its dialog goes back.
+	onMount(() => {
+		if (inEntry) openLinked(serverIn(address.searchParams));
+	});
+	// A link's entry becomes the page under the sheet, which then gets one of its own.
+	afterNavigate(async ({ shallow }) => {
+		if (shallow || inEntry || !address.searchParams.has(SERVER_PARAM)) return;
+		const url = new URL(address.href);
+		const server = serverIn(url.searchParams);
+		url.searchParams.delete(SERVER_PARAM);
+		await goto(url, { shallow: true, replace: true, state: page.state });
+		openLinked(server);
+	});
+
+	$effect(() => {
+		if (!open || id === undefined) return;
 		const query = viewQuery(prefs.view);
 		history = null;
-		historyError = false;
+		historyError = missing = false;
 		const controller = new AbortController();
 		fetch(`/api/listings/${id}?${query}`, { signal: controller.signal })
-			.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+			.then((r) => {
+				missing = r.status === 404;
+				return r.ok ? r.json() : Promise.reject(new Error(String(r.status)));
+			})
 			.then((body: History) => (history = body))
 			.catch((e) => {
 				if (e.name !== 'AbortError') historyError = true;
@@ -138,22 +186,60 @@
 </script>
 
 {#snippet same()}
-	<Button size="sm" href="/analyze?filter={encodeFilter(filterForListing(listing))}">
-		<Search class="size-3.5" /> Same configuration
-	</Button>
+	{#if listing}
+		<Button size="sm" href="/analyze?filter={encodeFilter(filterForListing(listing))}">
+			<Search class="size-3.5" /> Same configuration
+		</Button>
+	{/if}
 {/snippet}
 
-{#if listing}
-	{@const verdict = contexts && priceVerdict(listing, contexts[configKey(listing)], prefs.view)}
-	<Dialog
-		bind:open
-		variant="sheet"
-		title={`${listing.cpu_count > 1 ? `${listing.cpu_count}× ` : ''}${listing.cpu}`}
-		description={`${summary}\n${listing.server_type === 'auction' ? `Auction #${listing.id}` : `Standard server ${listing.information[0] ?? ''}`.trim()} · ${datacenterName(listing.datacenter)}`}
-	>
+{#snippet buttons()}
+	{#if listing && onalert}
+		<Button
+			variant={gone ? 'primary' : 'secondary'}
+			class="max-sm:flex-1"
+			onclick={() => onalert(filterForListing(listing), total)}
+		>
+			<Bell class="size-4" /> Alert me
+		</Button>
+	{/if}
+	{#if listing && !gone}
+		<Button
+			variant="primary"
+			class="max-sm:flex-1"
+			href={hetznerUrl(listing, 'listing')}
+			target="_blank"
+			rel="noopener"
+		>
+			Open at Hetzner <ExternalLink class="size-3.5" />
+		</Button>
+	{/if}
+{/snippet}
+
+<Dialog
+	bind:open
+	variant="sheet"
+	entry={SERVER_PARAM}
+	title={listing
+		? `${listing.cpu_count > 1 ? `${listing.cpu_count}× ` : ''}${listing.cpu}`
+		: 'Server details'}
+	description={listing &&
+		`${summary}\n${listing.server_type === 'auction' ? `Auction #${listing.id}` : `Standard server ${listing.information[0] ?? ''}`.trim()} · ${datacenterName(listing.datacenter)}`}
+	footer={listing && (onalert || !gone) ? buttons : undefined}
+	onclose={() => (linked = null)}
+>
+	{#if listing}
+		{@const verdict = contexts && priceVerdict(listing, contexts[configKey(listing)], prefs.view)}
 		<div class="grid gap-7">
+			{#if gone}
+				<Callout title="No longer offered">
+					Last seen {formatDay(listing.seen)}, {relativeTime(listing.seen)}.
+				</Callout>
+			{/if}
 			<section>
-				<p class="text-label text-ink-3">Monthly price · {prefs.vatLabel}</p>
+				<p class="text-label text-ink-3">
+					{gone ? 'Last monthly price' : 'Monthly price'} · {prefs.vatLabel}
+				</p>
 				<p class="mt-0.5 text-[2rem] leading-tight font-semibold">{prefs.price(total)}</p>
 				<dl class="mt-2 grid gap-1 text-sm">
 					{#each breakdown as row (row.label)}
@@ -169,7 +255,7 @@
 						</div>
 					{/if}
 				</dl>
-				{#if listing.server_type === 'auction'}
+				{#if listing.server_type === 'auction' && !gone}
 					<p class="mt-2 text-label text-ink-2">
 						{#if listing.fixed_price || !listing.next_reduce_at}
 							This price is final; it will not drop further.
@@ -184,9 +270,12 @@
 				{/if}
 				{#if verdict}
 					<p class="mt-2 text-label text-ink-2">
-						<span class="font-medium {verdict.tone === 'good' ? 'text-good' : 'text-ink'}">
-							{verdict.text[0].toUpperCase() + verdict.text.slice(1)}.
-						</span>
+						<!-- Not its price's place in the last 90 days, which it may not have been listed in. -->
+						{#if !gone}
+							<span class="font-medium {verdict.tone === 'good' ? 'text-good' : 'text-ink'}">
+								{verdict.text[0].toUpperCase() + verdict.text.slice(1)}.
+							</span>
+						{/if}
 						This machine usually goes for {prefs.price(verdict.usual)}: its cheapest price on a
 						typical day over the last 90 days. The lowest was {prefs.price(verdict.low)}.
 					</p>
@@ -295,22 +384,18 @@
 				{/if}
 			</Panel>
 		</div>
-
-		{#snippet footer()}
-			{#if onalert}
-				<Button class="max-sm:flex-1" onclick={() => onalert(filterForListing(listing), total)}>
-					<Bell class="size-4" /> Alert me
-				</Button>
-			{/if}
-			<Button
-				variant="primary"
-				class="max-sm:flex-1"
-				href={hetznerUrl(listing, 'listing')}
-				target="_blank"
-				rel="noopener"
-			>
-				Open at Hetzner <ExternalLink class="size-3.5" />
-			</Button>
-		{/snippet}
-	</Dialog>
-{/if}
+	{:else if missing}
+		<p class="text-sm text-ink-2">
+			We have no record of a server with the number {id}. The link may be incomplete, or the server
+			may have been sold before our records begin.
+		</p>
+		<Button href="/analyze" class="mt-4"><Search class="size-4" /> Search all servers</Button>
+	{:else if historyError}
+		<Callout tone="danger">This server could not be loaded. Please try again shortly.</Callout>
+	{:else}
+		<div class="grid gap-7">
+			<Skeleton class="h-32 w-full" />
+			<Skeleton class="h-64 w-full" />
+		</div>
+	{/if}
+</Dialog>
