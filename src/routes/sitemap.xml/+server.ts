@@ -11,10 +11,12 @@ export const GET: RequestHandler = async () => {
 
 	return await sitemap.response({
 		origin: 'https://radar.iodev.org',
-		// Account pages carry noindex, and the design gallery is for contributors.
+		// Account pages and the page behind an alert email's link carry noindex, and
+		// the design gallery is for contributors.
 		// Patterns match route paths with layout groups such as (authed) removed.
 		excludeRoutePatterns: [
 			/^\/auth\//,
+			/^\/alert-email\//,
 			/^\/alerts$/,
 			/^\/cloud-alerts$/,
 			/^\/settings$/,
