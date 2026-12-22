@@ -465,7 +465,7 @@
 
 				<div role="tabpanel" aria-label={view === 'list' ? 'Available now' : 'Price history'}>
 					<div
-						class="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-1.5 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+						class="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-1.5 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur sm:top-14 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
 					>
 						<Button size="sm" class="lg:hidden" onclick={() => (filtersOpen = true)}>
 							<SlidersHorizontal class="size-4 max-[380px]:hidden" /> Filter

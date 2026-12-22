@@ -564,13 +564,47 @@ test('Back closes a window and stays on the page', async ({ page }) => {
 	await expect.poll(inEntry).toBe(false);
 
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.getByRole('button', { name: 'Menu' }).click();
+	await page.getByRole('button', { name: 'More', exact: true }).click();
 	await dialog.getByRole('button', { name: /^Prices/ }).click();
 	await closes('Price display');
 
 	// No entry is left behind: the next Back leaves the page.
 	await page.goBack();
 	await expect(page).toHaveURL(/\/guide$/);
+});
+
+test('a phone has its navigation at the bottom', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	const nav = page.getByRole('navigation', { name: 'Main' });
+	await expect(nav.getByRole('link', { name: 'Search' })).toHaveAttribute('aria-current', 'page');
+	await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
+	// In view down the page, with the search's own bar at the top.
+	await page.evaluate(() => window.scrollTo(0, 1500));
+	await expect(page.getByRole('combobox', { name: 'Sort by' })).toBeInViewport({ ratio: 1 });
+	await nav.getByRole('link', { name: 'Cloud' }).click();
+	await expect(page).toHaveURL(/\/cloud-status$/);
+
+	// The rest is behind "More", which is marked on those pages.
+	await nav.getByRole('button', { name: 'More', exact: true }).click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet.getByRole('link', { name: 'Cloud' })).toBeHidden();
+	await sheet.getByRole('link', { name: 'Statistics' }).click();
+	await expect(page).toHaveURL(/\/statistics$/);
+	await expect(sheet).toBeHidden();
+	await expect(nav.getByRole('button', { name: 'More', exact: true })).toHaveAttribute(
+		'aria-current',
+		'true'
+	);
+
+	// The end of the page is not under the bar.
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	const version = (await page.getByTitle('Version').boundingBox())!;
+	expect(version.y + version.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
+
+	// Signed out, Alerts leads to the sign-in and back.
+	await nav.getByRole('link', { name: 'Alerts' }).click();
+	await expect(page).toHaveURL(/\/auth\/login\?destination=%2Falerts$/);
 });
 
 test('filters set in the phone sheet survive closing it with Back', async ({ page }) => {

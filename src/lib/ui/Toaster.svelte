@@ -16,7 +16,7 @@
 
 <div
 	aria-live="polite"
-	class="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:left-auto"
+	class="pointer-events-none fixed inset-x-4 bottom-[calc(var(--bottom-nav)+1rem)] z-50 flex flex-col items-end gap-2 sm:left-auto"
 >
 	{#each toasts as t (t.id)}
 		{@const Icon = icons[t.tone]}

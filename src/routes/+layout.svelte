@@ -30,7 +30,7 @@
 >
 	Skip to content
 </a>
-<div class="flex min-h-svh flex-col">
+<div class="flex min-h-svh flex-col pb-(--bottom-nav)">
 	<News signedIn={Boolean(data.session)} />
 	<Header signedIn={Boolean(data.session)} />
 	<DataStatus state={data.data.state} generatedAt={data.data.generatedAt} />

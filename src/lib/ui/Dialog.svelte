@@ -164,7 +164,7 @@
 					'm-auto max-h-[min(90dvh,48rem)] w-[calc(100%-2rem)] rounded-lg border border-line bg-bg shadow-(--shadow-overlay)',
 					widths[size]
 				)
-			: 'mt-auto mb-0 max-h-[92dvh] w-full max-w-none rounded-t-lg border-t border-line bg-bg sm:mt-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:w-[32rem] sm:rounded-none sm:border-t-0 sm:border-l',
+			: 'mt-auto mb-0 max-h-[92dvh] w-full max-w-none rounded-t-lg border-t border-line bg-bg pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] sm:mt-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:w-[32rem] sm:rounded-none sm:border-t-0 sm:border-l',
 		className
 	)}
 >

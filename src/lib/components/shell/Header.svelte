@@ -8,10 +8,11 @@
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
+	import BottomNav from './BottomNav.svelte';
 	import Logo from './Logo.svelte';
 	import PriceSettings from './PriceSettings.svelte';
 	import ThemeSwitch from './ThemeSwitch.svelte';
-	import { NAV } from './nav';
+	import { BOTTOM_NAV, NAV, isActive } from './nav';
 
 	let { signedIn }: { signedIn: boolean } = $props();
 
@@ -19,8 +20,10 @@
 	let pricesOpen = $state(false);
 
 	function active(href: string) {
-		return page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
+		return isActive(page.url.pathname, href);
 	}
+
+	const inBottomNav = (href: string) => BOTTOM_NAV.some((item) => item.href === href);
 
 	// Close the mobile menu when navigating.
 	afterNavigate(({ shallow, type }) => {
@@ -29,7 +32,10 @@
 	});
 </script>
 
-<header class="site-header sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+<!-- Scrolls away on phones, where the navigation is at the bottom. -->
+<header
+	class="site-header relative z-30 border-b border-line bg-bg/90 backdrop-blur sm:sticky sm:top-0"
+>
 	<div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
 		<a
 			href="/"
@@ -64,13 +70,13 @@
 			</button>
 			<ThemeSwitch />
 			{#if signedIn}
-				<IconButton label="Alerts" href="/alerts" class="hover:bg-surface-2">
+				<IconButton label="Alerts" href="/alerts" class="hover:bg-surface-2 max-sm:hidden">
 					<Bell class="size-4" />
 				</IconButton>
 				<IconButton
 					label="Account settings"
 					href="/settings"
-					class="hidden hover:bg-surface-2 sm:inline-flex"
+					class="hover:bg-surface-2 max-sm:hidden"
 				>
 					<Settings class="size-4" />
 				</IconButton>
@@ -79,7 +85,7 @@
 			{/if}
 			<IconButton
 				label="Menu"
-				class="hover:bg-surface-2 lg:hidden"
+				class="hover:bg-surface-2 max-sm:hidden lg:hidden"
 				onclick={() => (menuOpen = true)}
 			>
 				<Menu class="size-5" />
@@ -88,9 +94,14 @@
 	</div>
 	{#if navigating.to}
 		<!-- The scan line: shown while a page loads. -->
-		<div class="scan absolute inset-x-0 -bottom-px h-0.5 overflow-hidden" aria-hidden="true"></div>
+		<div
+			class="scan absolute inset-x-0 -bottom-px h-0.5 overflow-hidden max-sm:hidden"
+			aria-hidden="true"
+		></div>
 	{/if}
 </header>
+
+<BottomNav bind:menuOpen />
 
 <Dialog bind:open={menuOpen} variant="sheet" title="Server Radar">
 	<nav aria-label="Main" class="-mx-2 flex flex-col">
@@ -98,13 +109,19 @@
 			<a
 				href={item.href}
 				aria-current={active(item.href) ? 'page' : undefined}
-				class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent"
+				class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent {inBottomNav(
+					item.href
+				)
+					? 'max-sm:hidden'
+					: ''}"
 			>
 				{item.label}
 			</a>
 		{/each}
 		{#if signedIn}
-			<a href="/alerts" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2">Alerts</a>
+			<a href="/alerts" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2 max-sm:hidden">
+				Alerts
+			</a>
 			<a href="/settings" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2">Settings</a>
 			<form method="POST" action="/auth/logout">
 				<button
@@ -131,22 +148,3 @@
 </Dialog>
 
 <PriceSettings bind:open={pricesOpen} />
-
-<style>
-	.scan::after {
-		content: '';
-		position: absolute;
-		inset-block: 0;
-		width: 40%;
-		background: linear-gradient(to right, transparent, var(--signal), transparent);
-		animation: scan 1.1s ease-in-out infinite;
-	}
-	@keyframes scan {
-		from {
-			transform: translateX(-100%);
-		}
-		to {
-			transform: translateX(250%);
-		}
-	}
-</style>
