@@ -5,20 +5,22 @@
 
 	const pageTitle = 'How the Hetzner Server Auction Works: Prices & Timing';
 	const pageDescription =
-		'How the Hetzner server auction works, what happened to prices in 2026, and how to use Server Radar to search listings, track availability, and set alerts.';
+		'There is no bidding: the price falls until someone orders. What 25,000 listings show about price drops, how fast servers go, and when waiting pays off.';
 	const canonical = 'https://radar.iodev.org/guide';
 	const ogImage = 'https://radar.iodev.org/og.png';
 	const datePublished = '2026-07-23T12:00:00+02:00';
 	const dateModified = '2026-12-22T12:00:00+01:00';
 
 	const sections = [
-		{ id: 'auction', label: 'How the auction works' },
-		{ id: 'prices', label: 'What happened to prices' },
-		{ id: 'monitoring', label: 'How we monitor the market' },
-		{ id: 'search', label: 'Using the auction search' },
-		{ id: 'cloud', label: 'Cloud availability' },
-		{ id: 'alerts', label: 'Price & availability alerts' },
-		{ id: 'mcp', label: 'Using AI assistants (MCP)' }
+		{ id: 'auction', label: 'The auction in brief' },
+		{ id: 'drops', label: 'How prices fall' },
+		{ id: 'included', label: 'What you get' },
+		{ id: 'standard', label: 'Auction or standard server?' },
+		{ id: 'prices', label: 'Is this a good price?' },
+		{ id: 'wait', label: 'Buy now or wait?' },
+		{ id: 'cloud', label: 'Sold-out cloud servers' },
+		{ id: 'alerts', label: 'Alerts' },
+		{ id: 'mcp', label: 'AI assistants (MCP)' }
 	];
 
 	let activeId = $state('');
@@ -54,7 +56,7 @@
 	const articleJsonLd = {
 		'@context': 'https://schema.org',
 		'@type': 'Article',
-		headline: 'The Hetzner server auction, explained',
+		headline: 'How the Hetzner server auction works',
 		description: pageDescription,
 		mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
 		author: {
@@ -78,8 +80,8 @@
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		title="The Hetzner server auction, explained"
-		lede="How the auction works, what happened to prices, and how to use Server Radar to find the right server at the right price."
+		title="How the Hetzner server auction works"
+		lede="What you get, how fast prices fall, and how to tell when to order and when to wait."
 	/>
 
 	<div class="pt-8">
@@ -127,223 +129,281 @@
 			</aside>
 
 			<article class="prose-ui min-w-0 pb-8">
-				<!-- How the auction works -->
 				<section id="auction" class="scroll-mt-24">
-					<h2>How the Hetzner server auction works</h2>
+					<h2 class="mt-0!">The auction in brief</h2>
 					<p>
-						The <a href="https://www.hetzner.com/sb/" rel="noopener">Hetzner server auction</a>
-						(also known as Server-Bidding or Serverbörse) sells dedicated servers that previous customers
-						have cancelled — typically machines from earlier product lines. Before a server is listed,
-						Hetzner
+						The <a href="https://www.hetzner.com/sb/" rel="noopener">Hetzner server auction</a>, in
+						German
+						<span lang="de">Serverbörse</span>, rents out refurbished dedicated servers that earlier
+						customers have cancelled. Despite the name, and the older name “server bidding”, you
+						don’t place bids:
+					</p>
+					<ul>
+						<li>Every server has a price that falls over time.</li>
+						<li>The first person to order gets it, at the price shown at that moment.</li>
+						<li>There is no setup fee, and you can usually cancel at any time.</li>
+					</ul>
+					<p>
+						Server Radar checks the auction every minute and keeps the prices, so you can
+						<a href="/analyze">search what is listed now</a> and see what it usually costs.
+					</p>
+				</section>
+
+				<section id="drops" class="scroll-mt-24">
+					<h2>How prices fall</h2>
+					<p>
+						Hetzner sets one starting price per server model. From there the price drops in steps,
+						and software picks the time between two drops at random. Hetzner
 						<a href="https://docs.hetzner.com/robot/general/server-auction-faqs/" rel="noopener">
-							tests the hardware and wipes the disks
-						</a>. Defective hardware is replaced free of charge during the contract.
+							explains this in its FAQ
+						</a>, but doesn’t say how low a price can go. The time of the next drop is public: each
+						auction server on Server Radar shows it.
 					</p>
 					<p>
-						Despite the name, there is no bidding. Each listing starts at a fixed price for its
-						model and the price then drops at randomized intervals until someone orders the server.
-						Once ordered, a server leaves the auction. Identical configurations may reappear later,
-						but there is no way to predict when. Hetzner does not document a minimum price or a
-						maximum listing duration, so waiting for a lower price always carries the risk that
-						another buyer orders first.
+						The drops are small. We looked at about 25,000 auction listings from September to
+						December 2026:
 					</p>
-					<p>
-						The terms are the same as for regular dedicated servers: monthly pricing with no setup
-						fee and no minimum contract term, a dedicated 1 Gbit/s uplink with unlimited traffic,
-						and provisioning usually within one business day — often much faster, since the hardware
-						is already racked. Auction servers are located in Hetzner's Falkenstein and Helsinki
-						data centers. The primary IPv4 address is a removable add-on (€1.70/month) — ordering
-						IPv6-only takes that off the monthly price, though some setups (e.g. Windows) require
-						IPv4.
-					</p>
-					<p>
-						Because hardware, location, and price vary per listing, the auction rewards patience and
-						comparison: the same money buys very different machines depending on the day. That's the
-						gap Server Radar fills with <a href="/analyze">searchable listings</a>, price history,
-						and
-						<a href="/alerts">alerts</a>.
-					</p>
-				</section>
-
-				<!-- What happened to prices -->
-				<section id="prices" class="scroll-mt-24">
-					<h2>What happened to auction prices</h2>
-					<p>
-						For years the auction was a reliable source of cheap compute, but 2026 changed the
-						baseline. In February 2026 Hetzner
-						<a href="https://www.hetzner.com/pressroom/statement-price-adjustment/" rel="noopener">
-							announced price increases
-						</a>
-						across its portfolio, effective April 1, 2026 — including roughly 3% on auction listings,
-						applied to new orders and existing contracts alike. Setup fees for regular dedicated servers
-						rose in April (the auction has none), and in June 2026 Hetzner restructured its dedicated
-						line-up with new names and prices while leaving the auction untouched.
-					</p>
-					<p>
-						The main driver is hardware cost: server DRAM contract prices rose over 40% in late
-						2025, with further steep increases through 2026. Memory-heavy configurations are
-						affected the most — across the industry, not just at Hetzner. That also changes the
-						auction's role: when new hardware gets more expensive, refurbished machines with lots of
-						RAM become relatively better deals, and sought-after configurations sell faster.
-					</p>
-					<p>
-						The practical takeaway: individual listings still get cheaper the longer they sit, but
-						the overall price level has shifted upward. Our <a href="/statistics">
-							statistics page
-						</a>
-						shows how auction prices, volume, and hardware mix have developed, and the
-						<a href="/servers/cpu">per-CPU pages</a> show price ranges for specific models.
-					</p>
-				</section>
-
-				<!-- How we monitor -->
-				<section id="monitoring" class="scroll-mt-24">
-					<h2>How we monitor the market</h2>
-					<p>
-						Every minute, Server Radar takes a snapshot of the entire auction: every listing with
-						its current price, CPU, RAM, disks, location, and add-ons. The same happens for
-						Hetzner's standard dedicated servers and for cloud availability across all locations. No
-						account or special access is involved — it is the same public data shown on Hetzner's
-						own pages, recorded continuously.
-					</p>
-					<p>
-						Together, those snapshots put each price in context. We keep three months of history, so
-						for any configuration you can see what it sold for last week, how low identical machines
-						have gone before, and whether the current price is unusual or typical. When a listing
-						disappears between two snapshots, we know it was taken — that's how the <a
-							href="/statistics"
+					<dl class="mb-4 border-t border-line-strong">
+						<div
+							class="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-2.5"
 						>
-							sold-price statistics
-						</a>
-						are built, and it's a far better signal of what a server is <em>actually</em> worth than asking
-						prices alone.
-					</p>
-					<p>
-						The snapshots also power everything else on the site: the
-						<a href="/analyze">search</a> works on the latest snapshot,
-						<a href="/configurations">configurations</a> ranks notable current offers, and
-						<a href="/alerts">alerts</a> compare each new snapshot against your targets — so a
-						matching server triggers a notification within minutes of appearing. Server Radar is
-						<a href="https://github.com/elsbrock/hetzner-radar" rel="noopener">open source</a>,
-						free, and not affiliated with Hetzner.
+							<dt>Gone on the day they appeared</dt>
+							<dd class="figure text-ink">about 3 in 4</dd>
+						</div>
+						<div
+							class="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-2.5"
+						>
+							<dt>Gone by the end of the next day</dt>
+							<dd class="figure text-ink">more than 9 in 10</dd>
+						</div>
+						<div
+							class="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-2.5"
+						>
+							<dt>Still listed after a week</dt>
+							<dd class="figure text-ink">fewer than 1 in 100</dd>
+						</div>
+						<div
+							class="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-2.5"
+						>
+							<dt>Typical fall from one day to the next</dt>
+							<dd class="figure text-ink">€1, about 1%</dd>
+						</div>
+					</dl>
+					<p class="text-sm">
+						“Gone” means no longer listed. Most were probably ordered, but Hetzner can also withdraw
+						a server.
 					</p>
 				</section>
 
-				<!-- Using the auction search -->
-				<section id="search" class="scroll-mt-24">
-					<h2>Using the auction search</h2>
+				<section id="included" class="scroll-mt-24">
+					<h2>What you get</h2>
+					<dl class="mb-4 border-t border-line-strong">
+						<div
+							class="grid gap-x-6 border-b border-line py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+						>
+							<dt class="font-medium text-ink">Hardware</dt>
+							<dd>
+								Used, and tested by Hetzner before it is listed. Defective parts are replaced free
+								of charge. You can’t add or change parts.
+							</dd>
+						</div>
+						<div
+							class="grid gap-x-6 border-b border-line py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+						>
+							<dt class="font-medium text-ink">Location</dt>
+							<dd>Germany or Finland. The server can’t be moved.</dd>
+						</div>
+						<div
+							class="grid gap-x-6 border-b border-line py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+						>
+							<dt class="font-medium text-ink">Network</dt>
+							<dd>1 Gbit/s with unlimited traffic.</dd>
+						</div>
+						<div
+							class="grid gap-x-6 border-b border-line py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+						>
+							<dt class="font-medium text-ink">IPv4 address</dt>
+							<dd>
+								€1.70 a month before VAT, on top of the server’s price. You can leave it out and use
+								IPv6 only.
+							</dd>
+						</div>
+						<div
+							class="grid gap-x-6 border-b border-line py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+						>
+							<dt class="font-medium text-ink">Delivery</dt>
+							<dd>
+								Usually within one business day. It can take longer for new customers, whose details
+								Hetzner checks first.
+							</dd>
+						</div>
+						<div
+							class="grid gap-x-6 border-b border-line py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+						>
+							<dt class="font-medium text-ink">Operating system</dt>
+							<dd>
+								None installed. The server starts in Hetzner’s rescue system, and you install from
+								there.
+							</dd>
+						</div>
+						<div
+							class="grid gap-x-6 border-b border-line py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+						>
+							<dt class="font-medium text-ink">Administration</dt>
+							<dd>
+								Yours: updates, security, monitoring and backups. Hetzner supports the hardware, not
+								the software.
+							</dd>
+						</div>
+					</dl>
+					<p>The drives have been in use before, so plan for RAID and backups from the start.</p>
+				</section>
+
+				<section id="standard" class="scroll-mt-24">
+					<h2>Auction or standard server?</h2>
+					<ul>
+						<li>
+							<strong>Take the auction</strong> if price matters more than the exact machine: you want
+							a lot of memory or storage for the money, an older CPU is fast enough, or you don’t want
+							to pay a setup fee.
+						</li>
+						<li>
+							<strong>Take a standard server</strong> if you need current hardware, several identical
+							machines, or a model you can order again later.
+						</li>
+					</ul>
 					<p>
-						The <a href="/analyze">server search</a> lists live auction and standard dedicated servers
-						in one view. Filter by CPU model or vendor, RAM size and ECC support, disk type and capacity,
-						datacenter location, IPv4/GPU add-ons, and price. Every configuration comes with its price
-						history, so you can see whether the current price is a deal or the usual level.
+						Which is cheaper changes with the market. <a href="/configurations">Best deals</a> compares
+						the cheapest auction server with the cheapest standard one for storage, memory, NVMe, many
+						cores and a fast CPU.
+					</p>
+				</section>
+
+				<section id="prices" class="scroll-mt-24">
+					<h2>Is this a good price?</h2>
+					<p>
+						Compare a server with its own past, not with the rest of the list. For machines listed
+						often enough, Server Radar shows two figures from the last 90 days:
 					</p>
 					<ul>
 						<li>
-							<strong>Check the usual price before you order.</strong> A €45 listing can be expensive
-							if the same configuration regularly hits €38. Each auction server says how its price compares
-							with the usual one, and the Price history tab shows three months for your whole filter.
+							<strong>The usual price:</strong> what the cheapest server of that configuration cost on
+							a typical day.
+						</li>
+						<li><strong>The 90-day low:</strong> the least it cost on any day.</li>
+					</ul>
+					<p>
+						In the <a href="/analyze">search</a> you can show only servers below their usual price,
+						or sort by how close they are to their low. The Price history tab covers everything your
+						filter matches, and the
+						<a href="/servers/cpu">CPU pages</a> do the same for each processor.
+					</p>
+					<p>
+						Check which price you are looking at. Server Radar shows prices with or without VAT and
+						the IPv4 address, as you choose at the top of the page.
+					</p>
+					<p>
+						Old bargains can mislead: Hetzner
+						<a href="https://www.hetzner.com/pressroom/statement-price-adjustment/" rel="noopener">
+							raised prices in April 2026
+						</a>. The <a href="/statistics">statistics</a> show how the whole market has moved.
+					</p>
+				</section>
+
+				<section id="wait" class="scroll-mt-24">
+					<h2>Buy now or wait?</h2>
+					<p>
+						Waiting for one particular server rarely pays. A day saves you about €1 a month, and
+						most servers are gone by then.
+					</p>
+					<p>
+						Waiting for the next one of its kind often does. In the same data, 9 times in 10 a
+						server with the same CPU, memory and drives was newly listed within a week of one going.
+						So:
+					</p>
+					<ul>
+						<li>
+							<strong>Order now</strong> if the server fits and costs its usual price or less.
 						</li>
 						<li>
-							<strong>Save your filter.</strong> A saved filter is reusable and is the basis for a price
-							alert.
+							<strong>Wait</strong> if it costs more than usual and the configuration is a common
+							one. Set an <a href="#alerts">alert</a> at the usual price or just below.
 						</li>
 						<li>
-							<strong>Compare by CPU.</strong> The <a href="/servers/cpu">CPU pages</a> summarize
-							live listings and price ranges per processor model, and
-							<a href="/configurations">configurations</a> highlights notable current offers.
+							<strong>Don’t count on another</strong> if the configuration is rare, such as one with a
+							GPU or very large memory.
 						</li>
 					</ul>
 				</section>
 
-				<!-- Cloud availability -->
 				<section id="cloud" class="scroll-mt-24">
-					<h2>Cloud availability — and why it's a problem</h2>
+					<h2>Sold-out cloud servers</h2>
 					<p>
-						Hetzner Cloud has finite capacity per location, and popular server types regularly sell
-						out — especially newer generations and specific locations. When a type is sold out, the
-						order simply fails: there is no waitlist, no restock announcement, and no way to see
-						from Hetzner's site whether a type has been gone for an hour or a month. If your setup
-						needs a specific type in a specific location — say, to match existing servers in a
-						project — your options are to take a pricier type, switch location, or keep re-checking
-						the order page by hand.
+						The auction has dedicated servers only. Hetzner Cloud servers (VPS) have fixed prices,
+						but popular types sell out in some locations, and there is no waiting list.
 					</p>
 					<p>
-						That last part is what we automate. The
-						<a href="/cloud-status">cloud status page</a> shows which server types are available in which
-						locations right now, and the availability timeline shows how that looked over the past weeks:
-						whether a sold-out type blips back several times a day, returns in bursts, or has been gone
-						for a month. That history is the difference between "wait an hour" and "pick a different plan"
-						being the right call.
+						<a href="/cloud-status">Cloud availability</a> shows which type is in stock where, checked
+						every minute. Pick a type or location to see its history, which tells you what to do:
 					</p>
-					<p>
-						And if waiting is the right call, you don't have to do it manually:
-						<a href="/alerts">cloud alerts</a> notify you the moment a type becomes available in a location
-						you care about.
-					</p>
+					<ul>
+						<li>
+							<strong>It comes back several times a day:</strong> set an alert and be ready to order.
+						</li>
+						<li><strong>It has been gone for weeks:</strong> choose another type or location.</li>
+					</ul>
 				</section>
 
-				<!-- Alerts -->
 				<section id="alerts" class="scroll-mt-24">
-					<h2>Price & availability alerts</h2>
+					<h2>Alerts</h2>
 					<p>
-						Auction listings disappear when someone buys them, so checking by hand is easily too
-						late. <a href="/alerts">Alerts</a> watch the market for you: define a filter, set a target
-						price, and Server Radar notifies you by email or Discord webhook as soon as a matching server
-						is listed at or below your target. Because alerts are evaluated against every snapshot, you
-						hear about a match within minutes — usually early enough to actually get the server. An alert
-						fires once and closes, or keeps watching for 30 days and tells you about every new match,
-						by email up to three times a day.
+						Alerts are free and need an account, which only takes an email address. They reach you
+						by email, Discord or webhook, usually within minutes.
 					</p>
+					<ul>
+						<li>
+							<strong>Price alerts</strong> fire when a server matches your search at your price or
+							less. Set up a <a href="/analyze">search</a>, press “Alert me” and name the price.
+						</li>
+						<li>
+							<strong>Cloud alerts</strong> fire when a server type becomes available, or sells out,
+							in the locations you choose. Set them up under
+							<a href="/cloud-status">Cloud availability</a>.
+						</li>
+					</ul>
 					<p>
-						The same works for cloud capacity: cloud alerts notify you when a server type becomes
-						available in a location you care about. They fire once and pause until you re-arm them,
-						or keep watching for 30 days. Cloud stock can change many times a day, so by email you
-						hear from such an alert at most every 8 hours; Discord and webhooks have no limit. All
-						alert features are free — you only need an account so we know where to send the
-						notification.
+						An alert fires once, unless you ask it to keep watching for 30 days. Then emails are
+						limited: up to three a day for a price alert, and one every 8 hours for a cloud alert.
+						Discord and webhooks have no limit.
 					</p>
 				</section>
 
-				<!-- MCP -->
 				<section id="mcp" class="scroll-mt-24">
-					<h2>Using AI assistants (MCP)</h2>
+					<h2>AI assistants (MCP)</h2>
 					<p>
-						Server Radar exposes a
+						Claude and other assistants that support the
 						<a href="https://modelcontextprotocol.io" rel="noopener noreferrer">
 							Model Context Protocol
 						</a>
-						server, so an AI assistant can query the auction on your behalf instead of you translating
-						a question into filter sliders. Add <code>https://radar.iodev.org/mcp</code>
-						as a custom connector in Claude (Settings → Connectors → Add custom connector), or point any
-						other MCP client at the same URL.
+						can search the same live data. In Claude, open Settings → Connectors → Add custom connector
+						and enter this address. Other clients take the same one:
 					</p>
+					<p><code>https://radar.iodev.org/mcp</code></p>
 					<p>
-						Searching needs <strong>no account at all</strong>. You can ask things like "cheapest
-						64&nbsp;GB EPYC in Falkenstein", "servers with exactly three disks under €50", or "which
-						Cloud plans are sold out in Helsinki right now", and the assistant queries live data —
-						refreshed about every minute, the same feed the site uses.
+						Then ask, for example, “What is the cheapest 64&nbsp;GB EPYC in Falkenstein?” or “Which
+						cloud types are sold out in Helsinki?”
 					</p>
-					<p>
-						Managing alerts needs an account. The first time your assistant tries, you are sent here
-						to sign in and then shown exactly which application is asking and what it will be able
-						to do. Nothing is granted until you press <em>Allow</em>. You can withdraw it later
-						under
-						<a href="/settings">settings → connected applications</a>, which takes effect
-						immediately.
-					</p>
-					<p>
-						One thing worth knowing when you read prices back from an assistant: every figure the
-						MCP server returns is <strong>net of VAT</strong> and already includes the mandatory IPv4
-						address. That is the same basis the alert tools use, so "alert me under €40" means the same
-						number you saw in the search results. Ask for a VAT rate and it will report the gross figure
-						alongside, rather than quietly changing what the number means.
-					</p>
-					<p>
-						Server Radar is an independent project and is not affiliated with Hetzner — the
-						assistant is told so too, so it should not present these numbers as coming from Hetzner
-						directly.
-					</p>
+					<ul>
+						<li><strong>Searching</strong> needs no account.</li>
+						<li>
+							<strong>Managing alerts</strong> does. You sign in and approve what the assistant may
+							do, and can withdraw that in your <a href="/settings">settings</a>.
+						</li>
+						<li>
+							<strong>Prices</strong> are before VAT and include the IPv4 address, in searches and in
+							alerts.
+						</li>
+					</ul>
 				</section>
 			</article>
 		</div>
