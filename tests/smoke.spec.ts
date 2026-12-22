@@ -906,13 +906,14 @@ async function signIn(page: Page) {
 }
 
 test('a new alert offers this browser, and Settings lists it until signing out', async ({
-	page,
-	context
+	page
 }) => {
 	const errors = collectErrors(page);
-	await context.grantPermissions(['notifications']);
-	// Test browsers have no push service: this stands in for the subscription one would give.
+	// Test browsers have no push service, and the headless one denies notifications even when
+	// they are granted: this stands in for the permission and the subscription.
 	await page.addInitScript(() => {
+		Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+		Notification.requestPermission = async () => 'granted';
 		const subscription = {
 			endpoint: `https://push.invalid/${crypto.randomUUID()}`,
 			options: { applicationServerKey: null },
