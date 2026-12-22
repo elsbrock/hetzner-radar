@@ -38,7 +38,7 @@
 </a>
 <div class="flex min-h-svh flex-col pb-(--bottom-nav)">
 	<News signedIn={Boolean(data.session)} />
-	<Header signedIn={Boolean(data.session)} />
+	<Header signedIn={Boolean(data.session)} email={data.session?.email} />
 	<DataStatus state={data.data.state} generatedAt={data.data.generatedAt} />
 	<!-- A centred page (the auth layout) fills the space between header and footer. -->
 	<main id="main" class="flex-1 has-[>.page-centred]:flex">

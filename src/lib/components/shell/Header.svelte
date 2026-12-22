@@ -3,20 +3,19 @@
 	import { navigating, page } from '$app/state';
 	import Menu from '@lucide/svelte/icons/menu';
 	import Bell from '@lucide/svelte/icons/bell';
-	import Settings from '@lucide/svelte/icons/settings';
-	import User from '@lucide/svelte/icons/user';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
+	import AccountMenu from './AccountMenu.svelte';
 	import BottomNav from './BottomNav.svelte';
 	import Logo from './Logo.svelte';
 	import PriceSettings from './PriceSettings.svelte';
 	import ThemeSwitch from './ThemeSwitch.svelte';
 	import { BOTTOM_NAV, NAV, isActive } from './nav';
 
-	let { signedIn }: { signedIn: boolean } = $props();
+	let { signedIn, email }: { signedIn: boolean; email?: string } = $props();
 
 	let menuOpen = $state(false);
 	let pricesOpen = $state(false);
@@ -80,15 +79,7 @@
 				<IconButton label="Alerts" href="/alerts" class="hover:bg-surface-2 max-sm:hidden">
 					<Bell class="size-4" />
 				</IconButton>
-				<IconButton
-					label="Account settings"
-					href="/settings"
-					aria-current={active('/settings') ? 'page' : undefined}
-					class="hover:bg-surface-2 max-sm:aria-[current=page]:text-accent"
-				>
-					<Settings class="size-4 max-sm:hidden" />
-					<User class="size-5 sm:hidden" />
-				</IconButton>
+				<AccountMenu {email} />
 			{:else}
 				<Button size="sm" href="/auth/login" class="ml-1">Sign in</Button>
 			{/if}
@@ -134,7 +125,7 @@
 			<a href="/settings" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2 max-sm:hidden">
 				Settings
 			</a>
-			<!-- On phones the account is top right, and signing out is on its page. -->
+			<!-- On phones Alerts is in the bottom bar, the rest in the account menu top right. -->
 			<form method="POST" action="/auth/logout" class="max-sm:hidden">
 				<button
 					type="submit"
