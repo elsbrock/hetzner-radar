@@ -90,7 +90,7 @@
 	const faq = [
 		{
 			q: 'Is Server Radar free?',
-			a: 'Yes. All features including alerts are free. The project is open source under the MIT license.'
+			a: 'Yes. All features including alerts are free. The project is open source under the GNU AGPL v3 license.'
 		},
 		{
 			q: 'How often is the data updated?',
