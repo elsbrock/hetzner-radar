@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Seo from '#lib/components/shell/Seo.svelte';
+	import { DATASET_TERMS } from '#lib/dataset.ts';
+	import { OPERATOR } from '#lib/operator.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 </script>
 
@@ -11,294 +13,176 @@
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader title="Terms of Service">
-		<p class="text-sm text-ink-3">Last updated: June 7, 2025</p>
+		<p class="text-sm text-ink-3">Last updated: December 22, 2026</p>
 	</PageHeader>
 
 	<div class="max-w-3xl pt-8">
 		<div class="prose-ui">
 			<section>
-				<h2>1. Acceptance of Terms</h2>
+				<h2>1. Who these terms are between</h2>
 				<p>
-					By accessing or using <strong>Server Radar</strong> ("Service"), you agree to comply with and
-					be bound by these Terms. If you do not agree with any part of these Terms, you must not use
-					the Service.
+					"We" are the operator of Server Radar, named in the <a href="/imprint">imprint</a>. These
+					terms apply to your use of the site, its alerts, its MCP server and its dataset. You
+					accept them when you create an account.
+				</p>
+				<p>
+					Server Radar is an independent project. It is not affiliated with, endorsed by or
+					sponsored by Hetzner.
 				</p>
 			</section>
 
 			<section>
-				<h2>2. Eligibility</h2>
+				<h2>2. What Server Radar does</h2>
+				<p>
+					Server Radar shows prices and availability of Hetzner's dedicated servers and cloud
+					servers, now and over time, and sends alerts by email, Discord or webhook. It is free of
+					charge. We do not sell or broker servers: if you order one, your contract is with Hetzner
+					alone, on Hetzner's terms.
+				</p>
+			</section>
+
+			<section>
+				<h2>3. Your account</h2>
 				<ul>
 					<li>
-						<strong>Age Requirement:</strong> There are no specific age restrictions for using the Service.
-						However, users must be legally capable of entering into binding contracts ("geschäftsfähig")
-						to order servers from Hetzner.
+						You can use the site without an account. Alerts need one. The contract for it is
+						concluded when you first sign in with the one-time code we email you.
 					</li>
 					<li>
-						<strong>Account Creation:</strong>
-						<ul>
-							<li>
-								<strong>Access Without Account:</strong> Users can access price analysis features without
-								creating an account.
-							</li>
-							<li>
-								<strong>Access With Account:</strong> To create price alerts and receive notifications,
-								users must create an account using a magic sign-in code. Each user is allowed only one
-								account.
-							</li>
-						</ul>
+						If you are a minor, you need your legal guardian's permission to create an account.
+					</li>
+					<li>Each person may have one account.</li>
+					<li>
+						Keep access to your mailbox safe, since the codes we send there open your account. An
+						alert email also has a link that changes its alerts without signing in, for 30 days.
+						Whoever has the email can use it.
 					</li>
 				</ul>
 			</section>
 
 			<section>
-				<h2>3. Use of the Service</h2>
+				<h2>4. Alerts, webhooks and connected apps</h2>
 				<ul>
 					<li>
-						<strong>Permitted Use:</strong> The Service is designed to track prices of Hetzner dedicated
-						server auctions, monitor cloud server availability across datacenters, create alerts, and
-						send notifications to users interested in dedicated servers and cloud instances.
+						Alerts are sent on a best-effort basis. They can be late or fail to arrive, and a server
+						can be gone by the time you read about it.
 					</li>
 					<li>
-						<strong>Prohibited Activities:</strong> Users agree not to:
-						<ul>
-							<li>
-								Engage in hacking, abuse, Distributed Denial of Service (DDoS) attacks, or any other
-								malicious activities.
-							</li>
-							<li>
-								Use the Service for any illegal activities or to facilitate illegal activities.
-							</li>
-							<li>Attempt to disrupt or interfere with the functionality of the Service.</li>
-							<li>Engage in spamming, phishing, or other forms of unsolicited communication.</li>
-							<li>Violate any applicable laws or regulations.</li>
-						</ul>
+						Enter only Discord and webhook addresses that are yours or that you are allowed to use.
+					</li>
+					<li>
+						An app you connect over MCP acts on your behalf and can change your alerts within what
+						you allowed. You can disconnect it in your settings.
 					</li>
 				</ul>
 			</section>
 
 			<section>
-				<h2>4. User Accounts</h2>
+				<h2>5. What is not allowed</h2>
+				<ul>
+					<li>using Server Radar for anything illegal,</li>
+					<li>attacking or overloading it, or getting around its limits or access controls,</li>
+					<li>using alerts to send unwanted messages to others,</li>
+					<li>using someone else's account or email address without permission.</li>
+				</ul>
+				<p>
+					Automated access through the MCP server and the dataset is welcome at a reasonable rate.
+				</p>
+			</section>
+
+			<section>
+				<h2>6. The dataset</h2>
+				<p>
+					These terms apply to the <a href="/statistics">open dataset</a>:
+				</p>
+				<ul>
+					{#each DATASET_TERMS as term (term)}
+						<li>{term}</li>
+					{/each}
+				</ul>
+				<p>
+					Rights the law gives you regardless of our permission are unaffected. The source code has
+					its own license, which is in its repository.
+				</p>
+			</section>
+
+			<section>
+				<h2>7. Availability and accuracy</h2>
+				<p>
+					We run Server Radar with care, but do not promise that it is always available. Prices and
+					availability come from Hetzner and can be out of date, incomplete or wrong. Check them
+					with Hetzner before you order. We may change or discontinue features. Your statutory
+					rights are unaffected.
+				</p>
+			</section>
+
+			<section>
+				<h2>8. Liability</h2>
 				<ul>
 					<li>
-						<strong>Account Maintenance:</strong> Users are responsible for maintaining the confidentiality
-						of their account information. Only one account per person is permitted.
+						We are liable without limit for intent and gross negligence, for injury to life, body or
+						health, under the German Product Liability Act (Produkthaftungsgesetz), and as far as we
+						have given a guarantee or fraudulently concealed a defect.
 					</li>
 					<li>
-						<strong>Account Termination:</strong>
-						<ul>
-							<li>
-								<strong>Inactivity:</strong> Accounts that are inactive for an extended period and have
-								no active alerts may be deleted after notifying the user.
-							</li>
-							<li>
-								<strong>Abuse:</strong> Accounts may be suspended or terminated without prior notice if
-								the user engages in abusive behavior or violates these Terms.
-							</li>
-						</ul>
+						In cases of slight negligence, we are liable only for breach of an essential duty: one
+						whose fulfilment makes the proper performance of the contract possible in the first
+						place and on which you may regularly rely. Liability is then limited to the damage that
+						is typical for this kind of contract and foreseeable.
+					</li>
+					<li>Otherwise, liability for slight negligence is excluded.</li>
+					<li>The same applies to the liability of those who act for us.</li>
+				</ul>
+			</section>
+
+			<section>
+				<h2>9. Ending the contract</h2>
+				<ul>
+					<li>
+						You can end it at any time, without notice, by deleting your account in the
+						<a href="/settings">settings</a>.
+					</li>
+					<li>
+						We can end it with 30 days' notice by email, for example if an account has long been
+						unused or we shut down Server Radar.
+					</li>
+					<li>
+						Both sides can end it without notice for good cause. For us, that includes a serious or
+						repeated breach of section 5. Where reasonable, we warn you first. We may block an
+						account for as long as needed to stop abuse, and tell you why.
 					</li>
 				</ul>
 			</section>
 
 			<section>
-				<h2>5. Data Collection and Privacy</h2>
+				<h2>10. Personal data</h2>
+				<p>
+					The <a href="/privacy">privacy policy</a> explains what data we process and why. It informs
+					you and is not part of this contract.
+				</p>
+			</section>
+
+			<section>
+				<h2>11. Law and disputes</h2>
 				<ul>
 					<li>
-						<strong>Information Collection:</strong>
-						<ul>
-							<li>
-								<strong>Personal Data:</strong> The Service may collect personal information, specifically
-								email addresses, which are optional.
-							</li>
-							<li>
-								<strong>Usage Data:</strong> Web analytics are used to analyze service performance and
-								identify issues.
-							</li>
-							<li>
-								<strong>Cookies and Tracking Technologies:</strong>
-								Our website uses cookies and similar tracking technologies solely during the registration/login
-								process to track user sessions.
-								<strong>Purpose:</strong> Cookies are used to manage user sessions.
-								<strong>Deletion:</strong> Logging out deletes these cookies. By using the Service, you
-								consent to our use of cookies for session tracking. You can manage your cookie preferences
-								through your browser settings.
-							</li>
-						</ul>
+						German law applies, excluding the UN Convention on Contracts for the International Sale
+						of Goods. If you are a consumer living in another country, you keep the protection of
+						that country's mandatory rules.
 					</li>
+					<li>The courts with jurisdiction are those the law provides for.</li>
 					<li>
-						<strong>Data Usage:</strong> Collected data is used solely to improve the Service and respond
-						to user inquiries.
+						We are neither willing nor obliged to take part in dispute resolution proceedings before
+						a consumer arbitration board (§ 36 VSBG).
 					</li>
-					<li>
-						<strong>Data Protection:</strong> We implement strict authorization measures to protect user
-						data. No unauthorized personnel have access to user accounts.
-					</li>
-					<li>
-						<strong>Third-Party Sharing:</strong>
-						<ul>
-							<li>
-								<strong>Prohibited Sharing:</strong> We do not sell or share personal information with
-								third parties.
-							</li>
-							<li>
-								<strong>Exceptions:</strong> Data may be shared with third parties solely for web
-								analytics purposes to enhance service performance and resolve issues.
-								<span class="font-semibold text-ink">
-									Under no circumstances will email addresses be shared with any third parties.
-								</span>
-							</li>
-							<li>
-								<strong>External Libraries:</strong> The Service loads libraries from external Content
-								Delivery Networks (CDNs) such as jsCDN. Users are advised to review the respective CDNs'
-								Terms of Service as their use is subject to those terms.
-							</li>
-						</ul>
-					</li>
-					<li>
-						<strong>User Rights:</strong> Users have the right to access, rectify, or delete their
-						personal data. To exercise these rights, please contact us at
-						<a href="mailto:mail@radar.iodev.org" class="link">mail@radar.iodev.org</a>.
-					</li>
-					<li>
-						<strong>Data Retention:</strong> We retain user data only for as long as necessary to provide
-						the Service or as required by law. Inactive accounts may be deleted after a specified period.
-					</li>
+					<li>If a provision of these terms is invalid, the others remain in effect.</li>
 				</ul>
 			</section>
 
 			<section>
-				<h2>6. Termination</h2>
+				<h2>12. Contact</h2>
 				<p>
-					<strong>Server Radar</strong> reserves the right to suspend or terminate your access to the
-					Service without prior notice if you violate these Terms or engage in abusive behavior.
-				</p>
-			</section>
-
-			<section>
-				<h2>7. Disclaimers</h2>
-				<ul>
-					<li>
-						<strong>Service Availability:</strong> The Service is provided "as is" without any warranties
-						of any kind. We do not guarantee that the Service will be uninterrupted, error-free, or secure.
-					</li>
-					<li>
-						<strong>Accuracy of Information:</strong> While we strive for accuracy,
-						<strong>Server Radar</strong> does not warrant the completeness or reliability of any information
-						provided through the Service. Prices and server availability may be outdated, incorrect, or
-						no longer available. Users are encouraged to verify the information independently before making
-						any decisions based on the data provided.
-					</li>
-					<li>
-						<strong>Decision Making:</strong> Users acknowledge that any decisions made based on the
-						information provided by
-						<strong>Server Radar</strong>
-						are their sole responsibility. <strong>Server Radar</strong>
-						is not liable for any consequences resulting from such decisions.
-					</li>
-				</ul>
-			</section>
-
-			<section>
-				<h2>8. Limitation of Liability</h2>
-				<p>
-					In no event shall <strong>Server Radar</strong> be liable for any indirect, incidental, special,
-					consequential, or punitive damages arising out of your use or inability to use the Service,
-					even if advised of the possibility of such damages.
-				</p>
-			</section>
-
-			<section>
-				<h2>9. Changes to Terms</h2>
-				<ul>
-					<li><strong>Modification:</strong> We may modify these Terms at any time.</li>
-					<li>
-						<strong>Notification:</strong> Changes will be communicated to users via the email address
-						provided during account creation.
-					</li>
-					<li>
-						<strong>Acceptance of Changes:</strong> Continued use of the Service after changes are posted
-						constitutes acceptance of the revised Terms.
-					</li>
-				</ul>
-			</section>
-
-			<section>
-				<h2>10. Governing Law</h2>
-				<p>
-					These Terms are governed by and construed in accordance with the laws of <strong>
-						Germany
-					</strong>, without regard to its conflict of law principles.
-				</p>
-			</section>
-
-			<section>
-				<h2>11. Disclaimer of Affiliation</h2>
-				<p>
-					<strong>Server Radar</strong> is an independent project and is
-					<strong>
-						not affiliated with, endorsed by, or in any way officially connected to Hetzner
-					</strong>. The Service is not an official Hetzner website, and Hetzner does not sponsor or
-					endorse Server Radar.
-				</p>
-			</section>
-
-			<section>
-				<h2>12. Contact Us</h2>
-				<p>If you have any questions or concerns about these Terms, please contact us at:</p>
-				<ul>
-					<li>
-						<strong>Email:</strong>
-						<a href="mailto:mail@radar.iodev.org" class="link">mail@radar.iodev.org</a>
-					</li>
-				</ul>
-				<p>
-					We strive to respond to all inquiries within <strong>5 business days</strong>.
-				</p>
-			</section>
-
-			<section>
-				<h2>13. Indemnification</h2>
-				<p>
-					Users agree to indemnify, defend, and hold harmless <strong>Server Radar</strong>, its
-					owners, and its affiliates from any claims, damages, losses, liabilities, and expenses
-					(including legal fees) arising out of or related to their use of the Service, violation of
-					these Terms, or infringement of any intellectual property or other rights of any person or
-					entity.
-				</p>
-			</section>
-
-			<section>
-				<h2>14. Severability</h2>
-				<p>
-					If any provision of these Terms is found to be invalid or unenforceable by a court of
-					competent jurisdiction, the remaining provisions will continue in full force and effect.
-				</p>
-			</section>
-
-			<section>
-				<h2>15. Entire Agreement</h2>
-				<p>
-					These Terms constitute the entire agreement between you and <strong>Server Radar</strong> regarding
-					your use of the Service and supersede all prior agreements and understandings.
-				</p>
-			</section>
-
-			<section>
-				<h2>16. Acceptable Use</h2>
-				<p>
-					Users agree to use the Service solely for its intended purpose of tracking Hetzner server
-					prices, monitoring cloud server availability, creating alerts, and receiving
-					notifications. Any use of the Service for unauthorized or malicious purposes is strictly
-					prohibited.
-				</p>
-			</section>
-
-			<section>
-				<h2>17. Feedback</h2>
-				<p>
-					Users may provide feedback or suggestions regarding the Service. By submitting feedback,
-					users grant
-					<strong>Server Radar</strong> the right to use and incorporate such feedback without any obligation
-					or compensation.
+					Write to <a href="mailto:{OPERATOR.email}">{OPERATOR.email}</a>.
 				</p>
 			</section>
 		</div>
