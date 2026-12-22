@@ -110,6 +110,10 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 			validUpdates.webhookNotifications = Boolean(updates.webhookNotifications);
 		}
 
+		if (updates.pushNotifications !== undefined) {
+			validUpdates.pushNotifications = Boolean(updates.pushNotifications);
+		}
+
 		if (updates.keepWatching !== undefined) {
 			validUpdates.keepWatching = Boolean(updates.keepWatching);
 		}

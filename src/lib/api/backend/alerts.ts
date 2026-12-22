@@ -17,6 +17,7 @@ export interface PriceAlert {
 	email_notifications: boolean;
 	discord_notifications: boolean;
 	webhook_notifications: boolean;
+	push_notifications: boolean;
 	created_at: Date;
 	/** Until when the alert stays after firing. Null or past: it fires once and closes. */
 	keep_until: Date | null;
@@ -34,6 +35,7 @@ export interface PriceAlertHistory {
 	email_notifications: boolean;
 	discord_notifications: boolean;
 	webhook_notifications: boolean;
+	push_notifications: boolean;
 	triggered_at: Date;
 	/** How often the alert has fired in all; this row is the latest. */
 	firings: number;
@@ -55,6 +57,7 @@ type PriceAlertRow = {
 	email_notifications: number | boolean;
 	discord_notifications: number | boolean;
 	webhook_notifications: number | boolean;
+	push_notifications: number | boolean;
 	created_at: string;
 	keep_until: string | null;
 };
@@ -71,6 +74,7 @@ type PriceAlertHistoryRow = {
 	email_notifications: number | boolean;
 	discord_notifications: number | boolean;
 	webhook_notifications: number | boolean;
+	push_notifications: number | boolean;
 	triggered_at: string;
 	firings: number;
 };
@@ -83,6 +87,7 @@ function parsePriceAlert(raw: PriceAlertRow): PriceAlert {
 		email_notifications: Boolean(raw.email_notifications),
 		discord_notifications: Boolean(raw.discord_notifications),
 		webhook_notifications: Boolean(raw.webhook_notifications),
+		push_notifications: Boolean(raw.push_notifications),
 		created_at: toDate(raw.created_at),
 		keep_until: raw.keep_until ? toDate(raw.keep_until) : null
 	};
@@ -94,6 +99,7 @@ function parsePriceAlertHistory(raw: PriceAlertHistoryRow): PriceAlertHistory {
 		email_notifications: Boolean(raw.email_notifications),
 		discord_notifications: Boolean(raw.discord_notifications),
 		webhook_notifications: Boolean(raw.webhook_notifications),
+		push_notifications: Boolean(raw.push_notifications),
 		triggered_at: toDate(raw.triggered_at)
 	};
 }
@@ -147,8 +153,9 @@ export async function createAlert(
 	discordNotifications: boolean = false,
 	webhookNotifications: boolean = false,
 	includesIpv4: boolean = true,
-	keepWatching: boolean = false
-): Promise<void> {
+	keepWatching: boolean = false,
+	pushNotifications: boolean = false
+): Promise<string> {
 	try {
 		// Whole euros.
 		const priceInt = parseInt(price, 10);
@@ -156,9 +163,9 @@ export async function createAlert(
 			throw new Error('Invalid price value');
 		}
 
-		await db
+		const created = await db
 			.prepare(
-				"INSERT INTO price_alert (user_id, name, filter, price, vat_rate, includes_ipv4_cost, email_notifications, discord_notifications, webhook_notifications, keep_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))"
+				"INSERT INTO price_alert (user_id, name, filter, price, vat_rate, includes_ipv4_cost, email_notifications, discord_notifications, webhook_notifications, push_notifications, keep_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?)) RETURNING id"
 			)
 			.bind(
 				userId,
@@ -170,9 +177,11 @@ export async function createAlert(
 				emailNotifications,
 				discordNotifications,
 				webhookNotifications,
+				pushNotifications,
 				keepWatching ? KEEP : null
 			)
-			.run();
+			.first<{ id: number }>();
+		return String(created!.id);
 	} catch (error) {
 		console.error(`Failed to create alert for user ${userId}:`, error);
 		throw new Error('Could not create alert. Please try again later.', {
@@ -192,7 +201,8 @@ export async function updateAlert(
 	discordNotifications?: boolean,
 	webhookNotifications?: boolean,
 	/** True renews the time it keeps watching; false makes it one-shot. */
-	keepWatching?: boolean
+	keepWatching?: boolean,
+	pushNotifications?: boolean
 ): Promise<boolean> {
 	try {
 		// Convert price from string to integer (cents)
@@ -216,6 +226,10 @@ export async function updateAlert(
 		if (webhookNotifications !== undefined) {
 			sql += ', webhook_notifications = ?';
 			params.push(webhookNotifications ? 1 : 0);
+		}
+		if (pushNotifications !== undefined) {
+			sql += ', push_notifications = ?';
+			params.push(pushNotifications ? 1 : 0);
 		}
 		if (keepWatching !== undefined) {
 			sql += ", keep_until = datetime('now', ?)";

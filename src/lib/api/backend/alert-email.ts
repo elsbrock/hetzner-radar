@@ -72,6 +72,7 @@ type FiringRow = {
 	email_notifications: number;
 	discord_notifications: number;
 	webhook_notifications: number;
+	push_notifications: number;
 };
 
 type CloudRow = {
@@ -103,7 +104,7 @@ async function priceAlertOf(db: DB, userId: string, firingId: number) {
 	const firing = await db
 		.prepare(
 			`SELECT COALESCE(alert_id, id) AS alert_id, name, filter, price, vat_rate, includes_ipv4_cost,
-				email_notifications, discord_notifications, webhook_notifications
+				email_notifications, discord_notifications, webhook_notifications, push_notifications
 			FROM price_alert_history WHERE id = ? AND user_id = ?`
 		)
 		.bind(firingId, userId)
@@ -276,8 +277,8 @@ export async function keepWatching(db: DB, token: string, key: string): Promise<
 			await db
 				.prepare(
 					`INSERT INTO price_alert (user_id, name, filter, price, vat_rate, includes_ipv4_cost,
-						email_notifications, discord_notifications, webhook_notifications, keep_until)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`
+						email_notifications, discord_notifications, webhook_notifications, push_notifications, keep_until)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`
 				)
 				.bind(
 					userId,
@@ -290,6 +291,7 @@ export async function keepWatching(db: DB, token: string, key: string): Promise<
 					firing.email_notifications ? 1 : 0,
 					firing.discord_notifications ? 1 : 0,
 					firing.webhook_notifications ? 1 : 0,
+					firing.push_notifications ? 1 : 0,
 					KEEP
 				)
 				.run();

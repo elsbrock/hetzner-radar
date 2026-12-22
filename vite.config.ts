@@ -52,6 +52,9 @@ export default defineConfig(({ mode }) => ({
 			 */
 			csrf: { trustedOrigins: ['*'] },
 
+			// Only for browsers whose user asks for notifications: src/lib/push.svelte.ts registers it.
+			serviceWorker: { register: false },
+
 			adapter: adapter({ config: 'wrangler.jsonc' })
 		}),
 

@@ -52,6 +52,7 @@
 			email_notifications: number;
 			discord_notifications: number;
 			webhook_notifications: number;
+			push_notifications: number;
 			watching: number;
 		};
 		matches: Match[];
@@ -89,7 +90,8 @@
 			includes_ipv4_cost: fired.includes_ipv4_cost !== 0,
 			email_notifications: Boolean(fired.email_notifications),
 			discord_notifications: Boolean(fired.discord_notifications),
-			webhook_notifications: Boolean(fired.webhook_notifications)
+			webhook_notifications: Boolean(fired.webhook_notifications),
+			push_notifications: Boolean(fired.push_notifications)
 		});
 	}
 

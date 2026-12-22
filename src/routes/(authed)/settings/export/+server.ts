@@ -52,6 +52,8 @@ export async function GET(event: RequestEvent) {
 			cloudAlerts,
 			cloudAlertHistory,
 			alertEmailAnswers,
+			browsers,
+			browserNotifications,
 			connectedApps
 		] = await Promise.all([
 			rows(
@@ -59,7 +61,7 @@ export async function GET(event: RequestEvent) {
 				userId
 			),
 			rows(
-				'SELECT id, name, filter, price, created_at, vat_rate, includes_ipv4_cost, email_notifications, discord_notifications, webhook_notifications, keep_until FROM price_alert WHERE user_id = ?',
+				'SELECT id, name, filter, price, created_at, vat_rate, includes_ipv4_cost, email_notifications, discord_notifications, webhook_notifications, push_notifications, keep_until FROM price_alert WHERE user_id = ?',
 				userId
 			),
 			rows<{ id: number }>(
@@ -71,7 +73,7 @@ export async function GET(event: RequestEvent) {
 				userId
 			),
 			rows(
-				'SELECT id, name, server_type_ids, location_ids, alert_on, is_armed, email_notifications, discord_notifications, webhook_notifications, created_at, keep_until FROM cloud_availability_alert WHERE user_id = ?',
+				'SELECT id, name, server_type_ids, location_ids, alert_on, is_armed, email_notifications, discord_notifications, webhook_notifications, push_notifications, created_at, keep_until FROM cloud_availability_alert WHERE user_id = ?',
 				userId
 			),
 			rows(
@@ -82,6 +84,15 @@ export async function GET(event: RequestEvent) {
 			// it works without signing in, so it does not belong in a file.
 			rows(
 				'SELECT l.created_at AS email_sent_at, a.alert_id, a.answer, a.answered_at FROM alert_email_answer a JOIN alert_email_link l ON l.token = a.token WHERE l.user_id = ? ORDER BY a.answered_at DESC',
+				userId
+			),
+			// Not their addresses and keys: with those, messages could be sent there.
+			rows(
+				'SELECT label, created_at FROM push_subscription WHERE user_id = ? ORDER BY created_at',
+				userId
+			),
+			rows(
+				'SELECT kind, sent_at, accepted, clicked_at FROM push_message WHERE user_id = ? ORDER BY sent_at DESC',
 				userId
 			),
 			// Applications connected over OAuth. Shares the settings page's helper so
@@ -111,6 +122,8 @@ export async function GET(event: RequestEvent) {
 			cloud_availability_alerts: cloudAlerts,
 			cloud_alert_history: cloudAlertHistory,
 			alert_email_answers: alertEmailAnswers,
+			notified_browsers: browsers,
+			browser_notifications: browserNotifications,
 			connected_applications: connectedApps
 		};
 

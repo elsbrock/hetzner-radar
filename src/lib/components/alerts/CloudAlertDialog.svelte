@@ -8,6 +8,7 @@
 		email_notifications: boolean;
 		discord_notifications: boolean;
 		webhook_notifications: boolean;
+		push_notifications: boolean;
 		is_armed: boolean;
 		/** Until when it keeps watching after it fires; null or past: it fires once. */
 		keep_until: Date | null;
@@ -28,6 +29,8 @@
 	import Callout from '#lib/ui/Callout.svelte';
 	import OptionList from '#lib/ui/OptionList.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
+	import BrowserCheckbox from './BrowserCheckbox.svelte';
+	import { push } from '#lib/push.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { compareTypes, familyOf, typeSpecs } from '#lib/cloud.ts';
 	import { formatDate } from '#lib/format.ts';
@@ -64,6 +67,7 @@
 	let email = $state(true);
 	let discord = $state(false);
 	let webhook = $state(false);
+	let browser = $state(false);
 	let keep = $state(false);
 	let error: string | null = $state(null);
 	let nameError: string | null = $state(null);
@@ -81,6 +85,7 @@
 		email = alert?.email_notifications ?? true;
 		discord = alert?.discord_notifications ?? false;
 		webhook = alert?.webhook_notifications ?? false;
+		browser = alert?.push_notifications ?? false;
 		keep = rearm || keptBefore;
 	});
 
@@ -116,7 +121,8 @@
 		}
 		if (types.length === 0) return (error = 'Pick at least one server type.');
 		if (locations.length === 0) return (error = 'Pick at least one location.');
-		if (!email && !discord && !webhook) return (error = 'Pick at least one way to be notified.');
+		if (!email && !discord && !webhook && !browser)
+			return (error = 'Pick at least one way to be notified.');
 		saving = true;
 		try {
 			const response = await fetch(alert ? `/cloud-alerts/${alert.id}` : '/cloud-alerts', {
@@ -130,6 +136,7 @@
 					emailNotifications: email,
 					discordNotifications: discord,
 					webhookNotifications: webhook,
+					pushNotifications: browser,
 					keepWatching: keep,
 					...(rearm && { isArmed: true })
 				})
@@ -139,8 +146,11 @@
 				error = body?.error ?? 'Could not save the alert. Please try again.';
 				return;
 			}
+			const { alertId } = (await response.json()) as { alertId?: string };
 			await onsaved?.();
 			open = false;
+			if (alertId && !browser && push.offer({ kind: 'cloud', id: alertId }, 'Cloud alert created.'))
+				return;
 			toast(
 				rearm
 					? `Alert re-armed${keep ? `, watching until ${keptUntil}` : ''}.`
@@ -167,9 +177,9 @@
 		/>
 		<p id="cloud-keep-hint" class="text-label text-ink-2" aria-live="polite">
 			{#if keep}
-				It stays on until {keptUntil}, then fires once more and pauses. Discord and webhooks tell
-				you every time. Emails come at most every {CLOUD_ALERT_EMAIL_GAP_HOURS} hours and include what
-				came back in between, if it is still in stock.
+				It stays on until {keptUntil}, then fires once more and pauses. Browser, Discord and
+				webhooks tell you every time. Emails come at most every {CLOUD_ALERT_EMAIL_GAP_HOURS} hours and
+				include what came back in between, if it is still in stock.
 				{#if keptBefore}
 					Saving starts the {ALERT_KEEP_DAYS} days again.
 				{:else if alert && !alert.is_armed && !rearm}
@@ -238,6 +248,7 @@
 		<fieldset class="grid gap-1">
 			<legend class="mb-1 text-label font-medium text-ink">Notify me by</legend>
 			<Checkbox bind:checked={email} label="Email" />
+			<BrowserCheckbox bind:checked={browser} />
 			<Checkbox
 				bind:checked={discord}
 				disabled={!channels.discord && !discord}

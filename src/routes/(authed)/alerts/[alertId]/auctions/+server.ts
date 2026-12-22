@@ -22,6 +22,7 @@ type HistoryRow = {
 	email_notifications: number;
 	discord_notifications: number;
 	webhook_notifications: number;
+	push_notifications: number;
 	/** An active alert has this filter, so it cannot be set up again. */
 	watching: number;
 };
@@ -34,7 +35,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 
 	const alert = await env.DB.prepare(
 		`SELECT h.id, h.name, h.filter, h.price, h.vat_rate, h.trigger_price, h.triggered_at,
-			h.includes_ipv4_cost, h.email_notifications, h.discord_notifications, h.webhook_notifications,
+			h.includes_ipv4_cost, h.email_notifications, h.discord_notifications, h.webhook_notifications, h.push_notifications,
 			EXISTS (SELECT 1 FROM price_alert a WHERE a.user_id = h.user_id AND a.filter = h.filter) AS watching
 		 FROM price_alert_history h WHERE h.id = ? AND h.user_id = ?`
 	)

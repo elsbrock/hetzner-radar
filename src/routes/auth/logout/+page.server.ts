@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { SESSION_COOKIE_NAME } from '#lib/api/backend/session.ts';
+import { removeSessionBrowsers } from '#lib/api/backend/push.ts';
 import { getAuth } from '#lib/server/auth.ts';
 import { redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -14,6 +15,7 @@ export const actions: Actions = {
 		event.cookies.delete(SESSION_COOKIE_NAME, { path: '/' });
 
 		if (env?.DB && event.locals.session) {
+			await removeSessionBrowsers(env.DB, event.locals.session.id);
 			// Revokes the session row and clears the Better Auth cookie via the
 			// sveltekitCookies plugin.
 			await getAuth(env).api.signOut({ headers: event.request.headers });

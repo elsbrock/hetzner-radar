@@ -79,13 +79,14 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 	};
 };
 
-type Channels = { email: boolean; discord: boolean; webhook: boolean };
+type Channels = { email: boolean; discord: boolean; webhook: boolean; push: boolean };
 
 function readChannels(form: FormData): Channels {
 	return {
 		email: form.get('emailNotifications') === 'true',
 		discord: form.get('discordNotifications') === 'true',
-		webhook: form.get('webhookNotifications') === 'true'
+		webhook: form.get('webhookNotifications') === 'true',
+		push: form.get('pushNotifications') === 'true'
 	};
 }
 
@@ -103,7 +104,7 @@ function validate(name: string, price: number, channels: Channels): Record<strin
 		errors.name = `Keep the name under ${MAX_NAME_LENGTH} characters.`;
 	if (!Number.isFinite(price) || price < MIN_PRICE || price > MAX_PRICE)
 		errors.price = `Pick a price between €${MIN_PRICE} and €${MAX_PRICE}.`;
-	if (!channels.email && !channels.discord && !channels.webhook)
+	if (!Object.values(channels).some(Boolean))
 		errors.channels = 'Pick at least one way to be notified.';
 	return errors;
 }
@@ -143,8 +144,9 @@ export const actions: Actions = {
 			});
 		}
 
+		let alertId: string;
 		try {
-			await createAlert(
+			alertId = await createAlert(
 				db,
 				userId,
 				name.trim(),
@@ -155,7 +157,8 @@ export const actions: Actions = {
 				channels.discord,
 				channels.webhook,
 				includesIpv4,
-				form.get('keepWatching') === 'true'
+				form.get('keepWatching') === 'true',
+				channels.push
 			);
 		} catch (e) {
 			console.error(e);
@@ -164,7 +167,7 @@ export const actions: Actions = {
 				? fail(400, { error })
 				: fail(500, { error: 'Could not create the alert. Please try again.' });
 		}
-		return { success: true };
+		return { success: true, alertId };
 	},
 
 	edit: async ({ request, locals }) => {
@@ -191,7 +194,8 @@ export const actions: Actions = {
 				channels.email,
 				channels.discord,
 				channels.webhook,
-				form.get('keepWatching') === 'true'
+				form.get('keepWatching') === 'true',
+				channels.push
 			);
 			if (!found) {
 				return fail(409, {

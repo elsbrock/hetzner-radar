@@ -14,7 +14,7 @@
 		"backfill": "esbuild scripts/backfill-history.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.wrangler/tmp/backfill-history.mjs && node .wrangler/tmp/backfill-history.mjs",
 		"build": "vite build",
 		"preview": "vite preview",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "vitest",
 		"lint": "prettier --check . && eslint .",

@@ -52,6 +52,17 @@ export default [
 		}
 	},
 	{
+		files: ['src/service-worker/**/*.ts'],
+		languageOptions: {
+			globals: {
+				...globals.serviceworker,
+				ServiceWorkerGlobalScope: 'readonly',
+				NotificationOptions: 'readonly',
+				ExtendableEvent: 'readonly'
+			}
+		}
+	},
+	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {

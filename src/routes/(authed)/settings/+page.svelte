@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { enhance, type ActionResult } from '$app/forms';
 	import { goto } from '$app/navigation';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import Mail from '@lucide/svelte/icons/mail';
+	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
 	import Webhook from '@lucide/svelte/icons/webhook';
 	import Download from '@lucide/svelte/icons/download';
@@ -19,7 +20,9 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { formatDate } from '#lib/format.ts';
+	import { push } from '#lib/push.svelte.ts';
+	import type { Browser } from '#lib/api/backend/push.ts';
+	import { formatDate, toDate } from '#lib/format.ts';
 	import { validateDiscordWebhookUrl, validateWebhookUrl } from '#lib/api/backend/user.ts';
 
 	let { data } = $props();
@@ -48,6 +51,30 @@
 			toast((result.data as { message: string }).message, 'success');
 		} else if ('error' in result.data) {
 			toast((result.data as { error: string }).error, 'danger');
+		}
+	}
+
+	onMount(() => void push.check());
+
+	/** Endpoint of the browser being tested or removed. */
+	let working: string | null = $state(null);
+
+	async function turnOn() {
+		const result = await push.enable();
+		if (result.ok)
+			toast('This browser is set up. Tick “Browser” in the alerts it is for.', 'success', 8000);
+		else toast(result.reason, 'danger', 10_000);
+	}
+
+	async function withBrowser(browser: Browser, action: () => Promise<void>, done: string) {
+		working = browser.endpoint;
+		try {
+			await action();
+			toast(done, 'success');
+		} catch (e) {
+			toast(e instanceof Error ? e.message : 'Please try again.', 'danger');
+		} finally {
+			working = null;
 		}
 	}
 
@@ -102,6 +129,81 @@
 					<Badge>Always on</Badge>
 				</div>
 				<p class="mt-1 text-label text-ink-3">Sent to {data.user.email}</p>
+
+				<!-- Browsers -->
+				{#if push.offered}
+					<div class="mt-6 grid gap-4 border-t border-line pt-6">
+						<div class="flex items-center gap-2">
+							<BellRing class="size-4 text-ink-2" aria-hidden="true" />
+							<span class="font-medium text-ink">Browser</span>
+						</div>
+						<p class="text-label text-ink-3">
+							A notification on your screen as soon as an alert fires, also while Server Radar is
+							closed. On a computer, the browser itself has to be running. Emails still come.
+						</p>
+						{#if push.browsers.length > 0}
+							<ul class="grid divide-y divide-line border-y border-line">
+								{#each push.browsers as browser (browser.endpoint)}
+									<li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+										<div class="min-w-0">
+											<p class="flex flex-wrap items-center gap-2 text-sm text-ink">
+												{browser.label}
+												{#if push.isThis(browser)}<Badge>This browser</Badge>{/if}
+											</p>
+											<p class="text-label text-ink-3">
+												Added {formatDate(toDate(browser.created_at), {
+													day: 'numeric',
+													month: 'long',
+													year: 'numeric'
+												})}
+											</p>
+										</div>
+										<div class="flex gap-2">
+											<Button
+												size="sm"
+												aria-label="Test {browser.label}"
+												disabled={working !== null}
+												onclick={() =>
+													withBrowser(
+														browser,
+														() => push.test(browser),
+														'Test sent. Nothing to see? Check whether your system hides notifications.'
+													)}
+											>
+												Test
+											</Button>
+											<Button
+												size="sm"
+												aria-label="Remove {browser.label}"
+												disabled={working !== null}
+												onclick={() =>
+													withBrowser(browser, () => push.remove(browser), 'Browser removed.')}
+											>
+												Remove
+											</Button>
+										</div>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						{#if !push.supported}
+							<p class="text-label text-ink-2">
+								This browser cannot show notifications from websites.
+							</p>
+						{:else if push.blocked}
+							<p class="text-label text-ink-2">
+								You have blocked notifications from Server Radar here. Allow them in your browser’s
+								site settings, then reload this page.
+							</p>
+						{:else if !push.on}
+							<div class="flex justify-end">
+								<Button variant="primary" size="sm" loading={push.busy} onclick={turnOn}>
+									Notify this browser
+								</Button>
+							</div>
+						{/if}
+					</div>
+				{/if}
 
 				<!-- Discord -->
 				<form

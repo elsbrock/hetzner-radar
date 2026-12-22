@@ -12,6 +12,7 @@
 		email_notifications: boolean;
 		discord_notifications: boolean;
 		webhook_notifications: boolean;
+		push_notifications: boolean;
 		/** Until when it keeps watching after it fires; null or past: it fires once. */
 		keep_until: Date | null;
 	}
@@ -30,6 +31,8 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
+	import BrowserCheckbox from './BrowserCheckbox.svelte';
+	import { push } from '#lib/push.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { formatDate, USD_PER_EUR } from '#lib/format.ts';
@@ -74,6 +77,7 @@
 	let email = $state(true);
 	let discord = $state(false);
 	let webhook = $state(false);
+	let browser = $state(false);
 	let keep = $state(false);
 	let error: string | null = $state(null);
 	let submitting = $state(false);
@@ -89,6 +93,7 @@
 			email = alert.email_notifications;
 			discord = alert.discord_notifications;
 			webhook = alert.webhook_notifications;
+			browser = alert.push_notifications;
 			keep = keptBefore;
 		} else if (again) {
 			name = again.name;
@@ -96,7 +101,8 @@
 			// A channel may have been removed in settings since.
 			discord = again.discord_notifications && channels.discord;
 			webhook = again.webhook_notifications && channels.webhook;
-			email = again.email_notifications || (!discord && !webhook);
+			browser = again.push_notifications;
+			email = again.email_notifications || (!discord && !webhook && !browser);
 			keep = true;
 		} else {
 			name = '';
@@ -104,6 +110,7 @@
 			email = true;
 			discord = false;
 			webhook = false;
+			browser = false;
 			keep = false;
 		}
 	});
@@ -161,10 +168,11 @@
 					submitting = false;
 					if (result.type === 'success') {
 						open = false;
-						toast(
-							alert ? 'Alert saved.' : 'Alert created. You’ll find it under Alerts.',
-							'success'
-						);
+						const id = result.data?.alertId as string | undefined;
+						const created = 'Alert created. You’ll find it under Alerts.';
+						if (alert) toast('Alert saved.', 'success');
+						else if (browser || !id || !push.offer({ kind: 'price', id }, 'Alert created.'))
+							toast(created, 'success');
 					} else if (result.type === 'failure') {
 						const data = result.data as { error?: string; errors?: Record<string, string> };
 						error =
@@ -190,6 +198,7 @@
 			<input type="hidden" name="emailNotifications" value={email ? 'true' : 'false'} />
 			<input type="hidden" name="discordNotifications" value={discord ? 'true' : 'false'} />
 			<input type="hidden" name="webhookNotifications" value={webhook ? 'true' : 'false'} />
+			<input type="hidden" name="pushNotifications" value={browser ? 'true' : 'false'} />
 			<input type="hidden" name="keepWatching" value={keep ? 'true' : 'false'} />
 
 			<Field label="Name" hint="So you recognise it in your alerts and emails.">
@@ -222,6 +231,7 @@
 			<fieldset class="grid gap-1">
 				<legend class="mb-1 text-label font-medium text-ink">Notify me by</legend>
 				<Checkbox bind:checked={email} label="Email" />
+				<BrowserCheckbox bind:checked={browser} />
 				<Checkbox
 					bind:checked={discord}
 					disabled={!channels.discord && !discord}
@@ -256,7 +266,7 @@
 					{#if keep}
 						You hear about every new matching server until {keptUntil}, each one once. By email at
 						most
-						{ALERT_EMAILS_PER_DAY} times a day; Discord and webhooks have no limit.
+						{ALERT_EMAILS_PER_DAY} times a day; the others have no limit.
 						{#if again}
 							Servers you were already told about come again only if you change the price.
 						{:else if keptBefore}
@@ -280,7 +290,7 @@
 				type="submit"
 				form="alert-form"
 				loading={submitting}
-				disabled={!email && !discord && !webhook}
+				disabled={!email && !discord && !webhook && !browser}
 			>
 				{alert ? 'Save' : 'Create alert'}
 			</Button>

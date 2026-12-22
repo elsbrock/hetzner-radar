@@ -15,8 +15,10 @@
  * after `--` go to Vite: `npm run dev -- --host 0.0.0.0`.
  */
 import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { newVapidKeys } from './vapid-keys.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const appPort = process.env.PORT ?? '5173';
@@ -42,6 +44,16 @@ function prefixed(stream, label) {
 		rest = lines.pop();
 		for (const line of lines) console.log(`\x1b[36m[${label}]\x1b[0m ${line}`);
 	});
+}
+
+/** A key pair of this checkout's own for browser notifications, made on first use. */
+function pushKeys() {
+	const file = join(state, 'vapid.json');
+	if (!existsSync(file)) {
+		mkdirSync(state, { recursive: true });
+		writeFileSync(file, JSON.stringify(newVapidKeys()));
+	}
+	return JSON.parse(readFileSync(file, 'utf8'));
 }
 
 async function engineState() {
@@ -77,6 +89,7 @@ if (current) {
 	say(`reusing the engine already running on :${enginePort}`);
 } else {
 	say(`starting the engine on :${enginePort}`);
+	const push = pushKeys();
 	const engine = spawn(
 		'npx',
 		[
@@ -88,6 +101,10 @@ if (current) {
 			'wrangler.jsonc',
 			'--var',
 			'ENVIRONMENT:development',
+			'--var',
+			`VAPID_PUBLIC_KEY:${push.publicKey}`,
+			'--var',
+			`VAPID_PRIVATE_KEY:${push.privateKey}`,
 			'--persist-to',
 			state,
 			'--port',

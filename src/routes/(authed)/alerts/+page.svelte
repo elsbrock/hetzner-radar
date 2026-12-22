@@ -202,11 +202,13 @@
 		email_notifications: boolean;
 		discord_notifications: boolean;
 		webhook_notifications: boolean;
+		push_notifications: boolean;
 	}) {
 		return [
 			a.email_notifications && 'Email',
 			a.discord_notifications && 'Discord',
-			a.webhook_notifications && 'Webhook'
+			a.webhook_notifications && 'Webhook',
+			a.push_notifications && 'Browser'
 		].filter(Boolean);
 	}
 
