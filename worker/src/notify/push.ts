@@ -126,8 +126,18 @@ export async function vapidAuthorization(endpoint: string, keys: VapidKeys, now 
 	return `vapid t=${unsigned}.${toBase64Url(new Uint8Array(signature))}, k=${keys.publicKey}`;
 }
 
-/** Sends one message to one browser. Never throws. */
-export async function sendPush(
+/** Google's push service can call a subscription gone in its first second or so. */
+const GONE_RETRY_MS = 3000;
+
+/** Sends one message to one browser, once more if it is called gone. Never throws. */
+export async function sendPush(...args: Parameters<typeof sendOnce>): Promise<PushResult> {
+	const result = await sendOnce(...args);
+	if (result.status !== 'gone') return result;
+	await new Promise((resolve) => setTimeout(resolve, GONE_RETRY_MS));
+	return sendOnce(...args);
+}
+
+async function sendOnce(
 	target: PushTarget,
 	text: string,
 	keys: VapidKeys,

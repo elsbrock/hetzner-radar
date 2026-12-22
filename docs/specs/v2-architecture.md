@@ -271,7 +271,8 @@ announced auction servers are gone within 4 minutes. They follow these rules:
 - A subscription (`push_subscription`) belongs to one browser and is removed when
   its push service still answers 404 or 410 a day after it first did, with no
   message taken in between, or when its owner signs out there. (Google's has
-  answered so for a working subscription.)
+  answered so for a working subscription in its first second, so the engine
+  also tries once more after 3 seconds.)
   It outlives a session that merely expires; the first page after signing in
   again ties it to the new one.
 - The engine alone holds the private VAPID key. Without it push is off and the

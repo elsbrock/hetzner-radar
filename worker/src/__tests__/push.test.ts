@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { encryptPush, sendPush, vapidAuthorization, type PushTarget, type VapidKeys } from '../notify/push';
 
 const bytes = (text: string) => new Uint8Array(Buffer.from(text, 'base64url'));
@@ -74,8 +74,25 @@ describe('sendPush', () => {
 		expect(init?.headers).toMatchObject({ TTL: '600', Topic: 'price-7', Urgency: 'high', 'Content-Encoding': 'aes128gcm' });
 	});
 
-	it.each([404, 410])('reports a subscription that is gone (%i)', async (status) => {
-		expect(await send(async () => new Response(null, { status })).result).toEqual({ status: 'gone' });
+	describe('to a subscription called gone', () => {
+		beforeEach(() => {
+			vi.spyOn(console, 'warn').mockImplementation(() => {});
+			// At once: the wait is the only timer that matters here.
+			vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void) => void queueMicrotask(run)) as never);
+		});
+		afterEach(() => vi.restoreAllMocks());
+
+		it.each([404, 410])('reports it when a second try says so too (%i)', async (status) => {
+			const { fetcher, result } = send(async () => new Response(null, { status }));
+			expect(await result).toEqual({ status: 'gone' });
+			expect(fetcher).toHaveBeenCalledTimes(2);
+		});
+
+		it('gets the message through when the second try is taken', async () => {
+			let tries = 0;
+			const { result } = send(async () => new Response(null, { status: tries++ ? 201 : 410 }));
+			expect(await result).toEqual({ status: 'accepted' });
+		});
 	});
 
 	it('keeps the subscription on any other refusal', async () => {
