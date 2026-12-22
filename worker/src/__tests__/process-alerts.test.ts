@@ -342,13 +342,38 @@ describe('an alert with browser notifications', () => {
 		expect(deliverers.email).not.toHaveBeenCalled();
 	});
 
-	it('forgets a browser that is gone, and keeps the others', async () => {
-		addBrowser();
-		addBrowser('https://push.example.com/gone');
-		addPushAlert();
-		deliverers.push = vi.fn(async (b) => ({ status: b.endpoint.endsWith('gone') ? ('gone' as const) : ('accepted' as const) }));
-		await run(listing(1));
-		expect(all('SELECT endpoint FROM push_subscription')).toEqual([{ endpoint: 'https://push.example.com/1' }]);
+	describe('a browser its push service calls gone', () => {
+		const goneAt = () => all('SELECT gone_at FROM push_subscription ORDER BY endpoint').map((r) => r.gone_at);
+		beforeEach(() => {
+			addBrowser();
+			addBrowser('https://push.example.com/2');
+			addPushAlert();
+			deliverers.push = vi.fn(async (b) => ({ status: b.endpoint.endsWith('2') ? ('gone' as const) : ('accepted' as const) }));
+		});
+
+		it('is kept the first time, and noted', async () => {
+			await run(listing(1));
+			expect(goneAt()).toEqual([null, expect.any(String)]);
+		});
+
+		it('is kept when it is called gone again within a day', async () => {
+			db.exec("UPDATE push_subscription SET gone_at = datetime('now', '-23 hours') WHERE endpoint LIKE '%2'");
+			await run(listing(1));
+			expect(goneAt()).toHaveLength(2);
+		});
+
+		it('is deleted when it is still gone a day later, and the others stay', async () => {
+			db.exec("UPDATE push_subscription SET gone_at = datetime('now', '-25 hours') WHERE endpoint LIKE '%2'");
+			await run(listing(1));
+			expect(all('SELECT endpoint FROM push_subscription')).toEqual([{ endpoint: 'https://push.example.com/1' }]);
+		});
+
+		it('starts afresh once it takes a message', async () => {
+			db.exec("UPDATE push_subscription SET gone_at = datetime('now', '-25 hours')");
+			deliverers.push = vi.fn(async () => ({ status: 'accepted' as const }));
+			await run(listing(1));
+			expect(goneAt()).toEqual([null, null]);
+		});
 	});
 
 	it('leaves alerts without it alone', async () => {

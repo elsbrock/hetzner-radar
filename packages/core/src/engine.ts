@@ -19,7 +19,7 @@ export interface TestNotificationResult {
 	status?: number;
 	/** Short reason, safe to show the user. */
 	reason?: string;
-	/** The browser no longer takes notifications: forget its subscription. */
+	/** The push service says the browser no longer takes notifications. It can be wrong once. */
 	gone?: boolean;
 }
 

@@ -77,6 +77,8 @@
 		"AUCTION_IMPORT_INTERVAL_MS": "60000", // 1 minute
 		"HETZNER_AUCTION_API_URL": "https://www.hetzner.com/_resources/app/data/app/live_data_sb.json",
 		"HETZNER_STANDARD_API_URL": "https://www.hetzner.com/_resources/app/data/app/live_data_en_EUR.json",
+		// Browser notifications: the pair's private half is the secret VAPID_PRIVATE_KEY.
+		"VAPID_PUBLIC_KEY": "BP9u-gH1xy3CZG35SIUTJPvg_gpN9tTdkqV3GahS6HaGgIYwEsXs_cvL6ViLo_fGv-MkKpHTZQMDXRtgUpj_XFU",
 	},
 	"r2_buckets": [
 		{

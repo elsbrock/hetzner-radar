@@ -29,7 +29,11 @@ export function pushMessage(db: D1Database, id: string, userId: string, kind: 'p
 	return db.prepare('INSERT INTO push_message (id, user_id, kind) VALUES (?, ?, ?)').bind(id, userId, kind);
 }
 
-/** What to write after sending: who took the message, and which browsers no longer exist. */
+/**
+ * What to write after sending: who took the message, and which browsers no
+ * longer exist. Google's push service has called working subscriptions gone, so
+ * one is deleted only when it is still gone a day after the first time.
+ */
 export function pushOutcome(db: D1Database, id: string | null, results: ChannelResult[]): D1PreparedStatement[] {
 	const push = results.find((r) => r.channel === 'push');
 	if (!push) return [];
@@ -37,9 +41,16 @@ export function pushOutcome(db: D1Database, id: string | null, results: ChannelR
 	if (id && push.accepted) {
 		statements.push(db.prepare('UPDATE push_message SET accepted = ? WHERE id = ?').bind(push.accepted, id));
 	}
+	const these = 'endpoint IN (SELECT value FROM json_each(?))';
+	if (push.took?.length) {
+		const took = JSON.stringify(push.took);
+		statements.push(db.prepare(`UPDATE push_subscription SET gone_at = NULL WHERE gone_at IS NOT NULL AND ${these}`).bind(took));
+	}
 	if (push.gone?.length) {
+		const gone = JSON.stringify(push.gone);
 		statements.push(
-			db.prepare('DELETE FROM push_subscription WHERE endpoint IN (SELECT value FROM json_each(?))').bind(JSON.stringify(push.gone)),
+			db.prepare(`DELETE FROM push_subscription WHERE gone_at <= datetime('now', '-1 day') AND ${these}`).bind(gone),
+			db.prepare(`UPDATE push_subscription SET gone_at = CURRENT_TIMESTAMP WHERE gone_at IS NULL AND ${these}`).bind(gone),
 		);
 	}
 	return statements;

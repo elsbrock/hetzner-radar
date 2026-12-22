@@ -114,7 +114,8 @@ export async function saveBrowser(
 			`INSERT INTO push_subscription (endpoint, user_id, p256dh, auth, session_id, label)
 			VALUES (?, ?, ?, ?, ?, ?)
 			ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh,
-				auth = excluded.auth, session_id = excluded.session_id, label = excluded.label`
+				auth = excluded.auth, session_id = excluded.session_id, label = excluded.label,
+				gone_at = NULL`
 		)
 		.bind(browser.endpoint, owner.userId, browser.p256dh, browser.auth, owner.sessionId, label)
 		.run();

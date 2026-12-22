@@ -101,6 +101,8 @@ export interface ChannelResult {
 	error?: string;
 	/** Push: how many browsers' push services took the message. */
 	accepted?: number;
-	/** Push: endpoints of browsers that no longer take notifications. */
+	/** Push: endpoints of the browsers that took it. */
+	took?: string[];
+	/** Push: endpoints of browsers that no longer take notifications, by their push service. */
 	gone?: string[];
 }

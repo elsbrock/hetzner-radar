@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { error, json } from '@sveltejs/kit';
-import { findBrowser, removeBrowser } from '#lib/api/backend/push.ts';
+import { findBrowser } from '#lib/api/backend/push.ts';
 import type { RequestHandler } from './$types';
 
 /** Sends the test notification to one of the user's browsers. */
@@ -16,8 +16,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const result = await env.RADAR_WORKER.sendTestPush(browser);
 	if (result.success) return json({ success: true });
 	if (result.gone) {
-		await removeBrowser(env.DB, userId, browser.endpoint);
-		error(410, 'This browser no longer takes notifications, so it was removed. Turn it on again.');
+		error(
+			502,
+			'The push service does not know this browser. Try again in a minute. If that does not help, remove the browser and turn it on again.'
+		);
 	}
 	const detail = [result.status, result.reason].filter(Boolean).join(': ');
 	error(502, `The push service refused the test${detail ? ` (${detail})` : ''}.`);

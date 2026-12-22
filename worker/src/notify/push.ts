@@ -31,7 +31,7 @@ export interface PushOptions {
 	topic?: string;
 }
 
-/** `gone`: the subscription no longer exists and should be deleted. */
+/** `gone`: the push service says the subscription no longer exists. It can be wrong once: see `pushOutcome`. */
 export type PushResult = { status: 'accepted' } | { status: 'gone' } | { status: 'failed'; httpStatus?: number; reason: string };
 
 const utf8 = new TextEncoder();
@@ -150,7 +150,10 @@ export async function sendPush(
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
 		if (response.ok) return { status: 'accepted' };
-		if (response.status === 404 || response.status === 410) return { status: 'gone' };
+		if (response.status === 404 || response.status === 410) {
+			console.warn(`[push] ${new URL(target.endpoint).host} returned ${response.status}: subscription gone`);
+			return { status: 'gone' };
+		}
 		const reason = (await response.text().catch(() => '')).trim().slice(0, 200) || response.statusText;
 		// The endpoint is a secret address: name only its service.
 		console.error(`[push] ${new URL(target.endpoint).host} returned ${response.status}: ${reason}`);

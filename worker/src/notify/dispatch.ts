@@ -69,9 +69,17 @@ async function pushToAll(browsers: PushTarget[], message: PushMessage, deliverer
 	const results = await Promise.all(
 		browsers.map((b) => deliverers.push(b, message).catch((e): PushResult => ({ status: 'failed', reason: String(e) }))),
 	);
-	const accepted = results.filter((r) => r.status === 'accepted').length;
-	const gone = browsers.filter((_, i) => results[i].status === 'gone').map((b) => b.endpoint);
-	return { channel: 'push', success: accepted > 0, accepted, gone, ...(accepted ? {} : { error: 'No browser reached' }) };
+	const having = (status: PushResult['status']) => browsers.filter((_, i) => results[i].status === status).map((b) => b.endpoint);
+	const took = having('accepted');
+	const accepted = took.length;
+	return {
+		channel: 'push',
+		success: accepted > 0,
+		accepted,
+		took,
+		gone: having('gone'),
+		...(accepted ? {} : { error: 'No browser reached' }),
+	};
 }
 
 export async function dispatch(notification: Notification, deliverers: Deliverers, appUrl: string): Promise<ChannelResult[]> {

@@ -14,7 +14,9 @@ CREATE TABLE push_subscription (
     session_id TEXT,
     -- "Firefox on Linux"
     label TEXT NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- When its push service first said it no longer exists; cleared when it takes a message again.
+    gone_at DATETIME
 );
 CREATE INDEX idx_push_subscription_user ON push_subscription(user_id);
 
