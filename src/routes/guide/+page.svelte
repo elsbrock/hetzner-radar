@@ -359,8 +359,17 @@
 					<h2>Alerts</h2>
 					<p>
 						Alerts are free and need an account, which only takes an email address. They reach you
-						by email, Discord or webhook, usually within minutes. For Discord or a webhook, enter
-						its address in your <a href="/settings">settings</a> first.
+						by email, in your browser, on Discord or by webhook, usually within minutes. For Discord
+						or a webhook, enter its address in your <a href="/settings">settings</a> first.
+					</p>
+					<p>
+						Good offers are often gone within minutes. Tick “Browser” in an alert to get a
+						notification on your screen the moment it fires. It does not replace the email. It
+						arrives also while Server Radar is closed; on a computer, the browser has to be running.
+						If your device is offline for longer than about 10 minutes, a price notification is
+						dropped, because the server is probably gone. On an iPhone or iPad, add Server Radar to
+						the Home Screen first: your
+						<a href="/settings#notifications">settings</a> show how.
 					</p>
 					<ul>
 						<li>
@@ -378,8 +387,8 @@
 					<p>
 						An alert fires once: a price alert then closes, and a cloud alert pauses until you
 						re-arm it. You can also ask it to keep watching for 30 days. Emails are then limited: up
-						to three a day for a price alert, and one every 8 hours for a cloud alert. Discord and
-						webhooks have no limit.
+						to three a day for a price alert, and one every 8 hours for a cloud alert. The other
+						ways have no limit.
 					</p>
 				</section>
 

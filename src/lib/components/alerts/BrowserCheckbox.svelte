@@ -36,12 +36,20 @@
 		aside={!push.loaded
 			? undefined
 			: !available
-				? 'not supported here'
+				? push.needsHomeScreen
+					? 'needs the Home Screen'
+					: 'not supported here'
 				: push.on || !checked
 					? undefined
 					: others > 0
 						? 'not in this browser'
 						: 'not set up'}
 	/>
+	{#if push.loaded && push.needsHomeScreen && !available}
+		<p class="text-label text-ink-2">
+			Add Server Radar to your Home Screen first:
+			<a class="link" href="/settings#notifications">how it works</a>.
+		</p>
+	{/if}
 	{#if problem}<p class="text-label text-danger" role="alert">{problem}</p>{/if}
 {/if}

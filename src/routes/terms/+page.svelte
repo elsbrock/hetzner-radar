@@ -35,9 +35,9 @@
 				<h2>2. What Server Radar does</h2>
 				<p>
 					Server Radar shows prices and availability of Hetzner's dedicated servers and cloud
-					servers, now and over time, and sends alerts by email, Discord or webhook. It is free of
-					charge. We do not sell or broker servers: if you order one, your contract is with Hetzner
-					alone, on Hetzner's terms.
+					servers, now and over time, and sends alerts by email, browser notification, Discord or
+					webhook. It is free of charge. We do not sell or broker servers: if you order one, your
+					contract is with Hetzner alone, on Hetzner's terms.
 				</p>
 			</section>
 

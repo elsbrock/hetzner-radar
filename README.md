@@ -22,7 +22,7 @@ It runs at **[radar.iodev.org](https://radar.iodev.org)**.
   configurations.
 - **Cloud availability**: which Hetzner Cloud server types can be ordered where, checked every
   minute, with the history of when capacity came and went.
-- **Alerts** by email, Discord or webhook when a server matches your search at your price, or when
+- **Alerts** by email, browser notification, Discord or webhook when a server matches your search at your price, or when
   a cloud server type becomes available.
 - **Statistics** on prices and volume over the same periods, and the last ninety days' prices as
   an [open dataset](https://radar.iodev.org/data/history.json).
@@ -96,7 +96,7 @@ Other scripts: `npm run dev:app` starts only the app; `npm run db:migrate` and
 Hetzner ──▶ engine (worker/) ──▶ KV: snapshot, 90-day history ──▶ app (SvelteKit)
               │                  R2: one file per day                │
               │                  D1: users, alerts ◀────────────────┘
-              └──▶ alerts by email, Discord or webhook
+              └──▶ alerts by email, browser, Discord or webhook
 ```
 
 - **The engine** (`worker/`) is the only part that talks to Hetzner. Every minute it imports the

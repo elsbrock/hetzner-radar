@@ -10,6 +10,7 @@
 
 	type Entry = { headline: string; datePublished: string };
 	const entries: Entry[] = [
+		{ headline: 'Alerts in your browser', datePublished: '2026-12-22' },
 		{ headline: 'CPU value and age over time', datePublished: '2026-12-20' },
 		{ headline: 'Cloud prices, next to the auction', datePublished: '2026-12-19' },
 		{ headline: 'Is the auction worth it right now?', datePublished: '2026-12-19' },
@@ -102,6 +103,18 @@
 		<section class="mb-12">
 			<h2 class="eyebrow mb-6 border-b border-line pb-2">2026</h2>
 			<div class="space-y-8">
+				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
+					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 22</time>
+					<div>
+						<h3 class="mb-2 text-lg font-semibold text-ink">Alerts in your browser</h3>
+						<p class="text-base text-ink-2">
+							Half of the servers our price alerts announce are gone within minutes. Tick “Browser”
+							in an <a href="/alerts" class="link">alert</a> and a notification appears on your screen
+							the moment it fires, even with Server Radar closed. The email still comes. On an iPhone
+							or iPad, add Server Radar to the Home Screen first.
+						</p>
+					</div>
+				</article>
 				<article class="sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-6">
 					<time class="figure mb-1 block text-sm text-ink-3 sm:pt-0.5 sm:text-right">Dec 20</time>
 					<div>

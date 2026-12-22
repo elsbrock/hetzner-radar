@@ -186,7 +186,16 @@
 								{/each}
 							</ul>
 						{/if}
-						{#if !push.supported}
+						{#if push.needsHomeScreen}
+							<div class="text-label text-ink-2">
+								<p>On an iPhone or iPad, notifications need Server Radar on the Home Screen:</p>
+								<ol class="mt-1.5 list-decimal space-y-1 pl-5">
+									<li>Tap Share, then “Add to Home Screen”.</li>
+									<li>Open Server Radar from there and sign in again.</li>
+									<li>Come back to these settings and tap “Notify this browser”.</li>
+								</ol>
+							</div>
+						{:else if !push.supported}
 							<p class="text-label text-ink-2">
 								This browser cannot show notifications from websites.
 							</p>

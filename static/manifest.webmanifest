@@ -1,0 +1,13 @@
+{
+	"id": "/",
+	"name": "Server Radar",
+	"short_name": "Server Radar",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#fcfbf9",
+	"theme_color": "#fcfbf9",
+	"icons": [
+		{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+		{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+	]
+}

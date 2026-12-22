@@ -49,6 +49,15 @@ class BrowserPush {
 			'Notification' in window
 		);
 	}
+	/** An iPhone or iPad, where only a site opened from the Home Screen can show notifications. */
+	get needsHomeScreen() {
+		if (typeof window === 'undefined' || this.supported) return false;
+		// iPadOS calls itself a Mac, but no Mac has a touch screen.
+		const ios =
+			/iPhone|iPad/.test(navigator.userAgent) ||
+			(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+		return ios && !window.matchMedia('(display-mode: standalone)').matches;
+	}
 	/** This browser gets notifications. */
 	get on() {
 		return this.browsers.some((b) => this.isThis(b));

@@ -13,6 +13,7 @@
  * listed rather than silently stored.
  */
 
+import { requireBrowser } from '#lib/api/backend/push.ts';
 import type { EngineRpc } from '@server-radar/core';
 import {
 	createCloudAlert,
@@ -143,7 +144,8 @@ export const listCloudAlertsTool: ToolDefinition = {
 				notifications: {
 					email: a.email_notifications,
 					discord: a.discord_notifications,
-					webhook: a.webhook_notifications
+					webhook: a.webhook_notifications,
+					browser: a.push_notifications
 				},
 				created_at: a.created_at
 			})),
@@ -205,6 +207,11 @@ export const createCloudAlertTool: ToolDefinition = {
 			webhook_notifications: {
 				type: 'boolean',
 				description: "Notify via the user's configured generic webhook."
+			},
+			push_notifications: {
+				type: 'boolean',
+				description:
+					'Notify in the browsers the user has set up for it, in addition to email. Requires at least one, set up on the settings page in that browser.'
 			}
 		},
 		required: ['name', 'server_type_ids', 'location_ids'],
@@ -240,9 +247,11 @@ export const createCloudAlertTool: ToolDefinition = {
 		const email = args.email_notifications !== false;
 		const discord = args.discord_notifications === true;
 		const webhook = args.webhook_notifications === true;
-		if (!email && !discord && !webhook) {
+		const push = args.push_notifications === true;
+		if (!email && !discord && !webhook && !push) {
 			throw new Error('At least one notification method must be enabled.');
 		}
+		if (push) await requireBrowser(ctx.env.DB, userId);
 
 		const id = await createCloudAlert(
 			ctx.env.DB,
@@ -253,7 +262,9 @@ export const createCloudAlertTool: ToolDefinition = {
 			alertOn,
 			email,
 			discord,
-			webhook
+			webhook,
+			false,
+			push
 		);
 
 		const typeNames = new Map((status.serverTypes ?? []).map((t) => [t.id, t.name]));

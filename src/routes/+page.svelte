@@ -98,11 +98,11 @@
 		},
 		{
 			q: 'How do alerts work?',
-			a: 'Create an account and configure alerts for auction prices or cloud availability. When a match is found, you receive a notification by email, Discord or webhook.'
+			a: 'Create an account and configure alerts for auction prices or cloud availability. When a match is found, you receive a notification by email, in your browser, on Discord or by webhook.'
 		},
 		{
 			q: 'What data do you collect?',
-			a: 'Email address (for account and notifications) and Discord or webhook URLs if configured. Server auction data is public information published by Hetzner.'
+			a: 'Email address (for account and notifications) Discord or webhook URLs if configured, and the browsers you turned notifications on in. Server auction data is public information published by Hetzner.'
 		},
 		{
 			q: 'Can I contribute?',
@@ -152,7 +152,7 @@
 		},
 		{
 			title: 'Alerts',
-			cadence: 'Email · Discord · webhook',
+			cadence: 'Email · browser · Discord · webhook',
 			body: 'Name a price for a search, or pick cloud types and locations. You hear the moment it happens.',
 			href: '/alerts',
 			cta: 'Set up an alert'
@@ -165,7 +165,7 @@
 
 <Seo
 	title="Hetzner Server Price & Availability Tracker"
-	description="Track Hetzner server auction (Serverbörse) prices over time, compare with standard and cloud pricing, and get email, Discord or webhook alerts on price drops."
+	description="Track Hetzner server auction (Serverbörse) prices over time, compare with standard and cloud pricing, and get email, browser, Discord or webhook alerts on price drops."
 	path="/"
 	{jsonLd}
 />

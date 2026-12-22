@@ -1,3 +1,5 @@
+import { globSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -872,4 +874,83 @@ test('each server shows its price over 90 days, and the list still fits', async 
 			await table.evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth)
 		).toBeLessThanOrEqual(0);
 	}
+});
+
+/** Signs in as somebody new, with the code from the local database: no mail is sent there. */
+async function signIn(page: Page) {
+	const email = `smoke-${crypto.randomUUID()}@example.com`;
+	await page.goto('/auth/login', { waitUntil: 'networkidle' });
+	await page.locator('input[name=email]').first().fill(email);
+	await page.locator('input[name=tosagree]').first().check();
+	await page.locator('input[name=cookieconsent]').first().check();
+	await page.locator('form:has(input[name=tosagree]) button[type=submit]').first().click();
+	await page.locator('input[name=code]').waitFor();
+	const code = globSync('.wrangler/state/v3/d1/**/*.sqlite')
+		.map((file) => {
+			const db = new DatabaseSync(file, { readOnly: true });
+			try {
+				const row = db
+					.prepare('SELECT value FROM verification WHERE identifier LIKE ? ORDER BY rowid DESC')
+					.get(`%${email}`);
+				return /^\d{6}/.exec(String(row?.value))?.[0];
+			} catch {
+				return undefined; // Another of the files, without that table.
+			} finally {
+				db.close();
+			}
+		})
+		.find(Boolean);
+	await page.locator('input[name=code]').fill(code!);
+	await page.keyboard.press('Enter');
+	await page.waitForURL((url) => !url.pathname.startsWith('/auth/login'));
+}
+
+test('a new alert offers this browser, and Settings lists it until signing out', async ({
+	page,
+	context
+}) => {
+	const errors = collectErrors(page);
+	await context.grantPermissions(['notifications']);
+	// Test browsers have no push service: this stands in for the subscription one would give.
+	await page.addInitScript(() => {
+		const subscription = {
+			endpoint: `https://push.invalid/${crypto.randomUUID()}`,
+			options: { applicationServerKey: null },
+			keys: {
+				p256dh:
+					'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+				auth: 'BTBZMqHH6r4Tts7J_aSIgg'
+			},
+			unsubscribe: async () => true
+		};
+		subscription.endpoint = localStorage.getItem('stub-endpoint') ?? subscription.endpoint;
+		const as = () => subscription as unknown as PushSubscription;
+		PushManager.prototype.getSubscription = async () =>
+			localStorage.getItem('stub-endpoint') ? as() : null;
+		PushManager.prototype.subscribe = async () => {
+			localStorage.setItem('stub-endpoint', subscription.endpoint);
+			return as();
+		};
+	});
+	await signIn(page);
+
+	await page.goto('/analyze', { waitUntil: 'networkidle' });
+	await page.getByRole('button', { name: 'Alert me' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Create price alert' });
+	await dialog.getByLabel('Name').fill('Smoke');
+	await dialog.getByLabel('Target price per month').fill('31');
+	await expect(dialog.getByLabel('Browser')).not.toBeChecked();
+	await dialog.getByRole('button', { name: 'Create alert' }).click();
+	await page.getByRole('button', { name: 'Notify this browser' }).click();
+	await expect(page.getByText('This browser notifies you about the new alert.')).toBeVisible();
+
+	await page.goto('/settings', { waitUntil: 'networkidle' });
+	await expect(page.getByText('This browser', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page.getByRole('heading', { name: 'You’re signed out.' })).toBeVisible();
+
+	await signIn(page);
+	await page.goto('/settings', { waitUntil: 'networkidle' });
+	await expect(page.getByRole('button', { name: 'Notify this browser' })).toBeVisible();
+	expect(errors).toEqual([]);
 });

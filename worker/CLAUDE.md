@@ -26,7 +26,9 @@ src/
 ├── notify/
 │   ├── types.ts            Notification union and recipient/channel types
 │   ├── render.ts           Notification to per-channel messages (contracts live here)
-│   ├── dispatch.ts         Instant channels, then email fallback
+│   ├── dispatch.ts         Instant channels, then email (push never replaces it)
+│   ├── push.ts             Web Push: encryption (RFC 8291), VAPID, delivery
+│   ├── browsers.ts         Subscribed browsers and sent pushes in D1
 │   ├── test.ts             Settings' test sends, reporting the endpoint's answer
 │   └── email.ts discord.ts webhook.ts   Delivery only
 ├── dev/
@@ -45,7 +47,7 @@ fixtures/                   auction-feed.json, standard-feed.json, cloud.json
 - **R2 `ARCHIVE`** (bucket `server-radar`): `history/days/YYYY-MM-DD.json`, one per UTC day,
   lowest price per listing. The archive; never deleted by the engine.
 - **D1 `DB`**: user data only (users, alerts, alert history, cloud alerts, the links in alert
-  emails). No listings.
+  emails, browsers that take notifications). No listings.
 - **Analytics Engine** `cloud_availability_v2`: availability state changes.
 - **Durable Object storage**: failure streak, last import, history build time, how far the all-time
   history reaches, cloud matrices.
@@ -113,11 +115,14 @@ switch itself is not reported as availability changes.
 ## Configuration
 
 Variables are in `wrangler.jsonc`: `ENVIRONMENT`, `ALERTS_MODE`, `FETCH_INTERVAL_MS`,
-`AUCTION_IMPORT_INTERVAL_MS`, `MAIN_APP_URL`, `HETZNER_AUCTION_API_URL`, `HETZNER_STANDARD_API_URL`.
+`AUCTION_IMPORT_INTERVAL_MS`, `MAIN_APP_URL`, `HETZNER_AUCTION_API_URL`, `HETZNER_STANDARD_API_URL`,
+`VAPID_PUBLIC_KEY`.
 
 Secrets (`wrangler secret put`, all optional): `HETZNER_API_TOKEN`, `CF_ACCOUNT_ID`,
 `CF_BEARER_TOKEN` (Analytics Engine SQL API, needed to read cloud history), `OTLP_ENDPOINT`,
-`OTLP_AUTH_TOKEN`, `OPS_NTFY_URL`, `OPS_NTFY_TOKEN`.
+`OTLP_AUTH_TOKEN`, `OPS_NTFY_URL`, `OPS_NTFY_TOKEN`, `VAPID_PRIVATE_KEY` (browser notifications;
+off without it). `node scripts/vapid-keys.mjs` makes the VAPID pair; a new pair ends every
+browser's subscription.
 
 The Durable Object names are fixed: `singleton-cloud-availability-v1` and
 `singleton-auction-import-v1`. Do not change the migrations block.

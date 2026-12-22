@@ -7,6 +7,7 @@
  * drops below X" using the identical parameters.
  */
 
+import { requireBrowser } from '#lib/api/backend/push.ts';
 import {
 	createAlert,
 	deleteAlert,
@@ -68,7 +69,8 @@ export const listAlertsTool: ToolDefinition = {
 				notifications: {
 					email: a.email_notifications,
 					discord: a.discord_notifications,
-					webhook: a.webhook_notifications
+					webhook: a.webhook_notifications,
+					browser: a.push_notifications
 				},
 				created_at: a.created_at
 			})),
@@ -124,6 +126,11 @@ export const createAlertTool: ToolDefinition = {
 				type: 'boolean',
 				description:
 					"Notify via the user's configured generic webhook. Requires one to be set in settings."
+			},
+			push_notifications: {
+				type: 'boolean',
+				description:
+					'Notify in the browsers the user has set up for it, in addition to email. Requires at least one, set up on the settings page in that browser.'
 			}
 		},
 		required: ['name', 'max_price_eur'],
@@ -159,9 +166,11 @@ export const createAlertTool: ToolDefinition = {
 		const email = args.email_notifications !== false;
 		const discord = args.discord_notifications === true;
 		const webhook = args.webhook_notifications === true;
-		if (!email && !discord && !webhook) {
+		const push = args.push_notifications === true;
+		if (!email && !discord && !webhook && !push) {
 			throw new Error('At least one notification method must be enabled.');
 		}
+		if (push) await requireBrowser(ctx.env.DB, userId);
 
 		const filter = buildServerFilter(readAlertQuery(args));
 		const storedPrice = netEurToStoredPrice(netPrice, vatRate);
@@ -176,7 +185,10 @@ export const createAlertTool: ToolDefinition = {
 				vatRate,
 				email,
 				discord,
-				webhook
+				webhook,
+				true,
+				false,
+				push
 			);
 		} catch (error) {
 			// The UNIQUE indexes on (user_id, name) and (user_id, filter) are the

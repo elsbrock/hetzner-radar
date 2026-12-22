@@ -72,6 +72,14 @@ export async function listBrowsers(db: DB, userId: string): Promise<Browser[]> {
 	return results;
 }
 
+/** For alerts made elsewhere, over MCP: push needs a browser that was set up on the site. */
+export async function requireBrowser(db: DB, userId: string): Promise<void> {
+	if ((await listBrowsers(db, userId)).length > 0) return;
+	throw new Error(
+		'No browser is set up for notifications. The user can set one up at https://radar.iodev.org/settings, in the browser that should show them.'
+	);
+}
+
 export async function findBrowser(
 	db: DB,
 	userId: string,

@@ -74,10 +74,15 @@
 						setting and the last news you dismissed. They stay in your browser until you clear this site's
 						data.
 					</li>
+					<li>
+						<strong>Browser notifications:</strong> only if you turn them on, a small script (service
+						worker) that shows them and the address your browser gets for them. If you decline our offer
+						to turn them on, we remember that in localStorage.
+					</li>
 				</ul>
 				<p>
-					Both are strictly necessary for functions you ask for, so they need no consent (§ 25(2)
-					no. 2 TDDDG). We set no advertising or tracking cookies.
+					All of these are strictly necessary for functions you ask for, so they need no consent (§
+					25(2) no. 2 TDDDG). We set no advertising or tracking cookies.
 				</p>
 			</section>
 
@@ -110,6 +115,14 @@
 					cannot provide an account or alerts.
 				</p>
 
+				<h3>Browser notifications</h3>
+				<p>
+					If you turn on notifications in a browser, we store the address and keys it gives us for
+					them, its name, such as “Firefox on Linux”, and when you added it. We need them to send
+					you the notifications you asked for (Art. 6(1)(b) GDPR). We also store when a notification
+					was sent, how many of your browsers it went to and whether it was clicked, to learn
+					whether they help. That is our legitimate interest under Art. 6(1)(f) GDPR.
+				</p>
 				<h3>Links in alert emails</h3>
 				<p>
 					An alert email has a link to keep its alerts watching or stop them without signing in.
@@ -149,6 +162,12 @@
 						if you enter such an address.
 					</li>
 					<li>
+						<strong>Your browser's push service</strong>, run by its maker, such as Google, Mozilla,
+						Microsoft or Apple, delivers browser notifications, only if you turn them on. We encrypt
+						their content so that it cannot read it. It sees the address of your browser and when we
+						send.
+					</li>
+					<li>
 						<strong>Apps you connect</strong> can read and change your alerts within what you
 						allowed. You can disconnect them in your <a href="/settings">settings</a>.
 					</li>
@@ -172,9 +191,9 @@
 					</a>.
 				</p>
 				<p>
-					If you enter a Discord or webhook address, or connect an app, your alert data goes where
-					that service is, which can be outside the EU. We send it there because you asked us to
-					(Art. 49(1)(b) GDPR).
+					If you enter a Discord or webhook address, turn on browser notifications, or connect an
+					app, your alert data goes where that service is, which can be outside the EU. We send it
+					there because you asked us to (Art. 49(1)(b) GDPR).
 				</p>
 			</section>
 
@@ -193,6 +212,11 @@
 					<li>
 						<strong>Account, alerts, alert history and answers from alert emails:</strong> until you delete
 						your account. You can delete a single alert at any time; its history stays until then.
+					</li>
+					<li>
+						<strong>Browsers for notifications:</strong> until you remove the browser in the settings,
+						sign out in it, its push service reports that it is gone, or you delete your account. The
+						record of notifications sent stays until you delete your account.
 					</li>
 					<li>
 						<strong>Messages to us:</strong> until your matter is settled, or longer where the law requires

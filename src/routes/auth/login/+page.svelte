@@ -317,7 +317,7 @@
 				<dd class="text-ink-2">Know when a Hetzner Cloud type can be ordered where you need it.</dd>
 			</div>
 			<div>
-				<dt class="font-semibold text-ink">Email, Discord or webhook</dt>
+				<dt class="font-semibold text-ink">Email, browser, Discord or webhook</dt>
 				<dd class="text-ink-2">Wherever you will see it first.</dd>
 			</div>
 			<div>

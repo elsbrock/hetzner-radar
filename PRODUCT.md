@@ -20,7 +20,7 @@ page every hour.
    matching price has moved over the last 90 days, or over a year and
    longer once the history reaches that far.
 3. **Get told when it appears.** Save a filter with a target price. Get a
-   notification (email, Discord or webhook) when a matching server
+   notification (email, browser, Discord or webhook) when a matching server
    reaches it. An alert whose target is already met fires on the next
    import. An alert fires once and then moves to the alert history, or keeps
    watching for 30 days if its owner asks it to: it then reports every new
