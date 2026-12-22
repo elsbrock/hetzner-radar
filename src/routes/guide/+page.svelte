@@ -142,10 +142,10 @@
 					<p>
 						Despite the name, there is no bidding. Each listing starts at a fixed price for its
 						model and the price then drops at randomized intervals until someone orders the server.
-						Once it's ordered, it's gone — identical configurations may reappear later, but there is
-						no way to predict when. Hetzner does not document a minimum price or a maximum listing
-						duration, so waiting for a lower price is always a gamble against other buyers watching
-						the same listing.
+						Once ordered, a server leaves the auction. Identical configurations may reappear later,
+						but there is no way to predict when. Hetzner does not document a minimum price or a
+						maximum listing duration, so waiting for a lower price always carries the risk that
+						another buyer orders first.
 					</p>
 					<p>
 						The terms are the same as for regular dedicated servers: monthly pricing with no setup
@@ -153,7 +153,7 @@
 						and provisioning usually within one business day — often much faster, since the hardware
 						is already racked. Auction servers are located in Hetzner's Falkenstein and Helsinki
 						data centers. The primary IPv4 address is a removable add-on (€1.70/month) — ordering
-						IPv6-only shaves that off the monthly price, though some setups (e.g. Windows) require
+						IPv6-only takes that off the monthly price, though some setups (e.g. Windows) require
 						IPv4.
 					</p>
 					<p>
@@ -203,24 +203,27 @@
 						Every minute, Server Radar takes a snapshot of the entire auction: every listing with
 						its current price, CPU, RAM, disks, location, and add-ons. The same happens for
 						Hetzner's standard dedicated servers and for cloud availability across all locations. No
-						account or special access is involved — it's the same public data you see on Hetzner's
-						own pages, just recorded continuously instead of glanced at once.
+						account or special access is involved — it is the same public data shown on Hetzner's
+						own pages, recorded continuously.
 					</p>
 					<p>
-						Stringing those snapshots together is what turns a price tag into a story. We keep three
-						months of history, so for any configuration you can see what it sold for last week, how
-						low identical machines have gone before, and whether the current price is an outlier or
-						business as usual. When a listing disappears between two snapshots, we know it was taken
-						— that's how the <a href="/statistics">sold-price statistics</a> are built, and it's a
-						far better signal of what a server is <em>actually</em> worth than asking prices alone.
+						Together, those snapshots put each price in context. We keep three months of history, so
+						for any configuration you can see what it sold for last week, how low identical machines
+						have gone before, and whether the current price is unusual or typical. When a listing
+						disappears between two snapshots, we know it was taken — that's how the <a
+							href="/statistics"
+						>
+							sold-price statistics
+						</a>
+						are built, and it's a far better signal of what a server is <em>actually</em> worth than asking
+						prices alone.
 					</p>
 					<p>
 						The snapshots also power everything else on the site: the
 						<a href="/analyze">search</a> works on the latest snapshot,
 						<a href="/configurations">configurations</a> ranks notable current offers, and
 						<a href="/alerts">alerts</a> compare each new snapshot against your targets — so a
-						matching server triggers a notification within minutes of appearing, not whenever you
-						happen to check. Server Radar is
+						matching server triggers a notification within minutes of appearing. Server Radar is
 						<a href="https://github.com/elsbrock/hetzner-radar" rel="noopener">open source</a>,
 						free, and not affiliated with Hetzner.
 					</p>
@@ -237,8 +240,8 @@
 					</p>
 					<ul>
 						<li>
-							<strong>Check what's normal before you jump.</strong> A €45 listing can be expensive if
-							the same configuration regularly hits €38. Each auction server says how its price compares
+							<strong>Check the usual price before you order.</strong> A €45 listing can be expensive
+							if the same configuration regularly hits €38. Each auction server says how its price compares
 							with the usual one, and the Price history tab shows three months for your whole filter.
 						</li>
 						<li>
@@ -284,13 +287,13 @@
 				<section id="alerts" class="scroll-mt-24">
 					<h2>Price & availability alerts</h2>
 					<p>
-						Auction listings disappear when someone buys them, so checking manually means being
-						lucky or being late. <a href="/alerts">Alerts</a> watch the market for you: define a filter,
-						set a target price, and Server Radar notifies you by email or Discord webhook as soon as a
-						matching server is listed at or below your target. Because alerts are evaluated against every
-						snapshot, you hear about a match within minutes — usually early enough to actually get the
-						server. An alert fires once and closes, or keeps watching for 30 days and tells you about
-						every new match, by email up to three times a day.
+						Auction listings disappear when someone buys them, so checking by hand is easily too
+						late. <a href="/alerts">Alerts</a> watch the market for you: define a filter, set a target
+						price, and Server Radar notifies you by email or Discord webhook as soon as a matching server
+						is listed at or below your target. Because alerts are evaluated against every snapshot, you
+						hear about a match within minutes — usually early enough to actually get the server. An alert
+						fires once and closes, or keeps watching for 30 days and tells you about every new match,
+						by email up to three times a day.
 					</p>
 					<p>
 						The same works for cloud capacity: cloud alerts notify you when a server type becomes

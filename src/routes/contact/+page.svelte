@@ -11,7 +11,7 @@
 			href: `${GITHUB_URL}/issues`,
 			icon: GitHubMark,
 			name: 'GitHub issues',
-			use: 'Bug reports and feature requests, in the open.'
+			use: 'Bug reports and feature requests.'
 		},
 		{
 			href: 'mailto:mail@radar.iodev.org',
@@ -30,14 +30,14 @@
 
 <Seo
 	title="Contact"
-	description="Get in touch with Server Radar: report bugs and request features on GitHub, or reach us via email or Discord."
+	description="Get in touch with Server Radar: report bugs and request features on GitHub, or ask a question by email or on Discord."
 	path="/contact"
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		title="Get in touch"
-		lede="For bug reports and feature requests, please use GitHub Issues. For general questions or feedback, you can reach me via email or Discord."
+		title="Contact"
+		lede="Please use GitHub issues for bug reports and feature requests, and email or Discord for questions and feedback."
 		rule={false}
 	/>
 
@@ -59,6 +59,6 @@
 			{/each}
 		</ul>
 
-		<p class="mt-6 text-sm text-ink-3">I usually answer within a few days.</p>
+		<p class="mt-6 text-sm text-ink-3">Messages are usually answered within a few days.</p>
 	</div>
 </div>

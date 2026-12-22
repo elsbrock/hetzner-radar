@@ -89,7 +89,7 @@ describe('handleError', () => {
 	it('logs an unknown error and returns an id to quote', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const result = await handleError({ kind: 'unknown', error: new Error('boom'), event: event() });
-		expect(result).toMatchObject({ message: 'Whoops! boom', errorId: expect.any(String) });
+		expect(result).toMatchObject({ message: 'boom', errorId: expect.any(String) });
 		expect(logged).toHaveBeenCalledOnce();
 		logged.mockRestore();
 	});

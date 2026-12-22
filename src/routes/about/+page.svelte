@@ -7,13 +7,13 @@
 	import { GITHUB_URL, DISCORD_URL } from '#lib/components/shell/nav.ts';
 	import GitHubMark from '#lib/components/icons/GitHubMark.svelte';
 
-	const pageTitle = 'Why I run Server Radar — a spare-time Hetzner auction tracker';
+	const pageTitle = 'About Server Radar, an independent Hetzner price tracker';
 	const pageDescription =
-		'Server Radar is a free, open-source Hetzner auction price tracker built and run by one person in his spare time. Why it exists and how it is maintained.';
+		'Server Radar is a free, open-source tracker for Hetzner server auction prices and cloud availability. What it does, how the project is run and who maintains it.';
 	const canonical = 'https://radar.iodev.org/about';
 	const ogImage = 'https://radar.iodev.org/og.png';
 	const datePublished = '2024-08-18T12:12:01+02:00';
-	const dateModified = '2026-07-23T12:00:00+02:00';
+	const dateModified = '2026-12-22T12:00:00+01:00';
 
 	const breadcrumbJsonLd = {
 		'@context': 'https://schema.org',
@@ -37,7 +37,7 @@
 	const articleJsonLd = {
 		'@context': 'https://schema.org',
 		'@type': 'Article',
-		headline: 'Why I run Server Radar',
+		headline: 'About Server Radar',
 		description: pageDescription,
 		mainEntityOfPage: {
 			'@type': 'WebPage',
@@ -64,67 +64,63 @@
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
 	<PageHeader
-		title="Why I run Server Radar"
-		lede="A spare-time project that watches Hetzner's server market so you don't have to."
+		title="About Server Radar"
+		lede="An independent, open-source tracker for Hetzner server prices and availability."
 	/>
 
 	<div class="max-w-3xl pt-8">
 		<div class="prose-ui">
-			<!-- The story -->
 			<section>
 				<p class="text-lg">
-					Server Radar exists because I wanted a Hetzner auction server myself. The auction is a
-					great place to find cheap dedicated hardware — but the official interface only shows the
-					current price of what's listed right now. Is €45 a good deal for that machine? Was it
-					cheaper last week? Will something better show up tomorrow? There was no way to tell, and
-					refreshing the page all day is not a hobby.
+					Server Radar tracks Hetzner's dedicated server auction, its standard dedicated servers and
+					the availability of Hetzner Cloud. It records prices and stock every minute, shows how
+					they have developed, and sends an alert when a server reaches your price or a cloud type
+					is back in stock.
 				</p>
-				<p class="text-lg">
-					So I wrote a small script that recorded auction prices. The script grew charts, the charts
-					grew filters, the filters grew alerts — and at some point it was a proper application that
-					seemed too useful to keep to myself. Today Server Radar tracks the auction, standard
-					dedicated servers, and cloud availability around the clock, and the
-					<a href="/guide">guide</a> explains how it all works.
+				<p>
+					Hetzner's own auction page shows only what is listed now and what it costs now. It does
+					not say whether a price is good, or how it compares with last week's. Server Radar began
+					in 2024 as a script that recorded auction prices to answer that question. The
+					<a href="/guide">guide</a> explains how the auction works and how the data is collected.
 				</p>
 			</section>
 
-			<!-- Spare-time project -->
 			<section>
-				<h2>A spare-time project, and that's the point</h2>
-				<p>
-					There is no company behind Server Radar. I build and run it in my spare time — evenings,
-					weekends, and the occasional lunch break. It's free to use, the code is
-					<a href={GITHUB_URL} rel="noopener">open source</a>, and it's not affiliated with Hetzner.
-				</p>
-				<p>
-					That cuts both ways. There's no SLA and no support team — fixes happen when I'm at the
-					keyboard. But it also means there's nothing to sell you: no upsells and no plans to
-					monetize your data. The best ways to support the project are a star on GitHub, a bug
-					report, a pull request, or simply telling the next person who's hunting for a server deal.
-				</p>
+				<h2>How the project is run</h2>
+				<ul>
+					<li>
+						<strong>Independent.</strong> Server Radar is not affiliated with Hetzner, and there is no
+						company behind it.
+					</li>
+					<li>
+						<strong>Free.</strong> Every feature is free, including alerts. There are no paid plans, and
+						no plans to monetize your data.
+					</li>
+					<li>
+						<strong>Open source.</strong> The code is on
+						<a href={GITHUB_URL} rel="noopener">GitHub</a>. Bug reports and pull requests are
+						welcome.
+					</li>
+					<li>
+						<strong>Maintained in spare time.</strong> There is no support team and no guaranteed uptime
+						or response time.
+					</li>
+				</ul>
 			</section>
 
-			<!-- Author -->
 			<section>
-				<h2>Who's behind it</h2>
+				<h2>Maintainer</h2>
 				<div class="flex flex-col items-start gap-5 sm:flex-row sm:gap-8">
 					<img
 						src="/images/operator.webp"
-						alt="Simon"
+						alt="Simon Elsbrock"
 						class="size-24 shrink-0 rounded-full border border-line sm:mt-1.5 sm:size-28"
 					/>
-					<div>
-						<p>
-							I'm Simon, a software engineer based in Germany. By day I build software for other
-							people; Server Radar is what happens by night when an engineer gets annoyed by a
-							missing feature in a pricing page.
-						</p>
-						<p>
-							If Server Radar found you a good deal, told you when your cloud type was back in
-							stock, or just saved you some refreshing — that's exactly what it's for. Come say hi
-							on Discord or GitHub.
-						</p>
-					</div>
+					<p>
+						Server Radar is developed and operated by Simon Elsbrock, a software engineer based in
+						Germany. For questions and feedback, use GitHub, Discord or the
+						<a href="/contact">contact page</a>.
+					</p>
 				</div>
 			</section>
 		</div>

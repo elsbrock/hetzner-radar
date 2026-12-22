@@ -76,7 +76,7 @@ export const handleError: HandleServerError = async ({ error, event, kind }) => 
 	);
 
 	return {
-		message: 'Whoops! ' + (error instanceof Error ? error.message : 'An unexpected error occurred'), // Use error.message for clarity
+		message: error instanceof Error ? error.message : 'An unexpected error occurred', // Use error.message for clarity
 		errorId
 	};
 };

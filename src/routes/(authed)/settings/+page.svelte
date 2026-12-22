@@ -332,8 +332,8 @@
 				undone.
 			</p>
 			{#snippet footer()}
-				<Button autofocus onclick={() => (confirmOpen = false)}>I changed my mind</Button>
-				<Button variant="danger" onclick={confirmDelete}>Yes, I'm sure</Button>
+				<Button autofocus onclick={() => (confirmOpen = false)}>Cancel</Button>
+				<Button variant="danger" onclick={confirmDelete}>Delete account</Button>
 			{/snippet}
 		</Dialog>
 	{:else}
