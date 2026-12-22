@@ -1,4 +1,12 @@
 User-agent: *
 Allow: /
+Disallow: /imprint
+
+# These may fetch /imprint, only to see its noindex: an address they cannot
+# fetch can still be listed when other pages link to it.
+User-agent: Googlebot
+User-agent: Bingbot
+Content-Signal: search=yes,ai-train=no,use=reference
+Allow: /
 
 Sitemap: https://radar.iodev.org/sitemap.xml

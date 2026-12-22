@@ -18,6 +18,7 @@ const PAGES = [
 	'/changelog',
 	'/contact',
 	'/privacy',
+	'/imprint',
 	'/terms',
 	'/auth/login'
 ];

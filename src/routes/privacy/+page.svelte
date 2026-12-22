@@ -1,273 +1,255 @@
 <script lang="ts">
 	import Seo from '#lib/components/shell/Seo.svelte';
+	import { OPERATOR } from '#lib/operator.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 </script>
 
 <Seo
 	title="Privacy Policy"
-	description="How Server Radar handles your data: local browser storage for filters and settings, optional accounts via magic link, and what alert emails contain."
+	description="What data Server Radar processes, why, on what legal basis, who receives it, how long it is kept, and your rights under the GDPR."
 	path="/privacy"
 />
 
 <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-	<PageHeader title="Privacy Policy" />
+	<PageHeader title="Privacy Policy">
+		<p class="text-sm text-ink-3">Last updated: December 22, 2026</p>
+	</PageHeader>
 
 	<div class="max-w-3xl pt-8">
 		<div class="prose-ui">
 			<section>
 				<p>
-					This Privacy Policy outlines how <strong>Server Radar</strong> collects, uses, and protects
-					your data. By using Server Radar, you agree to the practices described in this policy.
+					You can use Server Radar without an account. An account is needed only for alerts. We show
+					no advertising and do not sell your data.
 				</p>
 			</section>
 
 			<section>
-				<h2>1. Information We Collect</h2>
-
-				<h3>1.1. Your Data on Your Device</h3>
+				<h2>1. Who is responsible</h2>
 				<p>
-					When you use Server Radar, we store certain settings and preferences directly on your
-					device using localStorage. This enhances your experience by remembering your preferences
-					and settings.
-				</p>
-				<ul>
-					<li>
-						<strong>What We Store:</strong> Website settings, such as the theme and how prices are shown.
-					</li>
-					<li>
-						<strong>Your Control:</strong> You can change these settings at any time, and delete them
-						by clearing this site's data in your browser.
-					</li>
-				</ul>
-
-				<h3>1.2. Account Information</h3>
-				<p>
-					To access certain features like alerting, users can create an account by signing in via a
-					magic link sent to their email address.
-				</p>
-				<ul>
-					<li>
-						<strong>Sign-Up Process:</strong> Users can sign in using a magic link sent to their email.
-						No password is required.
-					</li>
-					<li>
-						<strong>Data Collected:</strong> Only the user's email address is collected for authentication
-						purposes and to send alerting emails if opted in.
-					</li>
-					<li>
-						<strong>Email Usage:</strong> Email addresses are used solely for authentication and sending
-						alert notifications. We do not share or sell your email address to any third parties.
-					</li>
-					<li>
-						<strong>Opt-In Emails:</strong> Receiving alerting emails is entirely optional. Users can
-						choose to opt-in or opt-out at any time.
-					</li>
-					<li>
-						<strong>Links in Alert Emails:</strong> An alert email has a link to keep its alerts watching
-						or stop them without signing in. When you use it, we store what you chose, such as that you
-						got a server, to learn whether alerts help. Whoever has the email can use its link for 30
-						days.
-					</li>
-					<li>
-						<strong>Account Deletion:</strong> Users have the ability to delete their account at any time
-						via self-service. Deleting your account will also remove all associated data from our servers.
-					</li>
-				</ul>
-
-				<h3>1.3. Information Automatically Collected</h3>
-
-				<h4 class="mt-6 mb-2 font-semibold text-ink">Hosted on Cloudflare Pages</h4>
-				<p>
-					Server Radar is now hosted on <a href="https://www.cloudflare.com/" class="link">
-						Cloudflare Pages
-					</a>. Cloudflare may automatically collect certain information when you visit our site,
-					including:
-				</p>
-				<ul>
-					<li>
-						<strong>IP Address:</strong> Helps us understand where our visitors are coming from.
-					</li>
-					<li>
-						<strong>Browser Type & Operating System:</strong> Assists in optimizing the website's performance
-						across different devices and browsers.
-					</li>
-				</ul>
-				<p>
-					For more details, please refer to
-					<a href="https://www.cloudflare.com/privacypolicy" class="link">
-						Cloudflare's Privacy Policy
-					</a>.
-				</p>
-
-				<h4 class="mt-6 mb-2 font-semibold text-ink">Cloudflare Web Analytics</h4>
-				<p>
-					We utilize
-					<a href="https://www.cloudflare.com/products/web-analytics/" class="link">
-						Cloudflare Web Analytics
-					</a>
-					to gain further insights into how visitors interact with Server Radar.
-				</p>
-				<ul>
-					<li>
-						<strong>Data Collected:</strong> Usage statistics such as page views and user interactions
-						without storing personal data.
-					</li>
-					<li>
-						<strong>Privacy Commitment:</strong> Cloudflare Web Analytics is designed to respect user
-						privacy by not collecting personally identifiable information.
-					</li>
-					<li>
-						<strong>Data Storage:</strong> All analytics data is securely stored in accordance with Cloudflare's
-						policies, which comply with GDPR regulations.
-					</li>
-				</ul>
-				<p>
-					Learn more about Cloudflare Web Analytics' privacy practices
-					<a href="https://developers.cloudflare.com/web-analytics/privacy/" class="link">here</a>.
+					The controller under the General Data Protection Regulation (GDPR) is the operator of
+					Server Radar. Name and postal address are in the <a href="/imprint">imprint</a>. Email:
+					<a href="mailto:{OPERATOR.email}">{OPERATOR.email}</a>.
 				</p>
 			</section>
 
 			<section>
-				<h2>2. Cookies</h2>
+				<h2>2. When you visit the site</h2>
+
+				<h3>Delivering and protecting the site</h3>
 				<p>
-					We respect your privacy and do not set any cookies on your browser when you visit Server
-					Radar. This means we do not track your browsing activities across other websites.
+					The site runs on Cloudflare. Each request carries technical data: your IP address, the
+					time, the address requested, the referring page, and your browser and operating system. We
+					need it to deliver the site, find faults and fend off abuse. For example, we limit how
+					often one network can ask for a sign-in code. Our request logs are kept for up to 7 days.
+					Your browser may also report failed connections to Cloudflare.
+				</p>
+				<p>
+					Legal basis: Art. 6(1)(f) GDPR. Our legitimate interest is a site that is secure and
+					works.
+				</p>
+
+				<h3>Visitor statistics</h3>
+				<p>
+					We use Cloudflare Web Analytics to see which pages are used and how fast they load. Your
+					browser loads a script from Cloudflare and sends it the page address, the referring page,
+					loading times and technical data about the browser. According to Cloudflare, it stores
+					nothing on your device and does not fingerprint visitors to show these statistics.
+				</p>
+				<p>
+					Legal basis: Art. 6(1)(f) GDPR. Our legitimate interest is improving the site with
+					aggregate figures.
 				</p>
 			</section>
 
 			<section>
-				<h2>3. How We Use Your Information</h2>
-				<p>The information we collect is used solely to enhance your experience on Server Radar:</p>
+				<h2>3. Cookies and storage on your device</h2>
 				<ul>
 					<li>
-						<strong>Performance Monitoring:</strong> Ensuring the website runs smoothly and efficiently.
+						<strong>Session cookie:</strong> set only when you sign in, to keep you signed in. It lasts
+						30 days, is renewed while you use the site, and is deleted when you sign out.
 					</li>
 					<li>
-						<strong>User Experience Improvement:</strong> Understanding how you interact with the site
-						to make it more user-friendly.
-					</li>
-					<li>
-						<strong>Alerting Services:</strong> Providing alert notifications based on your preferences
-						if you opt-in.
-					</li>
-					<li>
-						<strong>Analytics:</strong> Analyzing usage patterns to improve our services using Cloudflare
-						Web Analytics.
-					</li>
-					<li>
-						<strong>No Commercial Use:</strong> We do not use your data for advertising or share it with
-						third parties.
-					</li>
-				</ul>
-				<p>
-					Additionally, the search filters you save locally help us provide a more tailored
-					experience based on your preferences.
-				</p>
-			</section>
-
-			<section>
-				<h2>4. Data Retention and Deletion</h2>
-				<p>
-					We retain your personal data only for as long as necessary to provide you with our
-					services or to comply with legal obligations:
-				</p>
-				<ul>
-					<li>
-						<strong>Account Data:</strong> Your email address and associated account information are retained
-						until you choose to delete your account.
-					</li>
-					<li>
-						<strong>Deletion:</strong> You can delete your account and all associated data at any time
-						via our self-service interface.
-					</li>
-				</ul>
-			</section>
-
-			<section>
-				<h2>5. Third-Party Services</h2>
-				<p>
-					Our website may contain links to third-party websites or services. Please note that this
-					Privacy Policy does not cover the practices of these external sites. We encourage you to
-					review the privacy policies of any third parties you interact with through Server Radar.
-				</p>
-			</section>
-
-			<section>
-				<h2>6. Your Privacy Rights</h2>
-				<p>Under the GDPR, you have certain rights regarding your personal data:</p>
-				<ul>
-					<li>
-						<strong>Right to Access:</strong> You can request access to the personal data we hold about
-						you.
-					</li>
-					<li>
-						<strong>Right to Rectification:</strong> You can request correction of any inaccurate personal
+						<strong>Settings (localStorage):</strong> your theme, country for VAT, currency, IPv4 price
+						setting and the last news you dismissed. They stay in your browser until you clear this site's
 						data.
 					</li>
+				</ul>
+				<p>
+					Both are strictly necessary for functions you ask for, so they need no consent (§ 25(2)
+					no. 2 TDDDG). We set no advertising or tracking cookies.
+				</p>
+			</section>
+
+			<section>
+				<h2>4. When you have an account</h2>
+				<p>We process:</p>
+				<ul>
 					<li>
-						<strong>Right to Erasure:</strong> You can request deletion of your personal data, which can
-						be done through our account deletion feature.
+						<strong>Account:</strong> your email address, a name derived from it for some older accounts,
+						and when the account was created.
 					</li>
 					<li>
-						<strong>Right to Restrict Processing:</strong> You can request that we limit the processing
-						of your personal data.
+						<strong>Sign-in:</strong> the one-time codes we email you, and for each session its times,
+						IP address and browser. Before we send a code, we check through Cloudflare's DNS service that
+						the domain of your address accepts mail. Only the domain is sent.
 					</li>
 					<li>
-						<strong>Right to Data Portability:</strong> You can request a copy of your personal data in
-						a structured, commonly used format.
+						<strong>Alerts:</strong> your alerts, their history, the servers that matched and your notification
+						settings, including any Discord or webhook address you enter.
 					</li>
 					<li>
-						<strong>Right to Object:</strong> You can object to the processing of your personal data for
-						certain purposes.
+						<strong>Connected apps:</strong> if you connect an AI assistant or other app over MCP, which
+						app it is, what you allowed and its access tokens.
 					</li>
 				</ul>
 				<p>
-					To exercise any of these rights, please contact us using the information provided in the
-					"Contact Us" section below.
+					Legal basis: Art. 6(1)(b) GDPR, the contract for your account. For the IP address and
+					browser of a session it is Art. 6(1)(f) GDPR: our legitimate interest is protecting
+					accounts from misuse. You are not obliged to give us your email address, but without it we
+					cannot provide an account or alerts.
+				</p>
+
+				<h3>Links in alert emails</h3>
+				<p>
+					An alert email has a link to keep its alerts watching or stop them without signing in.
+					Whoever has the email can use the link for 30 days, so take care when forwarding it. We
+					carry out your choice under Art. 6(1)(b) GDPR. We also store your answer, such as that you
+					got a server, to learn whether alerts help. That is our legitimate interest under Art.
+					6(1)(f) GDPR.
 				</p>
 			</section>
 
 			<section>
-				<h2>7. Security of Your Data</h2>
+				<h2>5. When you contact us</h2>
 				<p>
-					We implement appropriate technical and organizational measures to protect your personal
-					data against unauthorized access, loss, or destruction. However, no method of transmission
-					over the internet or electronic storage is completely secure, and we cannot guarantee
-					absolute security.
+					If you write to us, we process your message and contact details to answer you (Art.
+					6(1)(b) GDPR if it concerns your account, otherwise Art. 6(1)(f) GDPR, our legitimate
+					interest in answering). GitHub and Discord process what you post there under their own
+					privacy policies.
 				</p>
 			</section>
 
 			<section>
-				<h2>8. Open Source Commitment</h2>
+				<h2>6. Who receives your data</h2>
+				<ul>
+					<li>
+						<strong>Cloudflare, Inc.</strong>, 101 Townsend St., San Francisco, CA 94107, USA, hosts
+						the site and its database, sends our emails and provides the visitor statistics, as our
+						processor (Art. 28 GDPR). See
+						<a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.
+					</li>
+					<li>
+						<strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany, rents us the
+						server that passes emails you send us on to our mail server, as our processor. It stores
+						no messages.
+					</li>
+					<li>
+						<strong>Discord or your webhook's operator</strong> receives the content of your alerts, only
+						if you enter such an address.
+					</li>
+					<li>
+						<strong>Apps you connect</strong> can read and change your alerts within what you
+						allowed. You can disconnect them in your <a href="/settings">settings</a>.
+					</li>
+				</ul>
 				<p>
-					Server Radar is an open-source project, and our source code is publicly available on
-					<a href="https://github.com/elsbrock/hetzner-radar" class="link">GitHub</a>. We believe in
-					transparency and invite you to review our code or contribute to its development.
+					Otherwise we pass on personal data only where the law requires it or where it is needed to
+					establish or defend legal claims.
 				</p>
 			</section>
 
 			<section>
-				<h2>9. Changes to This Privacy Policy</h2>
+				<h2>7. Transfers outside the EU</h2>
 				<p>
-					We may update this Privacy Policy periodically to reflect changes in our practices or for
-					other operational, legal, or regulatory reasons. Any updates will be posted on this page
-					with a revised "Last Updated" date.
+					Cloudflare may process data in the USA and other countries. It is certified under the
+					EU-U.S. Data Privacy Framework, for which the European Commission has decided that
+					protection is adequate (Art. 45 GDPR). Where that does not apply, its data processing
+					terms include the EU standard contractual clauses (Art. 46(2)(c) GDPR). You can read them
+					in
+					<a href="https://www.cloudflare.com/cloudflare-customer-dpa/">
+						Cloudflare's data processing addendum
+					</a>.
 				</p>
 				<p>
-					Your continued use of Server Radar after any changes indicates your acceptance of the
-					updated policy.
+					If you enter a Discord or webhook address, or connect an app, your alert data goes where
+					that service is, which can be outside the EU. We send it there because you asked us to
+					(Art. 49(1)(b) GDPR).
 				</p>
 			</section>
 
 			<section>
-				<h2>10. Contact</h2>
+				<h2>8. How long we keep it</h2>
+				<ul>
+					<li><strong>Request logs:</strong> up to 7 days.</li>
+					<li>
+						<strong>Sign-in codes:</strong> valid for 15 minutes, and removed afterwards during later
+						sign-ins.
+					</li>
+					<li>
+						<strong>Sessions:</strong> valid for 30 days unless renewed. The record of an expired session
+						can remain until you delete your account.
+					</li>
+					<li>
+						<strong>Account, alerts, alert history and answers from alert emails:</strong> until you delete
+						your account. You can delete a single alert at any time; its history stays until then.
+					</li>
+					<li>
+						<strong>Messages to us:</strong> until your matter is settled, or longer where the law requires
+						it.
+					</li>
+				</ul>
 				<p>
-					For questions about this Privacy Policy or data practices, please use the
-					<a href="/contact" class="link">Contact Page</a>.
+					Deleting your account in the <a href="/settings">settings</a> removes it and everything attached
+					to it from our database at once. Database backups expire within 30 days.
 				</p>
 			</section>
 
-			<p class="text-sm text-ink-3">Last Updated: November 4th, 2024</p>
+			<section>
+				<h2>9. Your rights</h2>
+				<p>You have the right to:</p>
+				<ul>
+					<li>access your data (Art. 15 GDPR),</li>
+					<li>have it corrected (Art. 16 GDPR),</li>
+					<li>have it erased (Art. 17 GDPR),</li>
+					<li>have its processing restricted (Art. 18 GDPR), and</li>
+					<li>receive it in a portable format (Art. 20 GDPR).</li>
+				</ul>
+				<p>
+					You can export your data and delete your account yourself in the
+					<a href="/settings">settings</a>. For anything else, write to
+					<a href="mailto:{OPERATOR.email}">{OPERATOR.email}</a>.
+				</p>
+
+				<h3>Right to object (Art. 21 GDPR)</h3>
+				<p>
+					<strong>
+						Where we process your data on the basis of legitimate interests (Art. 6(1)(f) GDPR), you
+						can object at any time on grounds relating to your particular situation. We then stop,
+						unless we have compelling legitimate grounds that override your interests, or need the
+						data for legal claims.
+					</strong>
+				</p>
+
+				<h3>Right to complain</h3>
+				<p>
+					You can complain to a data protection supervisory authority, in particular where you live
+					or work, or where you think the infringement took place (Art. 77 GDPR).
+				</p>
+			</section>
+
+			<section>
+				<h2>10. No automated decisions</h2>
+				<p>We make no automated decisions about you and do no profiling (Art. 22 GDPR).</p>
+			</section>
+
+			<section>
+				<h2>11. Changes</h2>
+				<p>
+					We update this policy when what we do with data changes. The current version is always on
+					this page, with its date.
+				</p>
+			</section>
 		</div>
 	</div>
 </div>

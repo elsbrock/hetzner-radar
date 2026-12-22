@@ -19,6 +19,7 @@
 			links: [
 				{ href: '/privacy', label: 'Privacy' },
 				{ href: '/terms', label: 'Terms' },
+				{ href: '/imprint', label: 'Imprint' },
 				{ href: '/contact', label: 'Contact' }
 			]
 		}

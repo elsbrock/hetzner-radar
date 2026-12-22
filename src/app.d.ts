@@ -72,6 +72,8 @@ declare global {
 		BETTER_AUTH_SECRET?: string;
 		BETTER_AUTH_URL?: string;
 		VITE_BUILD_STAMP?: string;
+		/** Secret: the operator's name and postal address for /imprint, the lines separated by commas. */
+		OPERATOR_ADDRESS?: string;
 		OTLP_ENDPOINT?: string;
 		OTLP_AUTH_TOKEN?: string;
 	}

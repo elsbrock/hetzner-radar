@@ -12,7 +12,7 @@ export const GET: RequestHandler = async () => {
 	return await sitemap.response({
 		origin: 'https://radar.iodev.org',
 		// Account pages and the page behind an alert email's link carry noindex, and
-		// the design gallery is for contributors.
+		// the design gallery is for contributors. The imprint is kept out of search engines.
 		// Patterns match route paths with layout groups such as (authed) removed.
 		excludeRoutePatterns: [
 			/^\/auth\//,
@@ -20,7 +20,8 @@ export const GET: RequestHandler = async () => {
 			/^\/alerts$/,
 			/^\/cloud-alerts$/,
 			/^\/settings$/,
-			/^\/design$/
+			/^\/design$/,
+			/^\/imprint$/
 		],
 		paramValues: {
 			'/servers/cpu/[slug]': cpuSlugs
