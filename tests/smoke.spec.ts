@@ -564,7 +564,10 @@ test('Back closes a window and stays on the page', async ({ page }) => {
 	await expect.poll(inEntry).toBe(false);
 
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.getByRole('button', { name: 'More', exact: true }).click();
+	// A double tap on "More" does not reach the button that appears under it.
+	await page.getByRole('button', { name: 'More', exact: true }).dblclick({ delay: 40 });
+	await page.waitForTimeout(600);
+	await expect(dialog.getByRole('heading', { name: 'Server Radar' })).toBeVisible();
 	await dialog.getByRole('button', { name: /^Prices/ }).click();
 	await closes('Price display');
 

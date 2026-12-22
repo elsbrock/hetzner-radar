@@ -19,6 +19,11 @@
 	let menuOpen = $state(false);
 	let pricesOpen = $state(false);
 
+	let menuOpenedAt = 0;
+	$effect(() => {
+		if (menuOpen) menuOpenedAt = performance.now();
+	});
+
 	function active(href: string) {
 		return isActive(page.url.pathname, href);
 	}
@@ -137,6 +142,8 @@
 		<Button
 			class="w-full"
 			onclick={() => {
+				// It appears where "More" was: the second half of a double tap is not for it.
+				if (performance.now() - menuOpenedAt < 500) return;
 				menuOpen = false;
 				pricesOpen = true;
 			}}
