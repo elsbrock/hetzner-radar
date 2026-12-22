@@ -157,7 +157,7 @@
 						<a href="https://docs.hetzner.com/robot/general/server-auction-faqs/" rel="noopener">
 							explains this in its FAQ
 						</a>, but doesn’t say how low a price can go. The time of the next drop is public: each
-						auction server on Server Radar shows it.
+						auction server on Server Radar shows it, unless its price is final.
 					</p>
 					<p>
 						The drops are small. We looked at about 25,000 auction listings from September to
@@ -317,9 +317,9 @@
 						most servers are gone by then.
 					</p>
 					<p>
-						Waiting for the next one of its kind often does. In the same data, 9 times in 10 a
-						server with the same CPU, memory and drives was newly listed within a week of one going.
-						So:
+						But missing one is rarely final. In the same data, 9 times in 10 a server with the same
+						CPU, memory and drives was newly listed within a week. It isn’t necessarily cheaper, so
+						what matters is how today’s price compares with the usual one:
 					</p>
 					<ul>
 						<li>
@@ -344,7 +344,8 @@
 					</p>
 					<p>
 						<a href="/cloud-status">Cloud availability</a> shows which type is in stock where, checked
-						every minute. Pick a type or location to see its history, which tells you what to do:
+						every minute. Pick the cell for a type and a location to see how often it came back in the
+						last 30 days and how long it stayed:
 					</p>
 					<ul>
 						<li>
@@ -358,23 +359,27 @@
 					<h2>Alerts</h2>
 					<p>
 						Alerts are free and need an account, which only takes an email address. They reach you
-						by email, Discord or webhook, usually within minutes.
+						by email, Discord or webhook, usually within minutes. For Discord or a webhook, enter
+						its address in your <a href="/settings">settings</a> first.
 					</p>
 					<ul>
 						<li>
 							<strong>Price alerts</strong> fire when a server matches your search at your price or
-							less. Set up a <a href="/analyze">search</a>, press “Alert me” and name the price.
+							less. Set up a <a href="/analyze">search</a>, press “Alert me” and name the price. To
+							watch for a server like one that is listed, open that server and press “Alert me”
+							there.
 						</li>
 						<li>
 							<strong>Cloud alerts</strong> fire when a server type becomes available, or sells out,
-							in the locations you choose. Set them up under
+							in the locations you choose. Press “Create cloud alert” under
 							<a href="/cloud-status">Cloud availability</a>.
 						</li>
 					</ul>
 					<p>
-						An alert fires once, unless you ask it to keep watching for 30 days. Then emails are
-						limited: up to three a day for a price alert, and one every 8 hours for a cloud alert.
-						Discord and webhooks have no limit.
+						An alert fires once: a price alert then closes, and a cloud alert pauses until you
+						re-arm it. You can also ask it to keep watching for 30 days. Emails are then limited: up
+						to three a day for a price alert, and one every 8 hours for a cloud alert. Discord and
+						webhooks have no limit.
 					</p>
 				</section>
 
@@ -396,12 +401,13 @@
 					<ul>
 						<li><strong>Searching</strong> needs no account.</li>
 						<li>
-							<strong>Managing alerts</strong> does. You sign in and approve what the assistant may
-							do, and can withdraw that in your <a href="/settings">settings</a>.
+							<strong>Managing alerts</strong> does. The alert tools appear once you connect your
+							account in the assistant’s connector settings, where you approve what it may do. You
+							can withdraw that in your <a href="/settings">settings</a>.
 						</li>
 						<li>
-							<strong>Prices</strong> are before VAT and include the IPv4 address, in searches and in
-							alerts.
+							<strong>Prices</strong> for auction servers are before VAT and include the IPv4 address.
+							Cloud prices list the address separately.
 						</li>
 					</ul>
 				</section>
