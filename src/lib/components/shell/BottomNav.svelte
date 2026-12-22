@@ -19,7 +19,7 @@
 
 	/** The pages that are only in the sheet. */
 	const inMore = $derived(
-		['/servers/cpu', '/statistics', '/settings'].some((href) => isActive(page.url.pathname, href))
+		['/servers/cpu', '/statistics'].some((href) => isActive(page.url.pathname, href))
 	);
 
 	const item =

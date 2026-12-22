@@ -50,7 +50,8 @@ phone they go two a row, and a value shrinks only when its characters would not 
 `src/routes/servers/cpu/+page.svelte` is a short, complete example to start a new page from.
 
 **Navigation** is in the header from `sm` up, behind its menu button below `lg`. Phones have it at
-the bottom (`BottomNav`): Search, Deals, Cloud, Alerts, and "More" for the rest. The header
+the bottom (`BottomNav`): Search, Deals, Cloud, Alerts, and "More" for the rest and
+the theme. The account (or "Sign in") is top right. The header
 scrolls away there, so a page's own sticky bar sits at `top-0 sm:top-14`. Anything fixed to the
 bottom of the window stays clear of the bar with `var(--bottom-nav)`, which is 0 from `sm` up.
 

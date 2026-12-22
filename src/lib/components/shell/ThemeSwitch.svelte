@@ -5,6 +5,8 @@
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import { prefs, type Theme } from '#lib/prefs.svelte.ts';
 
+	let { class: className = '' }: { class?: string } = $props();
+
 	/** Cycles system → light → dark. */
 	const next: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' };
 	const labels: Record<Theme, string> = {
@@ -21,7 +23,7 @@
 
 <IconButton
 	label="{labels[prefs.theme]} (click to change)"
-	class="hover:bg-surface-2"
+	class="hover:bg-surface-2 {className}"
 	onclick={cycle}
 >
 	{#if prefs.theme === 'light'}

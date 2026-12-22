@@ -4,9 +4,11 @@
 	import Menu from '@lucide/svelte/icons/menu';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Settings from '@lucide/svelte/icons/settings';
+	import User from '@lucide/svelte/icons/user';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import BottomNav from './BottomNav.svelte';
 	import Logo from './Logo.svelte';
@@ -73,7 +75,7 @@
 				<span class="figure text-ink">{prefs.currency === 'EUR' ? '€' : '$'}</span>
 				{prefs.vatLabel}{prefs.includeIpv4 ? ' · IPv4' : ''}
 			</button>
-			<ThemeSwitch />
+			<ThemeSwitch class="max-sm:hidden" />
 			{#if signedIn}
 				<IconButton label="Alerts" href="/alerts" class="hover:bg-surface-2 max-sm:hidden">
 					<Bell class="size-4" />
@@ -81,9 +83,11 @@
 				<IconButton
 					label="Account settings"
 					href="/settings"
-					class="hover:bg-surface-2 max-sm:hidden"
+					aria-current={active('/settings') ? 'page' : undefined}
+					class="hover:bg-surface-2 max-sm:aria-[current=page]:text-accent"
 				>
-					<Settings class="size-4" />
+					<Settings class="size-4 max-sm:hidden" />
+					<User class="size-5 sm:hidden" />
 				</IconButton>
 			{:else}
 				<Button size="sm" href="/auth/login" class="ml-1">Sign in</Button>
@@ -127,8 +131,11 @@
 			<a href="/alerts" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2 max-sm:hidden">
 				Alerts
 			</a>
-			<a href="/settings" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2">Settings</a>
-			<form method="POST" action="/auth/logout">
+			<a href="/settings" class="rounded-md px-2 py-2.5 text-ink hover:bg-surface-2 max-sm:hidden">
+				Settings
+			</a>
+			<!-- On phones the account is top right, and signing out is on its page. -->
+			<form method="POST" action="/auth/logout" class="max-sm:hidden">
 				<button
 					type="submit"
 					class="w-full rounded-md px-2 py-2.5 text-left text-ink hover:bg-surface-2"
@@ -138,7 +145,20 @@
 			</form>
 		{/if}
 	</nav>
-	<div class="mt-4 border-t border-line pt-4">
+	<div class="mt-4 grid gap-4 border-t border-line pt-4">
+		<div class="flex items-center justify-between gap-4 sm:hidden">
+			<span class="text-sm text-ink">Theme</span>
+			<Segmented
+				label="Theme"
+				bind:value={prefs.theme}
+				onchange={() => prefs.save()}
+				options={[
+					{ value: 'system', label: 'System' },
+					{ value: 'light', label: 'Light' },
+					{ value: 'dark', label: 'Dark' }
+				]}
+			/>
+		</div>
 		<Button
 			class="w-full"
 			onclick={() => {

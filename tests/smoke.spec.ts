@@ -592,6 +592,8 @@ test('a phone has its navigation at the bottom', async ({ page }) => {
 	await nav.getByRole('button', { name: 'More', exact: true }).click();
 	const sheet = page.getByRole('dialog');
 	await expect(sheet.getByRole('link', { name: 'Cloud' })).toBeHidden();
+	await sheet.getByText('Dark', { exact: true }).click();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	await sheet.getByRole('link', { name: 'Statistics' }).click();
 	await expect(page).toHaveURL(/\/statistics$/);
 	await expect(sheet).toBeHidden();
