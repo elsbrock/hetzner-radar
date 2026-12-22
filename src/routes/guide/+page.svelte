@@ -3,13 +3,13 @@
 	import Seo from '#lib/components/shell/Seo.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
-	const pageTitle = 'Hetzner Server Auction Guide — How It Works';
+	const pageTitle = 'How the Hetzner Server Auction Works: Prices & Timing';
 	const pageDescription =
 		'How the Hetzner server auction works, what happened to prices in 2026, and how to use Server Radar to search listings, track availability, and set alerts.';
 	const canonical = 'https://radar.iodev.org/guide';
 	const ogImage = 'https://radar.iodev.org/og.png';
 	const datePublished = '2026-07-23T12:00:00+02:00';
-	const dateModified = '2026-07-23T12:00:00+02:00';
+	const dateModified = '2026-12-22T12:00:00+01:00';
 
 	const sections = [
 		{ id: 'auction', label: 'How the auction works' },
