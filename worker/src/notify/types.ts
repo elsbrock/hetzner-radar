@@ -1,17 +1,23 @@
 /** Who gets a notification, and which channels the user enabled for it. */
 
-export type ChannelName = 'email' | 'discord' | 'webhook';
+import type { PushTarget } from './push';
+
+export type ChannelName = 'email' | 'discord' | 'webhook' | 'push';
 
 export interface Recipient {
 	email: string | null;
 	discordWebhookUrl: string | null;
 	webhookUrl: string | null;
+	browsers: PushTarget[];
 }
 
 export interface ChannelPrefs {
 	email: boolean;
 	discord: boolean;
 	webhook: boolean;
+	push: boolean;
+	/** An email may stand in when push is on and nothing got through, although email is off. */
+	emailIfUnreached: boolean;
 }
 
 export interface PriceAlertEvent {
@@ -62,18 +68,39 @@ export interface CloudMatch {
 		keepUntil: string | null;
 	};
 	change: CloudChange;
+	/** Told by push when it happened; now it is only the email's turn. */
+	pushedBefore?: boolean;
 }
 
 /**
  * `emailToken`: the email's link to keep its alerts watching or stop them,
  * stored before sending. Without one, the email points at the alerts page.
+ * `pushId`: the stored `push_message`, which a click on the notification names.
  */
 export type Notification =
-	| { kind: 'price-alert'; recipient: Recipient; channels: ChannelPrefs; alert: PriceAlertEvent; emailToken?: string | null }
-	| { kind: 'cloud-availability'; recipient: Recipient; channels: ChannelPrefs; matches: CloudMatch[]; emailToken?: string | null };
+	| {
+			kind: 'price-alert';
+			recipient: Recipient;
+			channels: ChannelPrefs;
+			alert: PriceAlertEvent;
+			emailToken?: string | null;
+			pushId?: string | null;
+	  }
+	| {
+			kind: 'cloud-availability';
+			recipient: Recipient;
+			channels: ChannelPrefs;
+			matches: CloudMatch[];
+			emailToken?: string | null;
+			pushId?: string | null;
+	  };
 
 export interface ChannelResult {
 	channel: ChannelName;
 	success: boolean;
 	error?: string;
+	/** Push: how many browsers' push services took the message. */
+	accepted?: number;
+	/** Push: endpoints of browsers that no longer take notifications. */
+	gone?: string[];
 }

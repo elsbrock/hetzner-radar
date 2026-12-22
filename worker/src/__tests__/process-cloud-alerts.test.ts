@@ -50,6 +50,7 @@ beforeEach(() => {
 		email: vi.fn(async (to, message) => void sent.push(`${to}: ${message.text}`)),
 		discord: vi.fn(async () => true),
 		webhook: vi.fn(async () => true),
+		push: vi.fn(async () => ({ status: 'accepted' as const })),
 	};
 	vi.spyOn(console, 'error').mockImplementation(() => undefined);
 	vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -320,5 +321,108 @@ describe('the link in its email', () => {
 		addAlert({ id: 'd', user: 'u2', email: 0, discord: 1 });
 		await run(change());
 		expect(all('SELECT token FROM alert_email_link')).toEqual([]);
+	});
+});
+
+describe('an alert with browser notifications', () => {
+	const addPushAlert = (options: Parameters<typeof addAlert>[0] = {}) => {
+		addAlert(options);
+		db.prepare('UPDATE cloud_availability_alert SET push_notifications = 1 WHERE id = ?').run(options.id ?? 'a');
+	};
+	const pushes = () => vi.mocked(deliverers.push).mock.calls.map(([, message]) => message.payload.title);
+	const missed = () => all('SELECT missed FROM cloud_availability_alert')[0].missed;
+	const history = () => all('SELECT id FROM cloud_alert_history');
+
+	beforeEach(() => {
+		db.exec(
+			"INSERT INTO push_subscription (endpoint, user_id, p256dh, auth, label) VALUES ('https://push.example.com/1', 'u1', 'k', 'a', 'Firefox')",
+		);
+	});
+
+	it('is pushed and emailed, and pauses', async () => {
+		addPushAlert();
+		await run(change());
+		expect(pushes()).toEqual(['CAX10 is in stock in FSN1']);
+		expect(sent).toHaveLength(1);
+		expect(armed()).toEqual([]);
+		expect(all('SELECT kind, accepted FROM push_message')).toEqual([{ kind: 'cloud', accepted: 1 }]);
+	});
+
+	it('is pushed while its email waits, which tells it later without a second push', async () => {
+		addPushAlert({ keep: KEEP });
+		await run(change());
+		await run(change());
+		expect(pushes()).toHaveLength(2);
+		expect(sent).toHaveLength(1);
+		expect(missed()).toBe('["10:1"]');
+		expect(history()).toHaveLength(2);
+
+		hoursPass(8);
+		await poll([], [change()]);
+		expect(sent).toHaveLength(2);
+		expect(pushes()).toHaveLength(2);
+		expect(missed()).toBeNull();
+		expect(history()).toHaveLength(2);
+	});
+
+	it('tells old and new in one email after the wait, and pushes only the new', async () => {
+		addPushAlert({ keep: KEEP, types: [10, 20] });
+		await run(change());
+		await run(change());
+		hoursPass(8);
+		await poll([change(20)], [change(), change(20)]);
+		expect(sent).toHaveLength(2);
+		expect(sent[1]).toContain('CAX10');
+		expect(sent[1]).toContain('CAX20');
+		expect(pushes().at(-1)).toBe('CAX20 is in stock in FSN1');
+	});
+
+	it('sends no late email when only push is on and it arrived', async () => {
+		addPushAlert({ keep: KEEP, email: 0 });
+		db.exec("UPDATE cloud_availability_alert SET emailed_at = datetime('now')");
+		await run(change());
+		expect(pushes()).toHaveLength(1);
+		expect(missed()).toBeNull();
+	});
+
+	it('keeps to the wait when an email has to stand in, and then tells', async () => {
+		addPushAlert({ keep: KEEP, email: 0 });
+		deliverers.push = vi.fn(async () => ({ status: 'failed' as const, reason: 'down' }));
+		await run(change());
+		expect(sent).toHaveLength(1);
+		await run(change());
+		expect(sent).toHaveLength(1);
+		expect(missed()).toBe('["10:1"]');
+		hoursPass(8);
+		await poll([], [change()]);
+		expect(sent).toHaveLength(2);
+	});
+
+	it('waits as without push while no browser is subscribed, and is recorded once told', async () => {
+		db.exec('DELETE FROM push_subscription');
+		addPushAlert({ keep: KEEP });
+		await run(change());
+		await run(change());
+		expect(history()).toHaveLength(1);
+		hoursPass(8);
+		await poll([], [change()]);
+		expect(sent).toHaveLength(2);
+		expect(history()).toHaveLength(2);
+	});
+
+	it('leaves an alert without push out of the push about another', async () => {
+		addPushAlert({ id: 'a' });
+		addAlert({ id: 'b', types: [20] });
+		await run(change(), change(20));
+		expect(pushes()).toEqual(['CAX10 is in stock in FSN1']);
+		expect(sent).toHaveLength(2);
+	});
+
+	it('is still told and paused when the push cannot be stored', async () => {
+		addPushAlert();
+		db.exec('DROP TABLE push_message');
+		await run(change());
+		expect(pushes()).toHaveLength(1);
+		expect(armed()).toEqual([]);
 	});
 });

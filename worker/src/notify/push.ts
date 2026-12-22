@@ -4,6 +4,8 @@
  * service. Delivery only; what the message says is up to the caller.
  */
 
+import type { BrowserSubscription } from '@server-radar/core';
+
 const REQUEST_TIMEOUT_MS = 5_000;
 /** A VAPID token may live 24 hours at most. */
 const TOKEN_LIFETIME_S = 12 * 60 * 60;
@@ -11,12 +13,7 @@ const TOKEN_LIFETIME_S = 12 * 60 * 60;
 const MAX_PLAINTEXT = 4096 - 86 - 1 - 16;
 const RECORD_SIZE = 4096;
 
-/** One browser, as `PushSubscription.toJSON()` gives it. Keys are base64url. */
-export interface PushTarget {
-	endpoint: string;
-	p256dh: string;
-	auth: string;
-}
+export type PushTarget = BrowserSubscription;
 
 export interface VapidKeys {
 	/** Uncompressed P-256 point, base64url: what the browser subscribes with. */

@@ -184,7 +184,12 @@ describe('a price of zero in a feed', () => {
 			HETZNER_STANDARD_API_URL: 'https://feed.test/standard',
 			MAIN_APP_URL: 'https://radar.iodev.org',
 		} as unknown as Env;
-		const deliverers = { email: vi.fn(async () => undefined), discord: vi.fn(async () => true), webhook: vi.fn(async () => true) };
+		const deliverers = {
+			email: vi.fn(async () => undefined),
+			discord: vi.fn(async () => true),
+			webhook: vi.fn(async () => true),
+			push: vi.fn(async () => ({ status: 'accepted' as const })),
+		};
 		return { env, deliverers, db };
 	}
 

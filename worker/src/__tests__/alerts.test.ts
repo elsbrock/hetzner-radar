@@ -51,6 +51,8 @@ function alert(overrides: Partial<AlertRow> = {}): AlertRow {
 		email_notifications: 1,
 		discord_notifications: 0,
 		webhook_notifications: 0,
+		push_notifications: 0,
+		has_browser: 0,
 		created_at: '2026-12-01T00:00:00.000Z',
 		keep_until: null,
 		keeps_watching: 0,

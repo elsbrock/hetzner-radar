@@ -13,12 +13,16 @@ import {
 	utcDay,
 	type EngineRpc,
 	type Snapshot,
+	type BrowserSubscription,
 	type TestChannel,
+	type TestNotificationResult,
 } from '@server-radar/core';
 import type { HistoryQuery } from './cloud/history';
 import { readSnapshot } from './auctions/publish';
 import { MAX_SEED_DAYS, seedHistory } from './dev/seed';
 import { isDevelopment, type Env } from './env';
+import { pushTo } from './notify/dispatch';
+import { renderTestPush } from './notify/render';
 import { sendTest } from './notify/test';
 
 export { AuctionImportDO } from './auctions/import-do';
@@ -63,6 +67,18 @@ export default class Engine extends WorkerEntrypoint<Env> implements EngineRpc {
 	/** Settings' Test buttons: the channel's test message to a URL the app validated. */
 	async sendTestNotification(channel: TestChannel, url: string) {
 		return sendTest(channel, url);
+	}
+
+	async getPushKey(): Promise<string | null> {
+		return (this.env.VAPID_PRIVATE_KEY && this.env.VAPID_PUBLIC_KEY) || null;
+	}
+
+	/** Settings' Test button for this browser. */
+	async sendTestPush(browser: BrowserSubscription): Promise<TestNotificationResult> {
+		const result = await pushTo(this.env, browser, renderTestPush());
+		if (result.status === 'accepted') return { success: true };
+		if (result.status === 'gone') return { success: false, gone: true };
+		return { success: false, status: result.httpStatus, reason: result.reason };
 	}
 
 	async fetch(request: Request): Promise<Response> {

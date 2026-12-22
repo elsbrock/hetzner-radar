@@ -72,6 +72,7 @@ beforeEach(() => {
 		email: vi.fn(async (_to, message) => void sent.push(message.text)),
 		discord: vi.fn(async () => true),
 		webhook: vi.fn(async () => true),
+		push: vi.fn(async () => ({ status: 'accepted' as const })),
 	};
 	vi.spyOn(console, 'error').mockImplementation(() => undefined);
 	vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -252,5 +253,108 @@ describe('the link in its email', () => {
 		db.exec('UPDATE price_alert SET email_notifications = 0');
 		await run(listing(11));
 		expect(all('SELECT token FROM alert_email_link')).toEqual([]);
+	});
+});
+
+describe('an alert with browser notifications', () => {
+	const KEEP = "datetime('now', '+30 days')";
+	const addBrowser = (endpoint = 'https://push.example.com/1') =>
+		db
+			.prepare("INSERT INTO push_subscription (endpoint, user_id, p256dh, auth, label) VALUES (?, 'u1', 'k', 'a', 'Firefox')")
+			.run(endpoint);
+	const addPushAlert = ({ keep = 'NULL', email = 1 } = {}) => {
+		addAlert({ keep });
+		db.exec(`UPDATE price_alert SET push_notifications = 1, email_notifications = ${email}`);
+	};
+	/** The alert has sent all its emails of today. */
+	const useUpEmails = () => {
+		for (let i = 0; i < ALERT_EMAILS_PER_DAY; i++) {
+			db.exec(`INSERT INTO price_alert_history (id, alert_id, name, filter, price, vat_rate, trigger_price, user_id, created_at, triggered_at, emailed)
+				VALUES (${500 + i}, 1, 'x', '{}', 100, 0, 50, 'u1', '2026-01-01', current_timestamp, 1)`);
+		}
+	};
+	const failed = async () => ({ status: 'failed' as const, reason: 'down' });
+	const pushes = () => vi.mocked(deliverers.push).mock.calls;
+
+	it('tells every browser and sends the email too', async () => {
+		addBrowser();
+		addBrowser('https://push.example.com/2');
+		addPushAlert();
+		await run(listing(1));
+		expect(pushes().map(([b]) => b.endpoint)).toEqual(['https://push.example.com/1', 'https://push.example.com/2']);
+		expect(deliverers.email).toHaveBeenCalledTimes(1);
+		const [{ id, accepted }] = all('SELECT id, accepted FROM push_message');
+		expect(accepted).toBe(2);
+		expect(pushes()[0][1].payload).toMatchObject({ id, title: '1 server from €51.70', url: '/alerts?view=1000001' });
+		expect(all('SELECT push_notifications, emailed FROM price_alert_history')).toEqual([{ push_notifications: 1, emailed: 1 }]);
+	});
+
+	it('goes on by push once the emails of the day are used up', async () => {
+		addBrowser();
+		addPushAlert({ keep: KEEP });
+		useUpEmails();
+		await run(listing(1));
+		await run(listing(1));
+		expect(pushes()).toHaveLength(1);
+		expect(deliverers.email).not.toHaveBeenCalled();
+	});
+
+	it('is as if it had not fired when no email is left and no browser was reached', async () => {
+		addBrowser();
+		addPushAlert({ keep: KEEP });
+		useUpEmails();
+		deliverers.push = vi.fn(failed);
+		await run(listing(1));
+		expect(all('SELECT id FROM price_alert_history WHERE id > 1000')).toEqual([]);
+		expect(all('SELECT * FROM alert_auction_matches')).toEqual([]);
+
+		deliverers.push = vi.fn(async () => ({ status: 'accepted' as const }));
+		await run(listing(1));
+		expect(pushes()).toHaveLength(1);
+		expect(all('SELECT auction_id FROM alert_auction_matches')).toEqual([{ auction_id: 1 }]);
+	});
+
+	it('waits for the next day when it would close without an email left', async () => {
+		addBrowser();
+		addPushAlert();
+		useUpEmails();
+		await run(listing(1));
+		expect(pushes()).toHaveLength(0);
+		expect(all('SELECT id FROM price_alert')).toHaveLength(1);
+	});
+
+	it.each([
+		['no browser is subscribed', false],
+		['no browser was reached', true],
+	])('sends an email although that is off when %s', async (_, subscribed) => {
+		if (subscribed) addBrowser();
+		addPushAlert({ email: 0 });
+		deliverers.push = vi.fn(failed);
+		await run(listing(1));
+		expect(deliverers.email).toHaveBeenCalledTimes(1);
+	});
+
+	it('sends no email when that is off and a browser was reached', async () => {
+		addBrowser();
+		addPushAlert({ email: 0 });
+		await run(listing(1));
+		expect(pushes()).toHaveLength(1);
+		expect(deliverers.email).not.toHaveBeenCalled();
+	});
+
+	it('forgets a browser that is gone, and keeps the others', async () => {
+		addBrowser();
+		addBrowser('https://push.example.com/gone');
+		addPushAlert();
+		deliverers.push = vi.fn(async (b) => ({ status: b.endpoint.endsWith('gone') ? ('gone' as const) : ('accepted' as const) }));
+		await run(listing(1));
+		expect(all('SELECT endpoint FROM push_subscription')).toEqual([{ endpoint: 'https://push.example.com/1' }]);
+	});
+
+	it('leaves alerts without it alone', async () => {
+		addBrowser();
+		addAlert();
+		await run(listing(1));
+		expect(pushes()).toHaveLength(0);
 	});
 });

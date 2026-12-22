@@ -29,6 +29,25 @@ export interface DiscordPayload {
 	embeds?: DiscordEmbed[];
 }
 
+/** What the site's service worker shows (src/service-worker.ts reads these fields). */
+export interface PushPayload {
+	title: string;
+	body: string;
+	/** Path on the site that a click opens. */
+	url: string;
+	/** A notification replaces the one shown with the same tag. */
+	tag?: string;
+	/** The `push_message` a click reports. */
+	id?: string;
+}
+
+export interface PushMessage {
+	payload: PushPayload;
+	/** Seconds after which it is no longer worth showing. */
+	ttl: number;
+	topic?: string;
+}
+
 /** Body and headers for an outbound webhook request, ready to hand to fetch. */
 export interface WebhookRequest {
 	body: string;
@@ -217,7 +236,7 @@ export function renderEmail(notification: Notification, appUrl: string): EmailMe
 	const link = notification.emailToken ? emailLink(appUrl, notification.emailToken) : null;
 	if (notification.kind === 'price-alert') return priceAlertEmail(notification.alert, appUrl, link);
 	return cloudEmail(
-		notification.matches.filter((m) => m.alert.notify.email),
+		notification.matches.filter((m) => m.alert.notify.email || m.alert.notify.emailIfUnreached),
 		appUrl,
 		link,
 	);
@@ -255,6 +274,55 @@ export function renderDiscord(notification: Notification, appUrl: string): Disco
 	}
 	content += `\n[View current availability status](${cloudStatusLink(appUrl)})`;
 	return { content };
+}
+
+/** Half of the announced servers are gone within 4 minutes, and nearly all within 10. */
+const PRICE_PUSH_TTL = 10 * 60;
+/** Half of the cloud restocks are sold out again within 20 minutes, 82% within an hour. */
+const CLOUD_PUSH_TTL = 30 * 60;
+/** The most cloud changes a push lists. */
+const PUSH_MAX_CHANGES = 4;
+
+/** The push notification; null when push has nothing new to say. */
+export function renderPush(notification: Notification): PushMessage | null {
+	const id = notification.pushId ?? undefined;
+	if (notification.kind === 'price-alert') {
+		const { alertId, firingId, alertName, triggerPrice, servers } = notification.alert;
+		const topic = `price-${alertId}`;
+		return {
+			payload: {
+				title: `${servers.length === 1 ? '1 server' : `${servers.length} servers`} from ${euro(triggerPrice)}`,
+				body: `${servers[0].spec}\n${alertName}`,
+				url: firingLink('', firingId),
+				tag: topic,
+				id,
+			},
+			ttl: PRICE_PUSH_TTL,
+			topic,
+		};
+	}
+
+	const matches = notification.matches.filter((m) => m.alert.notify.push && !m.pushedBefore);
+	if (matches.length === 0) return null;
+	const what = ({ change }: CloudMatch) =>
+		`${change.serverTypeName.toUpperCase()} is ${change.eventType === 'available' ? 'in stock' : 'sold out'} in ${change.locationName.toUpperCase()}`;
+	const alerts = [...new Map(matches.map((m) => [m.alert.id, m.alert])).values()];
+	const names = alerts.map((a) => a.name).join(', ');
+	const listed = matches.slice(0, PUSH_MAX_CHANGES).map(what);
+	if (matches.length > listed.length) listed.push(`…and ${matches.length - listed.length} more`);
+	// Only one alert's news replaces older news: that of several may be about others.
+	const topic = alerts.length === 1 ? alerts[0].id.replace(/[^\w]/g, '').slice(0, 32) : undefined;
+	return {
+		payload: {
+			title: matches.length === 1 ? what(matches[0]) : `Hetzner Cloud: ${matches.length} availability changes`,
+			body: matches.length === 1 ? names : [...listed, names].join('\n'),
+			url: cloudStatusLink(''),
+			tag: topic,
+			id,
+		},
+		ttl: CLOUD_PUSH_TTL,
+		topic,
+	};
 }
 
 /** The JSON envelope for a webhook. */
@@ -302,6 +370,19 @@ export function renderTestDiscord(): DiscordPayload {
 				timestamp: new Date().toISOString(),
 			},
 		],
+	};
+}
+
+/** The push behind Settings' Test button. */
+export function renderTestPush(): PushMessage {
+	return {
+		payload: {
+			title: 'Browser notifications work',
+			body: 'This is a test from Server Radar.',
+			url: '/settings#notifications',
+			tag: 'test',
+		},
+		ttl: 60,
 	};
 }
 

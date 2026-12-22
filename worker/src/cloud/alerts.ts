@@ -2,12 +2,15 @@
  * Cloud availability alerts: match this poll's changes to armed alerts, notify
  * each user once, then record it. An alert pauses when it fires; one that keeps
  * watching stays armed, with time between its emails. What came back into stock
- * in that time and still is afterwards is announced then.
+ * in that time and still is afterwards is announced then. Browsers are told at
+ * once also while the email waits.
  */
 
 import { CLOUD_ALERT_EMAIL_GAP_HOURS } from '@server-radar/core';
+import { hasBrowser, loadBrowsers, pushMessage, pushOutcome } from '../notify/browsers';
 import type { Deliverers } from '../notify/dispatch';
 import { dispatch } from '../notify/dispatch';
+import type { PushTarget } from '../notify/push';
 import type { ChannelPrefs, CloudMatch, Notification, Recipient } from '../notify/types';
 import type { AvailabilityChange } from './hetzner-cloud';
 
@@ -22,6 +25,9 @@ interface CloudAlertRow {
 	email_notifications: number;
 	discord_notifications: number;
 	webhook_notifications: number;
+	push_notifications: number;
+	/** The user has a browser that takes notifications. */
+	has_browser: number;
 	keep_until: string | null;
 	/** `keep_until` lies ahead: the alert stays armed after firing. */
 	keeps_watching: number;
@@ -44,18 +50,26 @@ interface ParsedAlert {
 	notify: ChannelPrefs;
 	/** Discord or a webhook is on and set up. */
 	instant: boolean;
-	/** It can only send an email, and must not yet. */
+	/** Its email is on; `notify.email` is whether it may go out now. */
+	emails: boolean;
+	/** Its email must not go out yet, and no Discord or webhook takes its place. */
+	emailWaits: boolean;
+	/** Push is on and there is a browser to tell. */
+	tellsBrowser: boolean;
+	/** Nothing may go out yet: it has no browser to tell meanwhile. */
 	waits: boolean;
 	/** Pairs that came back into stock while it waited. */
 	missed: string[];
 	keepUntil: string | null;
-	recipient: Recipient;
+	recipient: Omit<Recipient, 'browsers'>;
 }
 
 function parseAlert(row: CloudAlertRow): ParsedAlert {
 	// Only one that keeps watching waits: one that pauses must say so.
 	const emailMustWait = Boolean(row.keeps_watching && row.emailed_recently);
 	const instant = Boolean((row.discord_notifications && row.discord_webhook_url) || (row.webhook_notifications && row.webhook_url));
+	const push = Boolean(row.push_notifications);
+	const emailWaits = emailMustWait && !instant;
 	return {
 		id: row.id,
 		userId: row.user_id,
@@ -67,9 +81,14 @@ function parseAlert(row: CloudAlertRow): ParsedAlert {
 			email: Boolean(row.email_notifications) && !emailMustWait,
 			discord: Boolean(row.discord_notifications),
 			webhook: Boolean(row.webhook_notifications),
+			push,
+			emailIfUnreached: push && !row.email_notifications && !emailMustWait,
 		},
 		instant,
-		waits: emailMustWait && !instant,
+		emails: Boolean(row.email_notifications),
+		emailWaits,
+		tellsBrowser: Boolean(push && row.has_browser),
+		waits: emailWaits && !(push && row.has_browser),
 		missed: row.missed ? (JSON.parse(row.missed) as string[]) : [],
 		keepUntil: row.keeps_watching ? row.keep_until : null,
 		recipient: { email: row.email, discordWebhookUrl: row.discord_webhook_url, webhookUrl: row.webhook_url },
@@ -81,10 +100,10 @@ async function loadArmedAlerts(db: D1Database, onlyMissed: boolean): Promise<Par
 	const { results } = await db
 		.prepare(
 			`SELECT a.id, a.user_id, a.name, a.server_type_ids, a.location_ids, a.alert_on,
-				a.email_notifications, a.discord_notifications, a.webhook_notifications, a.keep_until,
+				a.email_notifications, a.discord_notifications, a.webhook_notifications, a.push_notifications, a.keep_until,
 				(a.keep_until IS NOT NULL AND a.keep_until > current_timestamp) AS keeps_watching,
 				(a.emailed_at IS NOT NULL AND a.emailed_at > datetime('now', ?1)) AS emailed_recently, a.missed,
-				u.email, u.discord_webhook_url, u.webhook_url
+				u.email, u.discord_webhook_url, u.webhook_url, ${hasBrowser('u.id')} AS has_browser
 			FROM cloud_availability_alert a
 			INNER JOIN user u ON a.user_id = u.id
 			WHERE a.is_armed = 1 ${onlyMissed ? 'AND a.missed IS NOT NULL' : 'ORDER BY a.created_at'}`,
@@ -110,22 +129,33 @@ export interface CloudAlertSummary {
 interface Match {
 	alert: ParsedAlert;
 	change: AvailabilityChange;
+	/** Its push went out when it happened, and was recorded; now the email says it. */
+	pushedBefore?: boolean;
+}
+
+/** What is stored about a message before it is sent. */
+interface Stored {
+	emailToken: string | null;
+	pushId: string | null;
 }
 
 /** Sends one message about these matches, which share a user. Returns the results per channel. */
-function notify(matches: Match[], emailToken: string | null, deliverers: Deliverers, appUrl: string) {
-	const cloudMatches: CloudMatch[] = matches.map(({ alert, change }) => ({
+function notify(matches: Match[], stored: Stored, browsers: PushTarget[], deliverers: Deliverers, appUrl: string) {
+	const cloudMatches: CloudMatch[] = matches.map(({ alert, change, pushedBefore }) => ({
 		alert: { id: alert.id, name: alert.name, notify: alert.notify, keepUntil: alert.keepUntil },
 		change,
+		pushedBefore,
 	}));
 	const notification: Notification = {
 		kind: 'cloud-availability',
-		emailToken,
-		recipient: matches[0].alert.recipient,
+		...stored,
+		recipient: { ...matches[0].alert.recipient, browsers },
 		channels: {
 			email: matches.some((m) => m.alert.notify.email),
 			discord: matches.some((m) => m.alert.notify.discord),
 			webhook: matches.some((m) => m.alert.notify.webhook),
+			push: matches.some((m) => m.alert.notify.push),
+			emailIfUnreached: matches.some((m) => m.alert.notify.emailIfUnreached),
 		},
 		matches: cloudMatches,
 	};
@@ -134,23 +164,25 @@ function notify(matches: Match[], emailToken: string | null, deliverers: Deliver
 
 /** What to write once a message is out: its history, and what it means for each alert. */
 function recordStatements(db: D1Database, matches: Match[], emailed: boolean): D1PreparedStatement[] {
-	const history = matches.map(({ alert, change }) =>
-		db
-			.prepare(
-				// Nothing for an alert deleted meanwhile: an error would undo the whole batch.
-				`INSERT INTO cloud_alert_history (id, alert_id, user_id, server_type_id, server_type_name, location_id, location_name, event_type)
+	const history = matches
+		.filter((m) => !m.pushedBefore)
+		.map(({ alert, change }) =>
+			db
+				.prepare(
+					// Nothing for an alert deleted meanwhile: an error would undo the whole batch.
+					`INSERT INTO cloud_alert_history (id, alert_id, user_id, server_type_id, server_type_name, location_id, location_name, event_type)
 				SELECT ?, id, user_id, ?, ?, ?, ?, ? FROM cloud_availability_alert WHERE id = ?`,
-			)
-			.bind(
-				crypto.randomUUID(),
-				change.serverTypeId,
-				change.serverTypeName,
-				change.locationId,
-				change.locationName,
-				change.eventType,
-				alert.id,
-			),
-	);
+				)
+				.bind(
+					crypto.randomUUID(),
+					change.serverTypeId,
+					change.serverTypeName,
+					change.locationId,
+					change.locationName,
+					change.eventType,
+					alert.id,
+				),
+		);
 	const alerts = [...new Set(matches.map((m) => m.alert))];
 	return [
 		...history,
@@ -163,13 +195,16 @@ function recordStatements(db: D1Database, matches: Match[], emailed: boolean): D
 						emailed_at = CASE WHEN ? THEN current_timestamp ELSE emailed_at END
 					WHERE id = ?`,
 				)
-				.bind(emailed && alert.notify.email ? 1 : 0, alert.id),
+				.bind(emailed && mayEmail(alert) ? 1 : 0, alert.id),
 		),
 	];
 }
 
+/** The email may go out now, or stand in when nothing else gets through. */
+const mayEmail = (alert: ParsedAlert) => alert.notify.email || alert.notify.emailIfUnreached;
+
 /** The alerts an email about these matches covers. */
-const emailedAlerts = (matches: Match[]) => [...new Set(matches.filter((m) => m.alert.notify.email).map((m) => m.alert.id))];
+const emailedAlerts = (matches: Match[]) => [...new Set(matches.filter((m) => mayEmail(m.alert)).map((m) => m.alert.id))];
 
 /**
  * Stores a link for each message that may go out by email, before sending, so
@@ -197,6 +232,20 @@ async function storeEmailLinks(db: D1Database, groups: Match[][]): Promise<Array
 	}
 }
 
+/** Stores each push before it is sent, for its clicks. `userIds`: null where none goes out. */
+async function storePushes(db: D1Database, userIds: Array<string | null>): Promise<Array<string | null>> {
+	const ids = userIds.map((userId) => userId && crypto.randomUUID());
+	const statements = userIds.flatMap((userId, i) => (userId ? [pushMessage(db, ids[i]!, userId, 'cloud')] : []));
+	if (statements.length === 0) return ids;
+	try {
+		await db.batch(statements);
+		return ids;
+	} catch (error) {
+		console.error('[cloud alerts] could not store pushes', error);
+		return ids.map(() => null);
+	}
+}
+
 /** Messages sent at the same time. One change can concern hundreds of users. */
 const SEND_AT_ONCE = 20;
 
@@ -215,7 +264,7 @@ async function recordMissed(db: D1Database, waiting: Map<string, string[]>): Pro
  * in stock. Before sending: a note that stayed would be sent again every minute.
  */
 async function takeMissed(db: D1Database, alerts: ParsedAlert[]): Promise<Map<string, string[]>> {
-	const over = alerts.filter((a) => !a.waits && a.missed.length > 0);
+	const over = alerts.filter((a) => !a.emailWaits && a.missed.length > 0);
 	if (over.length === 0) return new Map();
 	try {
 		await db
@@ -240,40 +289,69 @@ export async function processCloudChanges(
 ): Promise<CloudAlertSummary> {
 	// One poll sends a user one message per channel, not one per change. Alerts
 	// that only send email get their own: a message that reached Discord replaces
-	// the email, and would leave them out.
+	// the email, and would leave them out. Those with push only share one when
+	// their emails go out under the same terms, for the same reason.
 	const groups = new Map<string, Match[]>();
 	const waiting = new Map<string, string[]>();
 	const alerts = await loadArmedAlerts(db, changes.length === 0);
 	const missed = await takeMissed(db, alerts);
+	/** Notes what came back into stock, for the email to tell once it may. */
+	const noteMissed = (alert: ParsedAlert, told: AvailabilityChange[]) => {
+		const back = new Set([...alert.missed, ...told.filter((c) => c.eventType === 'available').map(pair)]);
+		if (back.size > alert.missed.length) waiting.set(alert.id, [...back]);
+	};
 	let matched = 0;
 	for (const alert of alerts) {
 		const matching = changes.filter((change) => alertMatches(alert, change));
 		if (alert.waits) {
-			const back = new Set([...alert.missed, ...matching.filter((c) => c.eventType === 'available').map(pair)]);
-			if (back.size > alert.missed.length) waiting.set(alert.id, [...back]);
+			noteMissed(alert, matching);
 			continue;
 		}
 		const changed = new Set(matching.map(pair));
 		const late = inStock.filter((c) => missed.get(alert.id)?.includes(pair(c)) && !changed.has(pair(c)) && alertMatches(alert, c));
-		const matches = [...matching, ...late].map((change) => ({ alert, change }));
+		const matches: Match[] = [
+			...matching.map((change) => ({ alert, change })),
+			...late.map((change) => ({ alert, change, pushedBefore: alert.tellsBrowser && !alert.instant })),
+		];
 		if (matches.length === 0) continue;
 		matched += matches.length;
-		const key = `${alert.instant ? 'instant' : 'email'}:${alert.userId}`;
+		const { push, email, emailIfUnreached } = alert.notify;
+		const key = `${alert.instant ? 'instant' : 'email'}:${push ? `push:${email}:${emailIfUnreached}:` : ''}${alert.userId}`;
 		groups.set(key, [...(groups.get(key) ?? []), ...matches]);
 	}
 
 	let notified = 0;
 	const queue = [...groups.values()];
+	const browsers = await loadBrowsers(
+		db,
+		queue.filter((g) => g[0].alert.notify.push).map((g) => g[0].alert.userId),
+	);
+	const browsersOf = (matches: Match[]) => (matches[0].alert.notify.push ? (browsers.get(matches[0].alert.userId) ?? []) : []);
 	while (queue.length > 0) {
 		const chunk = queue.splice(0, SEND_AT_ONCE);
 		const tokens = await storeEmailLinks(db, chunk);
+		const pushIds = await storePushes(
+			db,
+			chunk.map((m) => (browsersOf(m).length > 0 && m.some((x) => !x.pushedBefore) ? m[0].alert.userId : null)),
+		);
 		const statements = await Promise.all(
 			chunk.map(async (matches, i) => {
-				const results = await notify(matches, tokens[i], deliverers, appUrl);
+				const stored = { emailToken: tokens[i], pushId: pushIds[i] };
+				const results = await notify(matches, stored, browsersOf(matches), deliverers, appUrl);
 				notified += results.filter((r) => r.success).length;
 				const emailed = results.some((r) => r.channel === 'email' && r.success);
 				// Recorded, and paused, whether or not a message got through.
-				return recordStatements(db, matches, emailed);
+				const reached = results.some((r) => r.success);
+				for (const alert of new Set(matches.map((m) => m.alert))) {
+					// Told by push at most: the email still has to say it.
+					if (alert.emailWaits && (alert.emails || !reached)) {
+						noteMissed(
+							alert,
+							matches.filter((m) => m.alert === alert).map((m) => m.change),
+						);
+					}
+				}
+				return [...recordStatements(db, matches, emailed), ...pushOutcome(db, pushIds[i], results)];
 			}),
 		);
 		try {

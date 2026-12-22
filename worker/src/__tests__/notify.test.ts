@@ -9,8 +9,13 @@ const priceAlert = (
 	overrides: Partial<Extract<Notification, { kind: 'price-alert' }>> = {},
 ): Extract<Notification, { kind: 'price-alert' }> => ({
 	kind: 'price-alert',
-	recipient: { email: 'a@example.com', discordWebhookUrl: 'https://discord.com/api/webhooks/x', webhookUrl: 'https://hooks.example.com/r' },
-	channels: { email: true, discord: true, webhook: true },
+	recipient: {
+		email: 'a@example.com',
+		discordWebhookUrl: 'https://discord.com/api/webhooks/x',
+		webhookUrl: 'https://hooks.example.com/r',
+		browsers: [],
+	},
+	channels: { email: true, discord: true, webhook: true, push: false, emailIfUnreached: false },
 	alert: {
 		alertId: 7,
 		firingId: 70,
@@ -46,11 +51,21 @@ const priceAlert = (
 
 const cloudAlert = (channels: ChannelPrefs): Extract<Notification, { kind: 'cloud-availability' }> => ({
 	kind: 'cloud-availability',
-	recipient: { email: 'a@example.com', discordWebhookUrl: 'https://discord.com/api/webhooks/x', webhookUrl: 'https://hooks.example.com/r' },
+	recipient: {
+		email: 'a@example.com',
+		discordWebhookUrl: 'https://discord.com/api/webhooks/x',
+		webhookUrl: 'https://hooks.example.com/r',
+		browsers: [],
+	},
 	channels,
 	matches: [
 		{
-			alert: { id: 'c1', name: 'CAX', notify: { email: true, discord: true, webhook: true }, keepUntil: null },
+			alert: {
+				id: 'c1',
+				name: 'CAX',
+				notify: { email: true, discord: true, webhook: true, push: false, emailIfUnreached: false },
+				keepUntil: null,
+			},
 			change: { serverTypeId: 10, serverTypeName: 'cax11', locationId: 1, locationName: 'fsn1', eventType: 'available' },
 		},
 	],
@@ -86,7 +101,7 @@ describe('webhook contracts', () => {
 	});
 
 	it('cloud-alert JSON has the envelope and field names pinned by the contract', () => {
-		const req = renderWebhook(cloudAlert({ email: true, discord: true, webhook: true }), APP);
+		const req = renderWebhook(cloudAlert({ email: true, discord: true, webhook: true, push: false, emailIfUnreached: false }), APP);
 		const payload = JSON.parse(req.body);
 
 		expect(Object.keys(payload)).toEqual(['event', 'version', 'changes', 'url', 'triggeredAt']);
@@ -106,7 +121,7 @@ describe('email text', () => {
 	it('never ends a line with trailing whitespace (DKIM body hash)', () => {
 		for (const text of [
 			renderEmail(priceAlert(), APP).text,
-			renderEmail(cloudAlert({ email: true, discord: false, webhook: false }), APP).text,
+			renderEmail(cloudAlert({ email: true, discord: false, webhook: false, push: false, emailIfUnreached: false }), APP).text,
 		]) {
 			expect(text).not.toMatch(/[ \t]$/m);
 			expect(text).not.toMatch(/\s$/);
@@ -152,7 +167,10 @@ describe('email text', () => {
 	});
 
 	it('names one cloud change in the subject and links to the Console when in stock', () => {
-		const { subject, text } = renderEmail(cloudAlert({ email: true, discord: false, webhook: false }), APP);
+		const { subject, text } = renderEmail(
+			cloudAlert({ email: true, discord: false, webhook: false, push: false, emailIfUnreached: false }),
+			APP,
+		);
 		expect(subject).toBe('CAX11 is in stock in FSN1');
 		expect(text).toContain('  In stock   CAX11 in FSN1 (alert "CAX")');
 		expect(text).toContain('Create it: https://console.hetzner.com/create/server?type=cax11&');
@@ -162,7 +180,7 @@ describe('email text', () => {
 	});
 
 	it('says until when a cloud alert keeps watching and when it can email again', () => {
-		const notification = cloudAlert({ email: true, discord: false, webhook: false });
+		const notification = cloudAlert({ email: true, discord: false, webhook: false, push: false, emailIfUnreached: false });
 		notification.matches[0].alert.keepUntil = '2027-01-18 19:45:19';
 		const { text } = renderEmail(notification, APP);
 		expect(text).toContain('This alert keeps watching until 18 January 2027, with at most one email every 8 hours.');
@@ -170,7 +188,7 @@ describe('email text', () => {
 	});
 
 	it('reports a sold-out type without good news or a Console link', () => {
-		const notification = cloudAlert({ email: true, discord: false, webhook: false });
+		const notification = cloudAlert({ email: true, discord: false, webhook: false, push: false, emailIfUnreached: false });
 		notification.matches[0].change.eventType = 'unavailable';
 		const { subject, text } = renderEmail(notification, APP);
 		expect(subject).toBe('CAX11 is sold out in FSN1');
@@ -188,10 +206,13 @@ describe('email text', () => {
 		expect(renderEmail({ ...kept, emailToken: token }, APP).text).toContain(
 			`This alert keeps watching until 18 January 2027. Got one, or no longer looking? Stop it:\n  ${page}\n`,
 		);
-		const paused = renderEmail({ ...cloudAlert({ email: true, discord: false, webhook: false }), emailToken: token }, APP).text;
+		const paused = renderEmail(
+			{ ...cloudAlert({ email: true, discord: false, webhook: false, push: false, emailIfUnreached: false }), emailToken: token },
+			APP,
+		).text;
 		expect(paused).toContain(`This alert has fired and is paused. To keep it watching for 30 days:\n  ${page}\n`);
 		expect(paused).not.toContain('rearm=');
-		const watching = cloudAlert({ email: true, discord: false, webhook: false });
+		const watching = cloudAlert({ email: true, discord: false, webhook: false, push: false, emailIfUnreached: false });
 		watching.matches[0].alert.keepUntil = '2027-01-18 19:45:19';
 		expect(renderEmail({ ...watching, emailToken: token }, APP).text).toContain(`Got one, or no longer looking? Stop it:\n  ${page}\n`);
 		watching.matches[0].change.eventType = 'unavailable';
@@ -199,7 +220,7 @@ describe('email text', () => {
 	});
 
 	it('counts several cloud changes in the subject', () => {
-		const notification = cloudAlert({ email: true, discord: false, webhook: false });
+		const notification = cloudAlert({ email: true, discord: false, webhook: false, push: false, emailIfUnreached: false });
 		const first = notification.matches[0];
 		notification.matches.push({
 			alert: { ...first.alert, id: 'c2', name: 'Arm' },
@@ -245,7 +266,11 @@ describe('dispatch', () => {
 
 	it('does nothing for channels the user has not enabled', async () => {
 		const d = fakeDeliverers();
-		const results = await dispatch(priceAlert({ channels: { email: false, discord: false, webhook: false } }), d, APP);
+		const results = await dispatch(
+			priceAlert({ channels: { email: false, discord: false, webhook: false, push: false, emailIfUnreached: false } }),
+			d,
+			APP,
+		);
 
 		expect(results).toEqual([]);
 		expect(d.discord).not.toHaveBeenCalled();
@@ -259,7 +284,11 @@ describe('dispatch', () => {
 				throw new Error('Sender not allowed');
 			}),
 		});
-		const results = await dispatch(priceAlert({ channels: { email: true, discord: false, webhook: false } }), d, APP);
+		const results = await dispatch(
+			priceAlert({ channels: { email: true, discord: false, webhook: false, push: false, emailIfUnreached: false } }),
+			d,
+			APP,
+		);
 		expect(results).toEqual([{ channel: 'email', success: false, error: 'Sender not allowed' }]);
 	});
 });

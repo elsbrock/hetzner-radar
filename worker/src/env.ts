@@ -22,6 +22,10 @@ export interface Env {
 	FETCH_INTERVAL_MS?: string;
 	MAIN_APP_URL: string;
 
+	/** The key pair browsers know the engine by. Push is off without the private key, a secret. */
+	VAPID_PUBLIC_KEY?: string;
+	VAPID_PRIVATE_KEY?: string;
+
 	HETZNER_API_TOKEN?: string;
 	CF_ACCOUNT_ID?: string;
 	CF_BEARER_TOKEN?: string;

@@ -15,7 +15,9 @@ import {
 	type ServerFilter,
 } from '@server-radar/core';
 import type { Env } from '../env';
+import { hasBrowser, loadBrowsers, pushMessage, pushOutcome } from '../notify/browsers';
 import { dispatch, type Deliverers } from '../notify/dispatch';
+import type { PushTarget } from '../notify/push';
 import type { MatchedServer, Notification } from '../notify/types';
 
 /** One `price_alert` row joined with its user. Booleans arrive as 0/1 from D1. */
@@ -30,6 +32,9 @@ export interface AlertRow {
 	email_notifications: number;
 	discord_notifications: number;
 	webhook_notifications: number;
+	push_notifications: number;
+	/** The user has a browser that takes notifications. */
+	has_browser: number;
 	created_at: string;
 	keep_until: string | null;
 	/** `keep_until` lies ahead: the alert stays after firing. */
@@ -101,9 +106,9 @@ export async function loadAlerts(db: D1Database): Promise<AlertRow[]> {
 	const { results } = await db
 		.prepare(
 			`SELECT pa.id, pa.name, pa.filter, pa.price, pa.vat_rate, pa.includes_ipv4_cost, pa.user_id,
-				pa.email_notifications, pa.discord_notifications, pa.webhook_notifications, pa.created_at,
+				pa.email_notifications, pa.discord_notifications, pa.webhook_notifications, pa.push_notifications, pa.created_at,
 				pa.keep_until, (pa.keep_until IS NOT NULL AND pa.keep_until > current_timestamp) AS keeps_watching,
-				u.email, u.discord_webhook_url, u.webhook_url
+				u.email, u.discord_webhook_url, u.webhook_url, ${hasBrowser('u.id')} AS has_browser
 			FROM price_alert pa
 			INNER JOIN user u ON pa.user_id = u.id`,
 		)
@@ -115,20 +120,42 @@ function hasInstantChannel(alert: AlertRow): boolean {
 	return Boolean((alert.discord_notifications && alert.discord_webhook_url) || (alert.webhook_notifications && alert.webhook_url));
 }
 
-function notificationFor(t: DueAlert, firingId: number, emailToken: string | null): Notification {
+/**
+ * Push alone lets an alert fire without an email left only while it keeps
+ * watching: such a firing can be undone when no browser was reached. One that
+ * closes could not be, and waits for the next day.
+ */
+function firesByPushAlone(alert: AlertRow): boolean {
+	return Boolean(alert.push_notifications && alert.has_browser && alert.keeps_watching);
+}
+
+/** The email is on, or stands in when push reaches nobody. */
+function mayEmail(t: DueAlert): boolean {
+	return Boolean((t.alert.email_notifications || t.alert.push_notifications) && t.alert.email) && t.emailsLeft > 0;
+}
+
+interface Stored {
+	emailToken: string | null;
+	pushId: string | null;
+}
+
+function notificationFor(t: DueAlert, firingId: number, stored: Stored, browsers: PushTarget[]): Notification {
 	const { alert } = t;
 	return {
 		kind: 'price-alert',
-		emailToken,
+		...stored,
 		recipient: {
 			email: alert.email,
 			discordWebhookUrl: alert.discord_webhook_url,
 			webhookUrl: alert.webhook_url,
+			browsers,
 		},
 		channels: {
 			email: Boolean(alert.email_notifications) && t.emailsLeft > 0,
 			discord: Boolean(alert.discord_notifications),
 			webhook: Boolean(alert.webhook_notifications),
+			push: Boolean(alert.push_notifications),
+			emailIfUnreached: Boolean(alert.push_notifications && !alert.email_notifications) && t.emailsLeft > 0,
 		},
 		alert: {
 			alertId: alert.id,
@@ -194,8 +221,8 @@ async function record(db: D1Database, t: TriggeredAlert): Promise<number> {
 	const [firing] = await db.batch<{ id: number }>([
 		db
 			.prepare(
-				`INSERT INTO price_alert_history (id, alert_id, name, filter, price, vat_rate, includes_ipv4_cost, trigger_price, user_id, created_at, triggered_at, email_notifications, discord_notifications, webhook_notifications)
-				VALUES ((SELECT MAX(COALESCE(MAX(id), 0), ?) + 1 FROM price_alert_history), ?, ?, ?, ?, ?, ?, ?, ?, ?, current_timestamp, ?, ?, ?)
+				`INSERT INTO price_alert_history (id, alert_id, name, filter, price, vat_rate, includes_ipv4_cost, trigger_price, user_id, created_at, triggered_at, email_notifications, discord_notifications, webhook_notifications, push_notifications)
+				VALUES ((SELECT MAX(COALESCE(MAX(id), 0), ?) + 1 FROM price_alert_history), ?, ?, ?, ?, ?, ?, ?, ?, ?, current_timestamp, ?, ?, ?, ?)
 				RETURNING id`,
 			)
 			.bind(
@@ -212,6 +239,7 @@ async function record(db: D1Database, t: TriggeredAlert): Promise<number> {
 				alert.email_notifications ? 1 : 0,
 				alert.discord_notifications ? 1 : 0,
 				alert.webhook_notifications ? 1 : 0,
+				alert.push_notifications ? 1 : 0,
 			),
 		// The row just inserted is the alert's newest: ids only go up.
 		...t.matches.map((l) =>
@@ -247,15 +275,42 @@ async function storeEmailLink(db: D1Database, userId: string, firingId: number):
 	}
 }
 
-async function fire(db: D1Database, t: DueAlert, deliverers: Deliverers, appUrl: string): Promise<void> {
-	const firingId = await record(db, t);
-	// Only for a message that may go out by email; it does when no instant channel delivers.
-	const mayEmail = Boolean(t.alert.email_notifications && t.alert.email) && t.emailsLeft > 0;
-	const emailToken = mayEmail ? await storeEmailLink(db, t.alert.user_id, firingId) : null;
-	const results = await dispatch(notificationFor(t, firingId, emailToken), deliverers, appUrl);
-	if (results.some((r) => r.channel === 'email' && r.success)) {
-		await db.prepare('UPDATE price_alert_history SET emailed = 1 WHERE id = ?').bind(firingId).run();
+/** Stores the push before it is sent, for its clicks. Null when that fails: clicks then go uncounted. */
+async function storePush(db: D1Database, userId: string): Promise<string | null> {
+	const id = crypto.randomUUID();
+	try {
+		await pushMessage(db, id, userId, 'price').run();
+		return id;
+	} catch (error) {
+		console.error('[alerts] could not store a push', error);
+		return null;
 	}
+}
+
+async function fire(db: D1Database, t: DueAlert, browsers: PushTarget[], deliverers: Deliverers, appUrl: string): Promise<void> {
+	const { alert } = t;
+	const firingId = await record(db, t);
+	const stored: Stored = {
+		// Only for a message that may go out by email; it does when no Discord or webhook delivers.
+		emailToken: mayEmail(t) ? await storeEmailLink(db, alert.user_id, firingId) : null,
+		pushId: alert.push_notifications && browsers.length > 0 ? await storePush(db, alert.user_id) : null,
+	};
+	const results = await dispatch(notificationFor(t, firingId, stored, browsers), deliverers, appUrl);
+
+	const after = pushOutcome(db, stored.pushId, results);
+	if (results.some((r) => r.channel === 'email' && r.success)) {
+		after.push(db.prepare('UPDATE price_alert_history SET emailed = 1 WHERE id = ?').bind(firingId));
+	}
+	// Nobody heard, and there was no email left to send: as if it had not fired, so
+	// its servers are announced once somebody can.
+	const pushedInVain = t.emailsLeft === 0 && !hasInstantChannel(alert) && !results.some((r) => r.success);
+	if (pushedInVain) {
+		after.push(
+			db.prepare('DELETE FROM alert_auction_matches WHERE alert_history_id = ?').bind(firingId),
+			db.prepare('DELETE FROM price_alert_history WHERE id = ?').bind(firingId),
+		);
+	}
+	if (after.length > 0) await db.batch(after);
 }
 
 interface FiredBefore {
@@ -313,7 +368,7 @@ export function selectDue(triggered: TriggeredAlert[], listings: Listing[], befo
 		...t,
 		emailsLeft: Math.max(0, ALERT_EMAILS_PER_DAY - (before.emailsToday.get(t.alert.id) ?? 0)),
 	}));
-	return due.filter((t) => t.emailsLeft > 0 || hasInstantChannel(t.alert));
+	return due.filter((t) => t.emailsLeft > 0 || hasInstantChannel(t.alert) || firesByPushAlone(t.alert));
 }
 
 export async function processAlerts(env: Env, listings: Listing[], deliverers: Deliverers): Promise<AlertSummary> {
@@ -328,8 +383,14 @@ export async function processAlerts(env: Env, listings: Listing[], deliverers: D
 		return { triggered: due.length, fired: 0, failed: 0 };
 	}
 
+	const browsers = await loadBrowsers(
+		env.DB,
+		due.filter((t) => t.alert.push_notifications && t.alert.has_browser).map((t) => t.alert.user_id),
+	);
 	// Independent: one failing alert must not stop the others.
-	const settled = await Promise.allSettled(due.map((t) => fire(env.DB, t, deliverers, env.MAIN_APP_URL)));
+	const settled = await Promise.allSettled(
+		due.map((t) => fire(env.DB, t, browsers.get(t.alert.user_id) ?? [], deliverers, env.MAIN_APP_URL)),
+	);
 	let failed = 0;
 	settled.forEach((result, i) => {
 		if (result.status === 'rejected') {

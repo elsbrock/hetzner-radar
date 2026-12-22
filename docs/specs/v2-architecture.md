@@ -239,11 +239,37 @@ settings, which is what the alert price rule below uses.
 
 ### One notification layer
 
-One set of deliverers in the engine (`worker/src/notify`): email, Discord and
-webhook. Price alerts and cloud alerts are two event types sent through the same
+One set of deliverers in the engine (`worker/src/notify`): email, Discord,
+webhook and browser notifications (Web Push). Price alerts and cloud alerts are two event types sent through the same
 channels. ntfy.sh is not supported: it limits senders without a paid account by
 IP address, and Workers share theirs, so messages were refused. Settings rejects
 its URLs. Self-hosted ntfy gets the JSON envelope like any other webhook.
+
+Browser notifications exist because offers are short-lived: half of the
+announced auction servers are gone within 4 minutes. They follow these rules:
+
+- Push never replaces the email, as Discord and webhooks do. A push service that
+  took a message does not say whether anybody saw it.
+- Push does not wait for the email's limits. While a cloud alert's email waits,
+  its browsers are told at once, and the restock is noted in `missed` as well:
+  the email tells it after the wait if it is still in stock, without a second
+  push or history entry.
+- Push counts as a channel only while the user has a browser subscribed. Where
+  push is on and email is off, an email stands in when nothing got through,
+  within the email's limits.
+- A price alert that keeps watching and has no email left today fires by push
+  alone. When no browser was reached, the firing is undone, so its servers are
+  announced later. A one-shot alert closes with its firing, which cannot be
+  undone, so it waits for the next day instead.
+- A push expires after 10 minutes for auctions and 30 for cloud: an offer long
+  gone is not worth a notification. A newer one about the same alert replaces it.
+- A subscription (`push_subscription`) belongs to one browser and is removed when
+  its push service answers 404 or 410, or when its owner signs out there.
+  It outlives a session that merely expires.
+- The engine alone holds the private VAPID key. Without it push is off and the
+  app does not offer it. A lost key ends every subscription.
+- `push_message` records each message, how many push services took it and its
+  first click, to tell whether pushes are of use.
 
 ### UI stack
 
