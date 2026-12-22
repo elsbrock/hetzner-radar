@@ -9,7 +9,7 @@
 
 	const pageTitle = 'About Server Radar, an independent Hetzner price tracker';
 	const pageDescription =
-		'Server Radar is a free, open-source tracker for Hetzner server auction prices and cloud availability. What it does, how the project is run and who maintains it.';
+		'Server Radar is a free, open-source tracker for Hetzner server auction prices and cloud availability. What it does and how the project is run.';
 	const canonical = 'https://radar.iodev.org/about';
 	const ogImage = 'https://radar.iodev.org/og.png';
 	const datePublished = '2024-08-18T12:12:01+02:00';
@@ -81,7 +81,7 @@
 					Hetzner's own auction page shows only what is listed now and what it costs now. It does
 					not say whether a price is good, or how it compares with last week's. Server Radar began
 					in 2024 as a script that recorded auction prices to answer that question. The
-					<a href="/guide">guide</a> explains how the auction works and how the data is collected.
+					<a href="/guide">guide</a> explains how the auction works and how to judge a price.
 				</p>
 			</section>
 
@@ -106,22 +106,6 @@
 						or response time.
 					</li>
 				</ul>
-			</section>
-
-			<section>
-				<h2>Maintainer</h2>
-				<div class="flex flex-col items-start gap-5 sm:flex-row sm:gap-8">
-					<img
-						src="/images/operator.webp"
-						alt="Simon Elsbrock"
-						class="size-24 shrink-0 rounded-full border border-line sm:mt-1.5 sm:size-28"
-					/>
-					<p>
-						Server Radar is developed and operated by Simon Elsbrock, a software engineer based in
-						Germany. For questions and feedback, use GitHub, Discord or the
-						<a href="/contact">contact page</a>.
-					</p>
-				</div>
 			</section>
 		</div>
 
