@@ -161,12 +161,14 @@ export async function renewBrowser(
 		.run();
 }
 
-export async function turnOnPush(db: DB, userId: string, alert: AlertRef): Promise<void> {
-	const table = alert.kind === 'price' ? 'price_alert' : 'cloud_availability_alert';
-	await db
-		.prepare(`UPDATE ${table} SET push_notifications = 1 WHERE id = ? AND user_id = ?`)
-		.bind(alert.id, userId)
-		.run();
+export async function turnOnPush(db: DB, userId: string, alerts: AlertRef[]): Promise<void> {
+	for (const { kind, id } of alerts) {
+		const table = kind === 'price' ? 'price_alert' : 'cloud_availability_alert';
+		await db
+			.prepare(`UPDATE ${table} SET push_notifications = 1 WHERE id = ? AND user_id = ?`)
+			.bind(id, userId)
+			.run();
+	}
 }
 
 /** The first click on a notification counts. Its id is the proof: only the browsers it went to know it. */

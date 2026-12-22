@@ -54,11 +54,9 @@ interface ParsedAlert {
 	emails: boolean;
 	/** Its email must not go out yet, and no Discord or webhook takes its place. */
 	emailWaits: boolean;
-	/** Push is on and there is a browser to tell. */
-	tellsBrowser: boolean;
 	/** Nothing may go out yet: it has no browser to tell meanwhile. */
 	waits: boolean;
-	/** Pairs that came back into stock while it waited. */
+	/** Pairs that came back into stock while it waited, marked `PUSHED` where browsers were told. */
 	missed: string[];
 	keepUntil: string | null;
 	recipient: Omit<Recipient, 'browsers'>;
@@ -87,7 +85,6 @@ function parseAlert(row: CloudAlertRow): ParsedAlert {
 		instant,
 		emails: Boolean(row.email_notifications),
 		emailWaits,
-		tellsBrowser: Boolean(push && row.has_browser),
 		waits: emailWaits && !(push && row.has_browser),
 		missed: row.missed ? (JSON.parse(row.missed) as string[]) : [],
 		keepUntil: row.keeps_watching ? row.keep_until : null,
@@ -250,6 +247,9 @@ async function storePushes(db: D1Database, userIds: Array<string | null>): Promi
 const SEND_AT_ONCE = 20;
 
 const pair = (change: AvailabilityChange) => `${change.serverTypeId}:${change.locationId}`;
+/** Ends the note of a pair whose push went out, so it is not pushed or recorded again. */
+const PUSHED = ':pushed';
+const pairOf = (note: string) => (note.endsWith(PUSHED) ? note.slice(0, -PUSHED.length) : note);
 
 /** Notes what came back into stock for alerts that have to wait. */
 async function recordMissed(db: D1Database, waiting: Map<string, string[]>): Promise<void> {
@@ -296,28 +296,42 @@ export async function processCloudChanges(
 	const alerts = await loadArmedAlerts(db, changes.length === 0);
 	const missed = await takeMissed(db, alerts);
 	/** Notes what came back into stock, for the email to tell once it may. */
-	const noteMissed = (alert: ParsedAlert, told: AvailabilityChange[]) => {
-		const back = new Set([...alert.missed, ...told.filter((c) => c.eventType === 'available').map(pair)]);
-		if (back.size > alert.missed.length) waiting.set(alert.id, [...back]);
+	const noteMissed = (alert: ParsedAlert, told: AvailabilityChange[], pushed: boolean) => {
+		const back = new Map(alert.missed.map((note) => [pairOf(note), note]));
+		for (const c of told) if (c.eventType === 'available') back.set(pair(c), pushed ? pair(c) + PUSHED : pair(c));
+		const notes = [...back.values()];
+		if (notes.join() !== alert.missed.join()) waiting.set(alert.id, notes);
 	};
 	let matched = 0;
 	for (const alert of alerts) {
 		const matching = changes.filter((change) => alertMatches(alert, change));
 		if (alert.waits) {
-			noteMissed(alert, matching);
+			noteMissed(alert, matching, false);
 			continue;
 		}
+		const notes = new Map(missed.get(alert.id)?.map((note) => [pairOf(note), note.endsWith(PUSHED)]));
 		const changed = new Set(matching.map(pair));
-		const late = inStock.filter((c) => missed.get(alert.id)?.includes(pair(c)) && !changed.has(pair(c)) && alertMatches(alert, c));
+		const late = inStock.filter((c) => notes.has(pair(c)) && !changed.has(pair(c)) && alertMatches(alert, c));
 		const matches: Match[] = [
 			...matching.map((change) => ({ alert, change })),
-			...late.map((change) => ({ alert, change, pushedBefore: alert.tellsBrowser && !alert.instant })),
+			...late.map((change) => ({ alert, change, pushedBefore: notes.get(pair(change)) && !alert.instant })),
 		];
 		if (matches.length === 0) continue;
 		matched += matches.length;
 		const { push, email, emailIfUnreached } = alert.notify;
-		const key = `${alert.instant ? 'instant' : 'email'}:${push ? `push:${email}:${emailIfUnreached}:` : ''}${alert.userId}`;
-		groups.set(key, [...(groups.get(key) ?? []), ...matches]);
+		const terms = push ? `push:${email}:${emailIfUnreached}:` : '';
+		const add = (key: string, some: Match[]) => {
+			if (some.length > 0) groups.set(key, [...(groups.get(key) ?? []), ...some]);
+		};
+		const key = `${alert.instant ? 'instant' : 'email'}:${terms}${alert.userId}`;
+		// An email that stands in goes out only when the message's push reached
+		// nobody, so what nobody heard yet must not share one with fresh news.
+		const alone = (m: Match) => Boolean(m.pushedBefore && emailIfUnreached);
+		add(
+			key,
+			matches.filter((m) => !alone(m)),
+		);
+		add(`late:${key}`, matches.filter(alone));
 	}
 
 	let notified = 0;
@@ -348,6 +362,7 @@ export async function processCloudChanges(
 						noteMissed(
 							alert,
 							matches.filter((m) => m.alert === alert).map((m) => m.change),
+							true,
 						);
 					}
 				}

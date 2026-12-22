@@ -110,8 +110,9 @@
 						<p class="text-base text-ink-2">
 							Half of the servers our price alerts announce are gone within minutes. Tick “Browser”
 							in an <a href="/alerts" class="link">alert</a> and a notification appears on your screen
-							the moment it fires, even with Server Radar closed. The email still comes. On an iPhone
-							or iPad, add Server Radar to the Home Screen first.
+							the moment it fires, even with Server Radar closed; on a computer, the browser has to be
+							running. It does not replace the email. On an iPhone or iPad, add Server Radar to the Home
+							Screen first.
 						</p>
 					</div>
 				</article>

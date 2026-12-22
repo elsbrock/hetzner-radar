@@ -102,7 +102,7 @@
 		},
 		{
 			q: 'What data do you collect?',
-			a: 'Email address (for account and notifications) Discord or webhook URLs if configured, and the browsers you turned notifications on in. Server auction data is public information published by Hetzner.'
+			a: 'Email address (for account and notifications), Discord or webhook URLs if configured, and the browsers you turned notifications on in. Server auction data is public information published by Hetzner.'
 		},
 		{
 			q: 'Can I contribute?',

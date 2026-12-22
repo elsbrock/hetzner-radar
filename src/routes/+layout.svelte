@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { push } from '#lib/push.svelte.ts';
 	import Header from '#lib/components/shell/Header.svelte';
 	import News from '#lib/components/shell/News.svelte';
 	import Footer from '#lib/components/shell/Footer.svelte';
@@ -7,6 +8,11 @@
 	import Toaster from '#lib/ui/Toaster.svelte';
 
 	let { data, children } = $props();
+
+	const sessionId = $derived(data.session?.id);
+	$effect(() => {
+		if (sessionId) push.claim(sessionId);
+	});
 
 	const websiteJsonLd = {
 		'@context': 'https://schema.org',

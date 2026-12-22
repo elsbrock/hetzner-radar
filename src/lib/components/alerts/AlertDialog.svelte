@@ -290,7 +290,7 @@
 				type="submit"
 				form="alert-form"
 				loading={submitting}
-				disabled={!email && !discord && !webhook && !browser}
+				disabled={push.busy || (!email && !discord && !webhook && !browser)}
 			>
 				{alert ? 'Save' : 'Create alert'}
 			</Button>

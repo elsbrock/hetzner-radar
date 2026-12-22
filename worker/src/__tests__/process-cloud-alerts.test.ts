@@ -354,7 +354,7 @@ describe('an alert with browser notifications', () => {
 		await run(change());
 		expect(pushes()).toHaveLength(2);
 		expect(sent).toHaveLength(1);
-		expect(missed()).toBe('["10:1"]');
+		expect(missed()).toBe('["10:1:pushed"]');
 		expect(history()).toHaveLength(2);
 
 		hoursPass(8);
@@ -392,7 +392,7 @@ describe('an alert with browser notifications', () => {
 		expect(sent).toHaveLength(1);
 		await run(change());
 		expect(sent).toHaveLength(1);
-		expect(missed()).toBe('["10:1"]');
+		expect(missed()).toBe('["10:1:pushed"]');
 		hoursPass(8);
 		await poll([], [change()]);
 		expect(sent).toHaveLength(2);
@@ -424,5 +424,45 @@ describe('an alert with browser notifications', () => {
 		await run(change());
 		expect(pushes()).toHaveLength(1);
 		expect(armed()).toEqual([]);
+	});
+
+	it('records a restock once when its browser is gone before the email tells it', async () => {
+		addPushAlert({ keep: KEEP });
+		await run(change());
+		deliverers.push = vi.fn(async () => ({ status: 'gone' as const }));
+		await run(change());
+		hoursPass(8);
+		await poll([], [change()]);
+		expect(sent).toHaveLength(2);
+		expect(history()).toHaveLength(2);
+	});
+
+	it('pushes and records after the wait what no browser was there for', async () => {
+		db.exec('DELETE FROM push_subscription');
+		addPushAlert({ keep: KEEP });
+		await run(change());
+		await run(change());
+		db.exec(
+			"INSERT INTO push_subscription (endpoint, user_id, p256dh, auth, label) VALUES ('https://push.example.com/2', 'u1', 'k', 'a', 'x')",
+		);
+		hoursPass(8);
+		await poll([], [change()]);
+		expect(pushes()).toHaveLength(1);
+		expect(sent).toHaveLength(2);
+		expect(history()).toHaveLength(2);
+	});
+
+	it('still emails what nobody heard when newer news gets through', async () => {
+		addPushAlert({ keep: KEEP, types: [10, 20], email: 0 });
+		db.exec("UPDATE cloud_availability_alert SET emailed_at = datetime('now')");
+		deliverers.push = vi.fn(async () => ({ status: 'failed' as const, reason: 'down' }));
+		await run(change());
+		hoursPass(8);
+		deliverers.push = vi.fn(async () => ({ status: 'accepted' as const }));
+		await poll([change(20)], [change(), change(20)]);
+		expect(pushes()).toEqual(['CAX20 is in stock in FSN1']);
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toContain('CAX10');
+		expect(sent[0]).not.toContain('CAX20');
 	});
 });

@@ -28,7 +28,7 @@
 	{:else}
 		<PageHeader
 			title="You’re signed out."
-			lede="Your alerts keep watching, and you hear from them as before, except in this browser."
+			lede="Your alerts keep watching. If you signed out here, this browser no longer shows them."
 			rule={false}
 		/>
 		<div class="flex flex-wrap gap-2">

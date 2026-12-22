@@ -36,8 +36,8 @@ page every hour.
 - A first-time visitor sees live servers and prices on the first screen.
 - The site works without an account. An account exists only for alerts.
 - Alerts fire within one import cycle (about a minute) of a matching
-  listing appearing (one that has used up its emails waits for the next
-  day), and never fire for a server that does not match.
+  listing appearing (one that has used up its emails, and has no other
+  channel, waits for the next day), and never fire for a server that does not match.
 
 ## Non-goals
 

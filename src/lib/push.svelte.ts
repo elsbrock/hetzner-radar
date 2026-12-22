@@ -1,10 +1,12 @@
 import { dev } from '$app/env';
+import { refreshAll } from '$app/navigation';
 import type { AlertRef, Browser } from '#lib/api/backend/push.ts';
-import { toast } from '#lib/ui/toast.svelte.ts';
+import { dismissToast, toast } from '#lib/ui/toast.svelte.ts';
 
 export type PushResult = { ok: true } | { ok: false; reason: string };
 
 const OFFER_DECLINED = 'push-offer-declined';
+const CLAIMED = 'push-claimed';
 
 async function send(path: string, body: unknown, method = 'POST') {
 	const response = await fetch(path, {
@@ -36,6 +38,8 @@ class BrowserPush {
 	/** The user refused, which only the browser's own settings can undo. */
 	blocked = $state(false);
 	busy = $state(false);
+	/** The open offer, and the alerts created since that it is about. */
+	#offer: { toast: number; alerts: AlertRef[] } | null = null;
 
 	/** Whether the site offers browser notifications at all. */
 	get offered() {
@@ -90,8 +94,8 @@ class BrowserPush {
 		}
 	}
 
-	/** Call from a click: browsers ask for permission only then. `alert`: turns it on for this one too. */
-	async enable(alert?: AlertRef): Promise<PushResult> {
+	/** Call from a click: browsers ask for permission only then. `alerts`: turns it on for these too. */
+	async enable(alerts: AlertRef[] = []): Promise<PushResult> {
 		const key = this.#key;
 		if (!this.supported || !key) {
 			return { ok: false, reason: 'This browser cannot show notifications from websites.' };
@@ -122,8 +126,10 @@ class BrowserPush {
 				userVisibleOnly: true,
 				applicationServerKey: key
 			});
-			await send('/api/push', { subscription, alert });
+			await send('/api/push', { subscription, alerts });
 			await this.check();
+			// The page may show these alerts, and would save them as they were.
+			if (alerts.length > 0) await refreshAll();
 			return { ok: true };
 		} catch (e) {
 			console.error('could not turn on browser notifications', e);
@@ -154,7 +160,10 @@ class BrowserPush {
 		}
 	}
 
-	/** After an alert was created without it: offers this browser once, until it is declined. */
+	/**
+	 * After an alert was created without it: offers this browser, until that is
+	 * declined once. One offer at a time, for every alert created meanwhile.
+	 */
 	offer(alert: AlertRef, created: string): boolean {
 		if (!this.supported || !this.offered || this.blocked || this.on) return false;
 		try {
@@ -162,14 +171,30 @@ class BrowserPush {
 		} catch {
 			// Storage is off: offer it.
 		}
-		toast(`${created} Offers go fast. Get a notification in this browser as well?`, 'success', 0, {
-			label: 'Notify this browser',
+		const alerts = [...(this.#offer?.alerts ?? []), alert];
+		this.#show(
+			`${created} Offers go fast. Get a notification in this browser as well?`,
+			'success',
+			alerts
+		);
+		return true;
+	}
+
+	#show(message: string, tone: 'success' | 'danger', alerts: AlertRef[]) {
+		if (this.#offer) dismissToast(this.#offer.toast);
+		const id = toast(message, tone, 0, {
+			label: tone === 'danger' ? 'Try again' : 'Notify this browser',
 			run: async () => {
-				const result = await this.enable(alert);
-				if (result.ok) toast('This browser notifies you about the new alert.', 'success');
-				else toast(result.reason, 'danger', 10_000);
+				this.#offer = null;
+				const result = await this.enable(alerts);
+				if (result.ok) {
+					const what = alerts.length === 1 ? 'the new alert' : 'the new alerts';
+					toast(`This browser notifies you about ${what}.`, 'success');
+				} else if (this.blocked) toast(result.reason, 'danger', 10_000);
+				else this.#show(result.reason, 'danger', alerts);
 			},
 			declined: () => {
+				this.#offer = null;
 				try {
 					localStorage.setItem(OFFER_DECLINED, '1');
 				} catch {
@@ -177,7 +202,22 @@ class BrowserPush {
 				}
 			}
 		});
-		return true;
+		this.#offer = { toast: id, alerts };
+	}
+
+	/**
+	 * Once per sign-in: ties this browser to it, so that signing out removes it
+	 * also when it was set up before an earlier session expired.
+	 */
+	async claim(sessionId: string): Promise<void> {
+		if (!this.supported || Notification.permission !== 'granted') return;
+		try {
+			if (sessionStorage.getItem(CLAIMED) === sessionId) return;
+			await this.check();
+			sessionStorage.setItem(CLAIMED, sessionId);
+		} catch {
+			// Settings and the page to sign out do it as well.
+		}
 	}
 }
 

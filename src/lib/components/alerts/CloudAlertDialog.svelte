@@ -267,7 +267,7 @@
 		<!-- Here and not at the end of the form, which is out of sight. -->
 		{#if error}<Callout tone="danger" class="w-full">{error}</Callout>{/if}
 		<Button onclick={() => (open = false)}>Cancel</Button>
-		<Button variant="primary" loading={saving} onclick={save}>
+		<Button variant="primary" loading={saving} disabled={push.busy} onclick={save}>
 			{rearm ? 'Re-arm' : alert ? 'Save' : 'Create alert'}
 		</Button>
 	{/snippet}

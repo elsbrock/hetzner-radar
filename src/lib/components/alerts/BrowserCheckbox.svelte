@@ -16,14 +16,22 @@
 	const others = $derived(push.browsers.filter((b) => !push.isThis(b)).length);
 	const available = $derived(push.supported || others > 0);
 
-	async function changed(event: Event) {
+	/** Ticked, but this browser would show nothing: say how to change that. */
+	const missing = $derived(checked && push.loaded && push.supported && !push.on && !push.busy);
+
+	async function setUp() {
 		problem = null;
-		if (!(event.currentTarget as HTMLInputElement).checked || push.on || !push.supported) return;
 		const result = await push.enable();
 		if (result.ok) return;
 		problem = result.reason;
 		// Another browser can still be told.
 		if (others === 0) checked = false;
+	}
+
+	function changed(event: Event) {
+		problem = null;
+		const ticked = (event.currentTarget as HTMLInputElement).checked;
+		if (ticked && !push.on && push.supported) setUp();
 	}
 </script>
 
@@ -33,22 +41,21 @@
 		onchange={changed}
 		disabled={push.busy || (!available && !checked)}
 		label="Browser"
-		aside={!push.loaded
+		aside={!push.loaded || available
 			? undefined
-			: !available
-				? push.needsHomeScreen
-					? 'needs the Home Screen'
-					: 'not supported here'
-				: push.on || !checked
-					? undefined
-					: others > 0
-						? 'not in this browser'
-						: 'not set up'}
+			: push.needsHomeScreen
+				? 'needs the Home Screen'
+				: 'not supported here'}
 	/>
-	{#if push.loaded && push.needsHomeScreen && !available}
+	{#if push.loaded && push.needsHomeScreen}
 		<p class="text-label text-ink-2">
-			Add Server Radar to your Home Screen first:
+			To get it on this device{others > 0 ? ' too' : ''}, add Server Radar to your Home Screen:
 			<a class="link" href="/settings#notifications">how it works</a>.
+		</p>
+	{:else if missing && !problem}
+		<p class="text-label text-ink-2">
+			This browser is not set up yet.
+			<button type="button" class="link" onclick={setUp}>Notify this browser</button>
 		</p>
 	{/if}
 	{#if problem}<p class="text-label text-danger" role="alert">{problem}</p>{/if}

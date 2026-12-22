@@ -11,12 +11,18 @@ import {
 } from '#lib/api/backend/push.ts';
 import type { RequestHandler } from './$types';
 
-function readAlert(value: unknown): AlertRef | null {
-	const { kind, id } = (value ?? {}) as Partial<AlertRef>;
-	return (kind === 'price' || kind === 'cloud') && id ? { kind, id: String(id) } : null;
+/** More than a user can have. */
+const MAX_REFS = 20;
+
+function readAlerts(value: unknown): AlertRef[] {
+	if (!Array.isArray(value)) return [];
+	return value.slice(0, MAX_REFS).flatMap((v) => {
+		const { kind, id } = (v ?? {}) as Partial<AlertRef>;
+		return (kind === 'price' || kind === 'cloud') && id ? [{ kind, id: String(id) }] : [];
+	});
 }
 
-/** Notifies this browser from now on, and turns it on for `alert` when one is given. */
+/** Notifies this browser from now on, and turns it on for the `alerts` given. */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user || !locals.session) error(401, 'Sign in first.');
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -28,8 +34,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!(await saveBrowser(env.DB, owner, browser, label))) {
 		error(400, `You have ${MAX_BROWSERS} browsers, the most there can be. Remove one in Settings.`);
 	}
-	const alert = readAlert(body?.alert);
-	if (alert) await turnOnPush(env.DB, owner.userId, alert);
+	await turnOnPush(env.DB, owner.userId, readAlerts(body?.alerts));
 	return json({ success: true });
 };
 

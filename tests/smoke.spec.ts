@@ -941,8 +941,13 @@ test('a new alert offers this browser, and Settings lists it until signing out',
 	await dialog.getByLabel('Target price per month').fill('31');
 	await expect(dialog.getByLabel('Browser')).not.toBeChecked();
 	await dialog.getByRole('button', { name: 'Create alert' }).click();
+	// Taken on the page that already lists the alert, which must then show it.
+	await expect(page.getByRole('group', { name: /in this browser as well/ })).toBeFocused();
+	await page.locator('header a[href="/alerts"]:visible').first().click();
+	await page.waitForURL('**/alerts');
 	await page.getByRole('button', { name: 'Notify this browser' }).click();
 	await expect(page.getByText('This browser notifies you about the new alert.')).toBeVisible();
+	await expect(page.getByText('Email, Browser')).toBeVisible();
 
 	await page.goto('/settings', { waitUntil: 'networkidle' });
 	await expect(page.getByText('This browser', { exact: true })).toBeVisible();

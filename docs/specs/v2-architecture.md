@@ -64,12 +64,12 @@ makes sure each chain is running, so a first deploy or a broken chain starts
 again without a manual call.
 
 The app reaches the engine only through the service binding's RPC
-(`EngineRpc` in core): cloud status, cloud history, and the settings page's
-test notifications. The app sends no alert or cloud notifications itself; it
+(`EngineRpc` in core): cloud status, cloud history, the key browsers
+subscribe with, and the settings page's test notifications. The app sends no alert or cloud notifications itself; it
 sends only its own account mail (sign-in codes, the account-deleted notice).
 
-D1 holds only user data: users, sessions, OAuth, alerts and alert history. It
-no longer stores listings. The v1 tables `auctions`, `current_auctions`,
+D1 holds only user data: users, sessions, OAuth, alerts, alert history, and
+the browsers that take notifications with what was sent to them. It no longer stores listings. The v1 tables `auctions`, `current_auctions`,
 `latest_batch` and `email_verification_code` are dropped after cutover, once
 their data has been exported (the relaunch's merge commit on main lists the
 cutover steps).
@@ -125,10 +125,10 @@ An alert fires once, unless its owner asks it to keep watching:
   firings used before. A firing's id must never name an alert: MCP lists both.
 - `keep_until` is 30 days out and moves with every edit. After it the alert is
   one-shot again, so one its owner forgot ends by itself.
-- An alert sends at most 3 emails per UTC day. Discord and webhooks are not
-  limited. Once the emails are used up, an alert without a Discord or webhook
-  channel does not fire until the next day, and then announces what is still
-  offered. The limit exists because every new server by email would be
+- An alert sends at most 3 emails per UTC day. The other channels are not
+  limited. Once the emails are used up, an alert that has only email does not
+  fire until the next day, and then announces what is still offered. (For
+  browsers, see "One notification layer".) The limit exists because every new server by email would be
   thousands of mails a day, and a recipient who reports one as spam is blocked
   for the sending domain for good.
 
@@ -141,8 +141,9 @@ re-arm it. It can keep watching too, with these differences:
   changes all day, about 60 times in all: three emails per UTC day would be
   used up by 05:00 UTC for most. Saving the alert with keep-watching on ends
   the wait. An alert that pauses never waits: its one message must arrive.
-- While an alert waits and has no Discord or webhook channel, changes are
-  neither sent nor recorded as told. What came back into stock is noted on the
+- While an alert waits and has only email, changes are neither sent nor
+  recorded as told. (With a browser to tell, they are both; see "One
+  notification layer".) What came back into stock is noted on the
   alert (`missed`) and announced when the wait is over, if it is still in
   stock; also when the 30 days end during the wait. Saving the alert clears the
   note: its owner sees what is in stock. A sell-out during the wait is dropped.
@@ -154,6 +155,8 @@ re-arm it. It can keep watching too, with these differences:
   restocks outlive a poll, so they are cleared before they are sent.
 - A user's alerts share one message per poll, except that alerts which only
   send email get their own: one that reached Discord replaces the email.
+  Alerts with browser notifications also get their own, by whether their email
+  may go out, so a user can get more than one message for a poll.
 
 An alert email links to a page that keeps its alerts watching or stops them
 without signing in, `/alert-email/<token>`:
@@ -253,7 +256,8 @@ announced auction servers are gone within 4 minutes. They follow these rules:
 - Push does not wait for the email's limits. While a cloud alert's email waits,
   its browsers are told at once, and the restock is noted in `missed` as well:
   the email tells it after the wait if it is still in stock, without a second
-  push or history entry.
+  push or history entry. The note says whether browsers were told
+  (`<type>:<location>:pushed`): one may be added or removed meanwhile.
 - Push counts as a channel only while the user has a browser subscribed. Where
   push is on and email is off, an email stands in when nothing got through,
   within the email's limits.
@@ -262,10 +266,12 @@ announced auction servers are gone within 4 minutes. They follow these rules:
   announced later. A one-shot alert closes with its firing, which cannot be
   undone, so it waits for the next day instead.
 - A push expires after 10 minutes for auctions and 30 for cloud: an offer long
-  gone is not worth a notification. A newer one about the same alert replaces it.
+  gone is not worth a notification. A newer one about
+  the same alert replaces it, except a cloud push about several alerts.
 - A subscription (`push_subscription`) belongs to one browser and is removed when
   its push service answers 404 or 410, or when its owner signs out there.
-  It outlives a session that merely expires.
+  It outlives a session that merely expires; the first page after signing in
+  again ties it to the new one.
 - The engine alone holds the private VAPID key. Without it push is off and the
   app does not offer it. A lost key ends every subscription.
 - `push_message` records each message, how many push services took it and its

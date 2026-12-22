@@ -119,14 +119,14 @@
 
 			<Panel split title="Notifications" id="notifications" class="scroll-mt-20">
 				<p class="text-sm text-ink-2">
-					Choose how alert notifications reach you. Email is always on and acts as fallback when
-					other channels fail or are disabled.
+					Set up here how your alerts can reach you, then choose in each
+					<a class="link" href="/alerts">alert</a> which of them it uses.
 				</p>
 
 				<div class="mt-5 flex flex-wrap items-center gap-2">
 					<Mail class="size-4 text-ink-2" aria-hidden="true" />
 					<span class="font-medium text-ink">Email</span>
-					<Badge>Always on</Badge>
+					<Badge>Ready</Badge>
 				</div>
 				<p class="mt-1 text-label text-ink-3">Sent to {data.user.email}</p>
 
@@ -138,8 +138,9 @@
 							<span class="font-medium text-ink">Browser</span>
 						</div>
 						<p class="text-label text-ink-3">
-							A notification on your screen as soon as an alert fires, also while Server Radar is
-							closed. On a computer, the browser itself has to be running. Emails still come.
+							A notification on your screen as soon as an alert with “Browser” ticked fires, also
+							while Server Radar is closed. On a computer, the browser itself has to be running. It
+							does not replace the emails of alerts that have “Email” ticked.
 						</p>
 						{#if push.browsers.length > 0}
 							<ul class="grid divide-y divide-line border-y border-line">
@@ -177,7 +178,13 @@
 												aria-label="Remove {browser.label}"
 												disabled={working !== null}
 												onclick={() =>
-													withBrowser(browser, () => push.remove(browser), 'Browser removed.')}
+													withBrowser(
+														browser,
+														() => push.remove(browser),
+														push.browsers.length === 1
+															? 'Browser removed. Alerts that only used it now come by email.'
+															: 'Browser removed.'
+													)}
 											>
 												Remove
 											</Button>
@@ -188,11 +195,15 @@
 						{/if}
 						{#if push.needsHomeScreen}
 							<div class="text-label text-ink-2">
-								<p>On an iPhone or iPad, notifications need Server Radar on the Home Screen:</p>
+								<p>
+									On an iPhone or iPad (iOS 16.4 or later), notifications need Server Radar on the
+									Home Screen:
+								</p>
 								<ol class="mt-1.5 list-decimal space-y-1 pl-5">
 									<li>Tap Share, then “Add to Home Screen”.</li>
 									<li>Open Server Radar from there and sign in again.</li>
 									<li>Come back to these settings and tap “Notify this browser”.</li>
+									<li>Tick “Browser” in each alert that should notify you.</li>
 								</ol>
 							</div>
 						{:else if !push.supported}

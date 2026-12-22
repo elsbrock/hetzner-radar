@@ -124,9 +124,9 @@ it('turns push on only for the owner’s own alert', async () => {
 		"INSERT INTO price_alert (id, user_id, name, filter, price, vat_rate) VALUES (1, 'u1', 'x', '{}', 60, 19)"
 	);
 	const on = () => sqlite.prepare('SELECT push_notifications AS p FROM price_alert').get()!.p;
-	await turnOnPush(db, 'u2', { kind: 'price', id: '1' });
+	await turnOnPush(db, 'u2', [{ kind: 'price', id: '1' }]);
 	expect(on()).toBe(0);
-	await turnOnPush(db, 'u1', { kind: 'price', id: '1' });
+	await turnOnPush(db, 'u1', [{ kind: 'price', id: '1' }]);
 	expect(on()).toBe(1);
 });
 
