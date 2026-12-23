@@ -29,7 +29,7 @@ page every hour.
    server types are available in which location. Get notified when one
    becomes available: once, or for 30 days if the alert's owner asks it to
    keep watching, then by email at most every 8 hours.
-5. **Let an agent do it.** The same search and alerts over MCP.
+5. **Let an agent do it.** The same search, price history and alerts over MCP.
 
 ## What success looks like
 

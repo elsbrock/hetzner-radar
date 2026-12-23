@@ -7,7 +7,6 @@
  * drops below X" using the identical parameters.
  */
 
-import { parseFilter } from '@server-radar/core';
 import { requireBrowser } from '#lib/api/backend/push.ts';
 import {
 	createAlert,
@@ -18,35 +17,10 @@ import {
 	MAX_NAME_LENGTH
 } from '#lib/api/backend/alerts.ts';
 import { ToolError } from './error';
-import { buildServerFilter, netEurToStoredPrice, serializeFilter } from './filter';
-import type { AuctionQuery } from './search';
+import { netEurToStoredPrice, serializeFilter } from './filter';
 import type { ToolDefinition } from './tools';
 
-import { ALERT_QUERY_PROPERTIES } from './tools';
-
-/**
- * Reads only the keys the alert schema advertises. Search-only parameters are
- * absent from that schema, so they cannot leak into a filter that could not
- * honour them.
- */
-function readAlertQuery(args: Record<string, unknown>): AuctionQuery {
-	const q: AuctionQuery = {};
-	for (const key of Object.keys(ALERT_QUERY_PROPERTIES)) {
-		if (args[key] !== undefined && args[key] !== null) {
-			(q as Record<string, unknown>)[key] = args[key];
-		}
-	}
-	return q;
-}
-
-/** Null when a parameter has a type the filter cannot even be built from. */
-function buildAlertFilter(args: Record<string, unknown>) {
-	try {
-		return buildServerFilter(readAlertQuery(args));
-	} catch {
-		return null;
-	}
-}
+import { ALERT_QUERY_PROPERTIES, readServerFilter } from './tools';
 
 function requireUser(userId: string | null): string {
 	if (!userId) {
@@ -183,10 +157,7 @@ export const createAlertTool: ToolDefinition = {
 		}
 		if (push) await requireBrowser(ctx.env.DB, userId);
 
-		const filter = parseFilter(buildAlertFilter(args));
-		if (!filter) {
-			throw new ToolError('A search parameter has the wrong type. See the tool schema.');
-		}
+		const filter = readServerFilter(args);
 		const storedPrice = netEurToStoredPrice(netPrice, vatRate);
 
 		try {

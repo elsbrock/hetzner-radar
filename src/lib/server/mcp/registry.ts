@@ -9,12 +9,25 @@
 
 import { AUTHED_TOOLS as PRICE_ALERT_TOOLS } from './alert-tools';
 import { CLOUD_ALERT_TOOLS } from './cloud-alert-tools';
-import { PUBLIC_TOOLS, type ToolDefinition } from './tools';
+import { priceHistoryTool } from './price-history';
+import {
+	cloudAvailabilityTool,
+	getAuctionTool,
+	listFilterOptionsTool,
+	searchAuctionsTool,
+	type ToolDefinition
+} from './tools';
+
+export const PUBLIC_TOOLS: ToolDefinition[] = [
+	searchAuctionsTool,
+	priceHistoryTool,
+	listFilterOptionsTool,
+	getAuctionTool,
+	cloudAvailabilityTool
+];
 
 /** Everything gated behind an MCP access token. */
 export const AUTHED_TOOLS: ToolDefinition[] = [...PRICE_ALERT_TOOLS, ...CLOUD_ALERT_TOOLS];
-
-export { PUBLIC_TOOLS };
 
 /**
  * Tools visible for a given request. The server is public by default:

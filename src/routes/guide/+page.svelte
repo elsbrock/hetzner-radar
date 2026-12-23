@@ -404,8 +404,8 @@
 					</p>
 					<p><code>https://radar.iodev.org/mcp</code></p>
 					<p>
-						Then ask, for example, “What is the cheapest 64&nbsp;GB EPYC in Falkenstein?” or “Which
-						cloud types are sold out in Helsinki?”
+						Then ask, for example, “What is the cheapest 64&nbsp;GB EPYC in Falkenstein?”, “Is that
+						a good price for it?” or “Which cloud types are sold out in Helsinki?”
 					</p>
 					<ul>
 						<li><strong>Searching</strong> needs no account.</li>

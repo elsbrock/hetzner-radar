@@ -35,7 +35,8 @@ const SERVER_INFO = {
 const INSTRUCTIONS =
 	"Tracks Hetzner's dedicated server auction (Serverbörse) and Hetzner Cloud availability. " +
 	'Use search_auctions to find currently listed dedicated servers by hardware and price, ' +
-	'get_auction for one listing by ID, and cloud_availability for Hetzner Cloud plans. ' +
+	'price_history to judge whether a price is good, get_auction for one listing by ID, ' +
+	'and cloud_availability for Hetzner Cloud plans. ' +
 	'list_filter_options reports which CPU models, datacenters and locations are actually ' +
 	'listed right now, plus the observed price and hardware ranges — call it before using ' +
 	'cpu_models or datacenters, which match exactly. ' +

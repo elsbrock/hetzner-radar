@@ -99,7 +99,8 @@ no SQL matcher. MCP's `search_auctions` builds a `ServerFilter` from its query
 and adds only what a `ServerFilter` cannot say (a CPU substring, a minimum
 benchmark score, drive counts, a net price range) in
 `src/lib/server/mcp/search.ts`. Alerts created through MCP are stored as
-`ServerFilter` and matched the same way.
+`ServerFilter` and matched the same way. MCP's `price_history` matches the
+history with a `ServerFilter` alone and refuses the parameters it cannot say.
 Its semantics are the v1 DuckDB matcher's (the reference implementation), and
 it was proven equal to both v1 SQL matchers over the conformance cross-product
 before they were deleted.

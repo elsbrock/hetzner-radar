@@ -6,7 +6,9 @@
  * wrong is how an assistant ends up confidently quoting the wrong price.
  */
 
+import { parseFilter, type ServerFilter } from '@server-radar/core';
 import { ToolError } from './error';
+import { buildServerFilter } from './filter';
 import { getSnapshot, type AuctionSnapshot } from './snapshot';
 import {
 	searchAuctions,
@@ -210,6 +212,30 @@ export const ALERT_QUERY_PROPERTIES: Record<string, unknown> = Object.fromEntrie
 	Object.entries(QUERY_PROPERTIES).filter(([key]) => !SEARCH_ONLY_KEYS.includes(key))
 );
 
+/**
+ * The filter for the parameters in ALERT_QUERY_PROPERTIES. Only the keys
+ * advertised there are read, so search-only parameters cannot leak into a
+ * filter that could not honour them.
+ */
+export function readServerFilter(args: Record<string, unknown>): ServerFilter {
+	const q: AuctionQuery = {};
+	for (const key of Object.keys(ALERT_QUERY_PROPERTIES)) {
+		if (args[key] !== undefined && args[key] !== null) {
+			(q as Record<string, unknown>)[key] = args[key];
+		}
+	}
+	let filter: ServerFilter | null = null;
+	try {
+		filter = parseFilter(buildServerFilter(q));
+	} catch {
+		// A parameter has a type the filter cannot even be built from.
+	}
+	if (!filter) {
+		throw new ToolError('A search parameter has the wrong type. See the tool schema.');
+	}
+	return filter;
+}
+
 const PRICING_NOTE =
 	'All prices are EUR and NET of VAT. pricing.monthly_net is the server alone; ' +
 	'pricing.total_monthly_net adds the mandatory IPv4 address. Pass vat_rate to ' +
@@ -383,10 +409,3 @@ export const listFilterOptionsTool: ToolDefinition = {
 		};
 	}
 };
-
-export const PUBLIC_TOOLS: ToolDefinition[] = [
-	searchAuctionsTool,
-	listFilterOptionsTool,
-	getAuctionTool,
-	cloudAvailabilityTool
-];
