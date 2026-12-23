@@ -64,6 +64,21 @@ function alert(overrides: Partial<AlertRow> = {}): AlertRow {
 }
 
 describe('selectTriggered', () => {
+	it('skips an alert it cannot match, and still fires the others', () => {
+		const bad = [
+			alert({ id: 2, filter: '{"selectedCpuModels":null}' }),
+			alert({ id: 3, filter: '{"ramInternalSize":null}' }),
+			// Not a filter problem: whatever fails, the loop goes on.
+			Object.defineProperty(alert({ id: 4 }), 'price', {
+				get: () => {
+					throw new Error('boom');
+				},
+			}),
+		];
+		const triggered = selectTriggered([...bad, alert({ id: 1 })], [listing(1, 50)]);
+		expect(triggered.map((t) => t.alert.id)).toEqual([1]);
+	});
+
 	it('fires on matching listings at or under the target, with the lowest as trigger', () => {
 		const listings = [listing(1, 99), listing(2, 95), listing(3, 120)];
 		const [t] = selectTriggered([alert()], listings);

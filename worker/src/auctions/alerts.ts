@@ -85,19 +85,27 @@ export function selectTriggered(
 	announced: ReadonlyMap<number, ReadonlySet<number>> = new Map(),
 ): TriggeredAlert[] {
 	const triggered: TriggeredAlert[] = [];
-	for (const alert of alerts) {
+	const select = (alert: AlertRow) => {
 		const filter = parseFilter(alert.filter);
 		if (!filter) {
 			console.warn(`[alerts] alert ${alert.id} has an unreadable filter; skipped`);
-			continue;
+			return;
 		}
 		const old = announced.get(alert.id);
 		const matches = listings.filter((l) => matchesFilter(filter, l) && meetsTarget(alert, l) && !old?.has(l.id));
-		if (matches.length === 0) continue;
+		if (matches.length === 0) return;
 
 		const view = viewOf(alert);
 		const lowest = matches.reduce((best, l) => (monthlyPrice(l, view) < monthlyPrice(best, view) ? l : best));
 		triggered.push({ alert, filter, matches, lowest, triggerPrice: monthlyPrice(lowest, view) });
+	};
+	for (const alert of alerts) {
+		// All users' alerts share this loop: one that fails must not stop the others.
+		try {
+			select(alert);
+		} catch (error) {
+			console.error(`[alerts] alert ${alert.id} could not be matched; skipped`, error);
+		}
 	}
 	return triggered;
 }

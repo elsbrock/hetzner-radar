@@ -108,11 +108,37 @@ export function createDefaultFilter(): ServerFilter {
 	return JSON.parse(JSON.stringify(defaultFilter)) as ServerFilter;
 }
 
+/** Far more than there are CPU models or datacenters. */
+const MAX_SELECTED = 500;
+const MAX_NAME = 200;
+
+/** Whether a value has the type its field has in `defaultFilter`. */
+function fits(key: keyof ServerFilter, value: unknown): boolean {
+	const standard = defaultFilter[key];
+	if (key === 'selectedDatacenters' || key === 'selectedCpuModels') {
+		return (
+			Array.isArray(value) &&
+			value.length <= MAX_SELECTED &&
+			value.every((v) => typeof v === 'string' && v.length <= MAX_NAME)
+		);
+	}
+	if (Array.isArray(standard)) {
+		return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+	}
+	// The extras: null means "don't care".
+	if (standard === null) return value === null || typeof value === 'boolean';
+	if (key === 'diskMode') return value === 'and' || value === 'or';
+	if (typeof standard === 'string') return value === 'per-disk' || value === 'total';
+	if (typeof standard === 'number') return Number.isFinite(value);
+	return typeof value === typeof standard;
+}
+
 /**
  * Reads a filter from untrusted input: a stored JSON string, a parsed object,
  * or anything else. Missing fields take their defaults, so filters stored
- * before a field existed keep their old meaning. Returns null for input that
- * is not an object.
+ * before a field existed keep their old meaning; unknown fields are dropped.
+ * Returns null for input that is not an object, or where a field has the wrong
+ * type: `matchesFilter` relies on them.
  */
 export function parseFilter(value: unknown): ServerFilter | null {
 	let parsed = value;
@@ -126,5 +152,12 @@ export function parseFilter(value: unknown): ServerFilter | null {
 	if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
 		return null;
 	}
-	return Object.assign(createDefaultFilter(), parsed as Partial<ServerFilter>);
+	const filter = createDefaultFilter();
+	for (const key of Object.keys(filter) as Array<keyof ServerFilter>) {
+		const given = (parsed as Partial<ServerFilter>)[key];
+		if (given === undefined) continue;
+		if (!fits(key, given)) return null;
+		Object.assign(filter, { [key]: given });
+	}
+	return filter;
 }

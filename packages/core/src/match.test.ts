@@ -65,6 +65,31 @@ describe('parseFilter', () => {
 		expect(parseFilter(42)).toBeNull();
 	});
 
+	it('rejects fields of the wrong type, which the matcher could not read', () => {
+		for (const bad of [
+			{ selectedCpuModels: null },
+			{ selectedCpuModels: { length: 1 } },
+			{ selectedDatacenters: [1] },
+			{ ramInternalSize: null },
+			{ ramInternalSize: [null, 10] },
+			{ ssdNvmeCount: 5 },
+			{ hddCount: [1] },
+			{ cpuCount: '2' },
+			{ diskMode: 'xor' },
+			{ hddSizeMode: 1 },
+			{ extrasECC: 'yes' },
+			{ showAuction: null },
+			{ selectedCpuModels: Array(501).fill('x') }
+		]) {
+			expect(parseFilter(bad), JSON.stringify(bad)).toBeNull();
+		}
+	});
+
+	it('reads every recorded filter unchanged and drops unknown fields', () => {
+		for (const c of cases) expect(parseFilter(c.filter)).toEqual(c.filter);
+		expect(parseFilter({ junk: 'x' })).toEqual(defaultFilter);
+	});
+
 	it('does not share state with the defaults', () => {
 		const f = parseFilter({})!;
 		f.selectedCpuModels.push('x');
