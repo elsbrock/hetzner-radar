@@ -85,7 +85,7 @@ describe('webhook contracts', () => {
 		const req = renderWebhook(priceAlert(), APP);
 		const payload = JSON.parse(req.body);
 
-		expect(Object.keys(payload)).toEqual(['event', 'version', 'alert', 'trigger', 'auctions', 'url', 'triggeredAt']);
+		expect(Object.keys(payload)).toEqual(['event', 'version', 'alert', 'trigger', 'auctions', 'url', 'triggeredAt', 'title', 'message']);
 		expect(payload).toMatchObject({
 			event: 'price_alert.triggered',
 			version: 1,
@@ -100,11 +100,24 @@ describe('webhook contracts', () => {
 		expect(req.headers['Content-Type']).toBe('application/json');
 	});
 
+	it('price-alert JSON says it in a title and message, which Gotify requires', () => {
+		const payload = JSON.parse(renderWebhook(priceAlert(), APP).body);
+
+		expect(payload.title).toBe('Price alert "Cheap AX42"');
+		expect(payload.message).toBe(
+			[
+				'2 servers from €96.42 a month (incl. 19% VAT and IPv4)',
+				'Intel Core i7-6700 · 64 GB · 2 × 512 GB NVMe · FSN1-DC14',
+				'https://radar.iodev.org/alerts?view=70',
+			].join('\n'),
+		);
+	});
+
 	it('cloud-alert JSON has the envelope and field names pinned by the contract', () => {
 		const req = renderWebhook(cloudAlert({ email: true, discord: true, webhook: true, push: false, emailIfUnreached: false }), APP);
 		const payload = JSON.parse(req.body);
 
-		expect(Object.keys(payload)).toEqual(['event', 'version', 'changes', 'url', 'triggeredAt']);
+		expect(Object.keys(payload)).toEqual(['event', 'version', 'changes', 'url', 'triggeredAt', 'title', 'message']);
 		expect(payload.changes).toEqual([
 			{
 				alert: { id: 'c1', name: 'CAX' },
@@ -114,6 +127,8 @@ describe('webhook contracts', () => {
 			},
 		]);
 		expect(payload.url).toBe('https://radar.iodev.org/alerts?tab=cloud-alerts');
+		expect(payload.title).toBe('CAX11 is in stock in FSN1');
+		expect(payload.message).toBe('CAX11 is in stock in FSN1 (alert "CAX")\nhttps://radar.iodev.org/alerts?tab=cloud-alerts');
 	});
 });
 

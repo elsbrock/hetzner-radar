@@ -247,7 +247,9 @@ One set of deliverers in the engine (`worker/src/notify`): email, Discord,
 webhook and browser notifications (Web Push). Price alerts and cloud alerts are two event types sent through the same
 channels. ntfy.sh is not supported: it limits senders without a paid account by
 IP address, and Workers share theirs, so messages were refused. Settings rejects
-its URLs. Self-hosted ntfy gets the JSON envelope like any other webhook.
+its URLs. Self-hosted ntfy gets the JSON envelope like any other webhook. Each
+alert envelope also says what happened in a plain-text `title` and `message`, which
+services that show messages need: Gotify refuses a request without `message`.
 
 Browser notifications exist because offers are short-lived: half of the
 announced auction servers are gone within 4 minutes. They follow these rules:

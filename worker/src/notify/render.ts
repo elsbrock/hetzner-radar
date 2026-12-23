@@ -80,6 +80,11 @@ function describeAction(eventType: 'available' | 'unavailable'): string {
 	return eventType === 'available' ? 'is now available' : 'is no longer available';
 }
 
+/** "CAX11 is in stock in FSN1" */
+function what({ change }: CloudMatch): string {
+	return `${change.serverTypeName.toUpperCase()} is ${change.eventType === 'available' ? 'in stock' : 'sold out'} in ${change.locationName.toUpperCase()}`;
+}
+
 /*
  * Email is plain text. Paragraphs are single lines, so mail clients wrap them
  * to the screen; only lists are laid out by hand. No line may end in
@@ -304,8 +309,6 @@ export function renderPush(notification: Notification): PushMessage | null {
 
 	const matches = notification.matches.filter((m) => m.alert.notify.push && !m.pushedBefore);
 	if (matches.length === 0) return null;
-	const what = ({ change }: CloudMatch) =>
-		`${change.serverTypeName.toUpperCase()} is ${change.eventType === 'available' ? 'in stock' : 'sold out'} in ${change.locationName.toUpperCase()}`;
 	const alerts = [...new Map(matches.map((m) => [m.alert.id, m.alert])).values()];
 	const names = alerts.map((a) => a.name).join(', ');
 	const listed = matches.slice(0, PUSH_MAX_CHANGES).map(what);
@@ -325,32 +328,45 @@ export function renderPush(notification: Notification): PushMessage | null {
 	};
 }
 
-/** The JSON envelope for a webhook. */
+/**
+ * The JSON envelope for a webhook. `title` and `message` say it in plain text,
+ * for endpoints that show a message rather than read data: Gotify refuses a
+ * request without `message` (#306).
+ */
 export function renderWebhook(notification: Notification, appUrl: string): WebhookRequest {
 	if (notification.kind === 'price-alert') {
-		const { alertId, firingId, alertName, targetPrice, vatRate, triggerPrice, lowestAuctionPrice, matches } = notification.alert;
+		const { alertId, firingId, alertName, targetPrice, vatRate, includesIpv4, triggerPrice, lowestAuctionPrice, matches, servers } =
+			notification.alert;
+		const url = firingLink(appUrl, firingId);
+		const found = servers.length === 1 ? '1 server' : `${servers.length} servers`;
 		return jsonRequest({
 			event: 'price_alert.triggered',
 			version: 1,
 			alert: { id: alertId, name: alertName, targetPrice, vatRate },
 			trigger: { price: Number(triggerPrice.toFixed(2)), lowestAuctionPrice },
 			auctions: matches.map((m) => ({ id: m.id, price: m.price, seen: m.seen })),
-			url: firingLink(appUrl, firingId),
+			url,
 			triggeredAt: new Date().toISOString(),
+			title: `Price alert "${alertName}"`,
+			message: `${found} from ${euro(triggerPrice)} a month (${priceTerms(vatRate, includesIpv4)})\n${servers[0].spec}\n${url}`,
 		});
 	}
 
+	const { matches } = notification;
+	const url = cloudStatusLink(appUrl);
 	return jsonRequest({
 		event: 'cloud_alert.triggered',
 		version: 1,
-		changes: notification.matches.map(({ alert, change }) => ({
+		changes: matches.map(({ alert, change }) => ({
 			alert: { id: alert.id, name: alert.name },
 			serverType: { id: change.serverTypeId, name: change.serverTypeName },
 			location: { id: change.locationId, name: change.locationName },
 			eventType: change.eventType,
 		})),
-		url: cloudStatusLink(appUrl),
+		url,
 		triggeredAt: new Date().toISOString(),
+		title: matches.length === 1 ? what(matches[0]) : `Hetzner Cloud: ${matches.length} availability changes`,
+		message: [...matches.map((m) => `${what(m)} (alert "${m.alert.name}")`), url].join('\n'),
 	});
 }
 
