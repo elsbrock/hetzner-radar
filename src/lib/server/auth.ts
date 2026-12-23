@@ -16,8 +16,14 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
  * isolate was recycled. Building one takes about a millisecond.
  */
 
-/** Matches the legacy `email_verification_code` flow: 6 digits, 15 minutes. */
-const OTP_LENGTH = 6;
+/**
+ * Anyone can have a code sent to an address about once a minute (Cloudflare
+ * counts per location, so a spread-out sender gets more) and guess three times
+ * each. At one a minute, a year of that has a chance of about 1 in 60 with eight
+ * digits, and more than 3 in 4 with six. A cap per day would instead let anyone
+ * lock an address out.
+ */
+const OTP_LENGTH = 8;
 const OTP_EXPIRY_SECONDS = 15 * 60;
 
 /** Matches the legacy session policy: 30 day expiry, renewed at 15 days. */

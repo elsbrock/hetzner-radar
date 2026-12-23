@@ -892,7 +892,7 @@ async function signIn(page: Page) {
 				const row = db
 					.prepare('SELECT value FROM verification WHERE identifier LIKE ? ORDER BY rowid DESC')
 					.get(`%${email}`);
-				return /^\d{6}/.exec(String(row?.value))?.[0];
+				return /^\d{8}/.exec(String(row?.value))?.[0];
 			} catch {
 				return undefined; // Another of the files, without that table.
 			} finally {

@@ -18,6 +18,8 @@
 	let authForm: HTMLFormElement | undefined = $state();
 
 	let identifying = $state(false);
+	/** As the server sends it: OTP_LENGTH in src/lib/server/auth.ts. */
+	const CODE_LENGTH = 8;
 	let code: string = $state('');
 
 	const IDENTIFY = 1,
@@ -49,11 +51,11 @@
 	 * One field for the whole code, so typing, pasting, the keyboard's
 	 * clipboard suggestion, iOS and Android code autofill and password
 	 * managers all work alike. Anything but digits is dropped, so a pasted
-	 * "123 456" or "Code: 123456" still fits.
+	 * "1234 5678" or "Code: 12345678" still fits.
 	 */
 	function handleCodeInput(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
-		code = input.value.replace(/\D/g, '').slice(0, 6);
+		code = input.value.replace(/\D/g, '').slice(0, CODE_LENGTH);
 		// Rewrite only when something was dropped, so the caret stays put.
 		if (input.value !== code) input.value = code;
 		submitIfComplete();
@@ -73,7 +75,7 @@
 
 	// Called once a digit or paste completes the code.
 	function submitIfComplete() {
-		if (code.length === 6 && !submitting) {
+		if (code.length === CODE_LENGTH && !submitting) {
 			tick().then(() => authForm?.requestSubmit());
 		}
 	}
@@ -139,7 +141,7 @@
 					}}
 				>
 					<p class="text-sm text-ink-2">
-						Enter your email and we’ll send you a six-digit code. No password, and no separate
+						Enter your email and we’ll send you an eight-digit code. No password, and no separate
 						sign-up: the first code creates your account.
 					</p>
 
@@ -244,7 +246,7 @@
 								type="text"
 								inputmode="numeric"
 								autocomplete="one-time-code"
-								placeholder="000000"
+								placeholder="00000000"
 								aria-describedby={describedby}
 								class="h-12 w-full rounded-md border border-line-strong bg-bg px-3 font-mono text-2xl tracking-[0.3em] text-ink placeholder:text-ink-3 focus-visible:outline-offset-1"
 							/>
@@ -273,8 +275,8 @@
 							Back
 						</Button>
 
-						<Button type="submit" variant="primary" loading={code.length === 6}>
-							{code.length === 6 ? 'Verifying' : 'Sign in'}
+						<Button type="submit" variant="primary" loading={code.length === CODE_LENGTH}>
+							{code.length === CODE_LENGTH ? 'Verifying' : 'Sign in'}
 						</Button>
 					</div>
 				</form>
