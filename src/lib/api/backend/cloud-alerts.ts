@@ -4,6 +4,15 @@ import { toDate } from '#lib/format.ts';
 const KEEP = `+${ALERT_KEEP_DAYS} days`;
 export const MAX_CLOUD_ALERTS = 3;
 export const MAX_NAME_LENGTH = 100;
+/** Far more than Hetzner has server types or locations. The engine reads every alert's lists. */
+const MAX_IDS = 200;
+
+/** Reads a list of Hetzner IDs from untrusted input, each once; null when it is none. */
+export function parseIds(value: unknown): number[] | null {
+	if (!Array.isArray(value) || value.length > MAX_IDS) return null;
+	if (!value.every((id) => Number.isSafeInteger(id) && id > 0)) return null;
+	return [...new Set<number>(value)];
+}
 
 export interface CloudAvailabilityAlert {
 	id: string;

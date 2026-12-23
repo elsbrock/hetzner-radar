@@ -9,7 +9,7 @@ export function rateLimit<R>(handler: ActionHandler<R>, action: string = 'defaul
 		return handler;
 	}
 	return async (event: RequestEvent) => {
-		const fingerprint = await createRequestFingerprint(event);
+		const fingerprint = await networkLimitKey(event);
 
 		const rateLimitKey = `rate_limit:${action}:${fingerprint}`;
 		const rateLimiter = env.RATE_LIMIT;
@@ -57,7 +57,8 @@ export function networkKey(ip: string): string {
 		.join(':')}::/64`;
 }
 
-async function createRequestFingerprint(event: RequestEvent): Promise<string> {
+/** The client's network, hashed, as a rate limit key. */
+export async function networkLimitKey(event: RequestEvent): Promise<string> {
 	let ip = '';
 	try {
 		ip = event.getClientAddress();

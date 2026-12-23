@@ -6,6 +6,7 @@
  * wrong is how an assistant ends up confidently quoting the wrong price.
  */
 
+import { ToolError } from './error';
 import { getSnapshot, type AuctionSnapshot } from './snapshot';
 import {
 	searchAuctions,
@@ -301,7 +302,7 @@ export const getAuctionTool: ToolDefinition = {
 		if (!auction) {
 			// A listing that has sold or expired simply vanishes from the feed, which
 			// is worth saying — it is different from "no such ID ever existed".
-			throw new Error(
+			throw new ToolError(
 				`No live auction with id ${id}. It may have sold or been delisted; listings disappear from the feed once they are gone.`
 			);
 		}
@@ -328,7 +329,7 @@ export const cloudAvailabilityTool: ToolDefinition = {
 	async handler(_args, ctx) {
 		const worker = ctx.env.RADAR_WORKER;
 		if (!worker) {
-			throw new Error('Cloud status service is not available.');
+			throw new ToolError('Cloud status service is not available.');
 		}
 		return { status: await worker.getStatus() };
 	}

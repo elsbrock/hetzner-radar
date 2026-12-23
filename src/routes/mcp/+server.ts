@@ -13,12 +13,17 @@
 import { env } from 'cloudflare:workers';
 import { resolveMcpCaller } from '#lib/server/mcp/auth.ts';
 import { getSnapshot, SnapshotUnavailableError } from '#lib/server/mcp/snapshot.ts';
+import { ToolError } from '#lib/server/mcp/error.ts';
+import { networkLimitKey } from '#lib/session.ts';
 import { lookupTool, toolsFor } from '#lib/server/mcp/registry.ts';
 import type { ToolContext } from '#lib/server/mcp/tools.ts';
 import type { RequestHandler } from './$types';
 
 /** Newest first. We echo the client's version when we support it. */
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+/** Calls in one request. Clients send one, or a handful. */
+const MAX_BATCH = 20;
+
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 
 const SERVER_INFO = {
@@ -96,10 +101,11 @@ function negotiateVersion(params: Record<string, unknown> | undefined): string {
  * Turns a thrown error into an MCP tool error. Tool failures are reported as a
  * successful JSON-RPC response with isError set — that is what lets a model see
  * the message and adapt, rather than the client treating it as transport
- * breakage.
+ * breakage. Only a ToolError is worded for the client.
  */
 function toolErrorResult(error: unknown) {
-	const message = error instanceof Error ? error.message : 'Tool execution failed.';
+	const message =
+		error instanceof ToolError ? error.message : 'The tool failed. Please try again later.';
 	return {
 		content: [{ type: 'text', text: message }],
 		isError: true
@@ -268,6 +274,13 @@ export const POST: RequestHandler = async (event) => {
 			'Access-Control-Expose-Headers': 'WWW-Authenticate'
 		});
 	}
+	// By account when signed in: hosted clients share their addresses.
+	const limitKey = caller.kind === 'user' ? `user:${caller.userId}` : await networkLimitKey(event);
+	if (env.MCP_LIMIT && !(await env.MCP_LIMIT.limit({ key: `mcp:${limitKey}` })).success) {
+		return json(rpcError(null, INVALID_REQUEST, 'Too many requests. Wait a minute.'), 429, {
+			'Retry-After': '60'
+		});
+	}
 	const ctx: ToolContext = { env, userId: caller.kind === 'user' ? caller.userId : null };
 
 	// A batch is an array; a single call is an object. Both are valid JSON-RPC.
@@ -275,6 +288,10 @@ export const POST: RequestHandler = async (event) => {
 
 	if (batch.length === 0) {
 		return json(rpcError(null, INVALID_REQUEST, 'Empty batch.'), 400);
+	}
+
+	if (batch.length > MAX_BATCH) {
+		return json(rpcError(null, INVALID_REQUEST, `At most ${MAX_BATCH} calls per batch.`), 400);
 	}
 
 	const responses: unknown[] = [];

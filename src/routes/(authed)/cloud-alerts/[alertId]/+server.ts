@@ -5,6 +5,7 @@ import {
 	getCloudAlertById,
 	updateCloudAlert,
 	deleteCloudAlert,
+	parseIds,
 	rearmCloudAlert,
 	MAX_NAME_LENGTH
 } from '#lib/api/backend/cloud-alerts.ts';
@@ -75,20 +76,22 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 			if (!Array.isArray(updates.serverTypeIds) || updates.serverTypeIds.length === 0) {
 				return json({ error: 'At least one server type must be selected' }, { status: 400 });
 			}
-			if (!updates.serverTypeIds.every((id: unknown) => typeof id === 'number')) {
+			const serverTypeIds = parseIds(updates.serverTypeIds);
+			if (!serverTypeIds) {
 				return json({ error: 'Invalid server type IDs' }, { status: 400 });
 			}
-			validUpdates.serverTypeIds = updates.serverTypeIds;
+			validUpdates.serverTypeIds = serverTypeIds;
 		}
 
 		if (updates.locationIds !== undefined) {
 			if (!Array.isArray(updates.locationIds) || updates.locationIds.length === 0) {
 				return json({ error: 'At least one location must be selected' }, { status: 400 });
 			}
-			if (!updates.locationIds.every((id: unknown) => typeof id === 'number')) {
+			const locationIds = parseIds(updates.locationIds);
+			if (!locationIds) {
 				return json({ error: 'Invalid location IDs' }, { status: 400 });
 			}
-			validUpdates.locationIds = updates.locationIds;
+			validUpdates.locationIds = locationIds;
 		}
 
 		if (updates.alertOn !== undefined) {

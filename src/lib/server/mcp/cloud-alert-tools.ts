@@ -21,8 +21,10 @@ import {
 	getCloudAlertsForUser,
 	isBelowMaxCloudAlerts,
 	MAX_CLOUD_ALERTS,
-	MAX_NAME_LENGTH
+	MAX_NAME_LENGTH,
+	parseIds
 } from '#lib/api/backend/cloud-alerts.ts';
+import { ToolError } from './error';
 import type { ToolDefinition } from './tools';
 
 type AlertOn = 'available' | 'unavailable' | 'both';
@@ -55,7 +57,7 @@ interface CloudStatus {
 
 function requireUser(userId: string | null): string {
 	if (!userId) {
-		throw new Error(
+		throw new ToolError(
 			'This tool requires a signed-in Server Radar account. Connect this MCP server with an account first.'
 		);
 	}
@@ -63,22 +65,25 @@ function requireUser(userId: string | null): string {
 }
 
 async function cloudStatus(worker: EngineRpc | undefined) {
-	if (!worker) throw new Error('Cloud status service is not available.');
+	if (!worker) throw new ToolError('Cloud status service is not available.');
 	return (await worker.getStatus()) as CloudStatus;
 }
 
 /** Reads a numeric ID array from tool arguments, tolerating string input. */
 function readIds(value: unknown, field: string): number[] {
 	if (!Array.isArray(value) || value.length === 0) {
-		throw new Error(`${field} must be a non-empty array of numeric IDs.`);
+		throw new ToolError(`${field} must be a non-empty array of numeric IDs.`);
 	}
-	return value.map((v) => {
+	const ids = value.map((v) => {
 		const n = Number(v);
 		if (!Number.isInteger(n)) {
-			throw new Error(`${field} must contain integer IDs; got ${JSON.stringify(v)}.`);
+			throw new ToolError(`${field} must contain integer IDs; got ${JSON.stringify(v)}.`);
 		}
 		return n;
 	});
+	const unique = parseIds(ids);
+	if (!unique) throw new ToolError(`${field} is too long or has an ID that cannot exist.`);
+	return unique;
 }
 
 /**
@@ -94,7 +99,7 @@ function validateIds(
 	const unknown = requested.filter((id) => !valid.has(id));
 	if (unknown.length) {
 		const options = known.map((k) => `${k.id}=${k.name}`).join(', ');
-		throw new Error(`Unknown ${field}: ${unknown.join(', ')}. Valid options are: ${options}`);
+		throw new ToolError(`Unknown ${field}: ${unknown.join(', ')}. Valid options are: ${options}`);
 	}
 }
 
@@ -221,9 +226,9 @@ export const createCloudAlertTool: ToolDefinition = {
 		const userId = requireUser(ctx.userId);
 
 		const name = String(args.name ?? '').trim();
-		if (!name) throw new Error('Alert name is required.');
+		if (!name) throw new ToolError('Alert name is required.');
 		if (name.length > MAX_NAME_LENGTH) {
-			throw new Error(`Alert name must be at most ${MAX_NAME_LENGTH} characters.`);
+			throw new ToolError(`Alert name must be at most ${MAX_NAME_LENGTH} characters.`);
 		}
 
 		const serverTypeIds = readIds(args.server_type_ids, 'server_type_ids');
@@ -235,11 +240,11 @@ export const createCloudAlertTool: ToolDefinition = {
 
 		const alertOn = (args.alert_on as AlertOn | undefined) ?? 'available';
 		if (!['available', 'unavailable', 'both'].includes(alertOn)) {
-			throw new Error('alert_on must be one of: available, unavailable, both.');
+			throw new ToolError('alert_on must be one of: available, unavailable, both.');
 		}
 
 		if (!(await isBelowMaxCloudAlerts(ctx.env.DB, userId))) {
-			throw new Error(
+			throw new ToolError(
 				`You already have the maximum of ${MAX_CLOUD_ALERTS} cloud availability alerts. Delete one with delete_cloud_alert before creating another.`
 			);
 		}
@@ -249,7 +254,7 @@ export const createCloudAlertTool: ToolDefinition = {
 		const webhook = args.webhook_notifications === true;
 		const push = args.push_notifications === true;
 		if (!email && !discord && !webhook && !push) {
-			throw new Error('At least one notification method must be enabled.');
+			throw new ToolError('At least one notification method must be enabled.');
 		}
 		if (push) await requireBrowser(ctx.env.DB, userId);
 
@@ -304,7 +309,7 @@ export const deleteCloudAlertTool: ToolDefinition = {
 	async handler(args, ctx) {
 		const userId = requireUser(ctx.userId);
 		const id = String(args.id ?? '').trim();
-		if (!id) throw new Error('Alert id is required.');
+		if (!id) throw new ToolError('Alert id is required.');
 
 		// Argument order here is (db, userId, alertId) — the reverse of the price
 		// alert helper's (db, alertId, userId). Both scope the DELETE by user.

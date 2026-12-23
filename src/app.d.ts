@@ -63,6 +63,8 @@ declare global {
 		RATE_LIMIT: RateLimitNamespace;
 		/** One sign-in code per address a minute, whatever network asks. */
 		OTP_ADDRESS_LIMIT?: RateLimitNamespace;
+		/** Requests to /mcp a minute, by account or network. */
+		MCP_LIMIT?: RateLimitNamespace;
 		/** The engine, over a service binding. */
 		RADAR_WORKER?: import('@server-radar/core').EngineRpc;
 		/** Snapshot and history published by the engine (KV). */

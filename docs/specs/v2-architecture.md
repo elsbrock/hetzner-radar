@@ -354,6 +354,9 @@ keeps it off the days the engine wrote itself:
 - **Stored filter JSON** (`price_alert.filter`, `ServerFilter`, version 1):
   field names, units (RAM as log2 GB, disk sizes in 500 GB units) and the
   defaults for missing fields (`per-disk`, `and`, `showStandard: false`).
+  `parseFilter` refuses a filter with a field of the wrong type and drops
+  unknown fields. The engine skips an alert it cannot read or match: all
+  users' alerts share one loop, and one must not stop the others.
 - **Shared URLs**: `?filter=` holds an lz-string-compressed `ServerFilter`
   and keeps decoding. Public page URLs stay the same.
 - **Alert price rule**: an alert fires when
@@ -372,6 +375,13 @@ keeps it off the days the engine wrote itself:
   until the signed-in user approves it on `/auth/consent`. A token counts
   only while that consent exists, which makes revoking an app in settings
   take effect at once even though access tokens are JWTs.
+- **MCP limits**: a request holds at most 20 calls, and an account (or,
+  signed out, a network) gets about 300 requests a minute. Cloudflare counts
+  rate limits per location, so they are approximate.
+- **Sign-in codes** have eight digits. Anyone can have a code sent to an
+  address about once a minute per Cloudflare location and guess three times
+  each, so the length is what keeps guessing impractical. A daily cap per
+  address was rejected: anyone could use it up and lock the address out.
 - **Snapshot and history formats** carry a `version`. A reader rejects a
   version it does not know rather than misreading it.
 

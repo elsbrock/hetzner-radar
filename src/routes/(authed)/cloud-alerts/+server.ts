@@ -5,6 +5,7 @@ import {
 	getCloudAlertsForUser,
 	createCloudAlert,
 	isBelowMaxCloudAlerts,
+	parseIds,
 	MAX_CLOUD_ALERTS,
 	MAX_NAME_LENGTH
 } from '#lib/api/backend/cloud-alerts.ts';
@@ -77,12 +78,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			);
 		}
 
-		// Validate server type IDs and location IDs are numbers
-		if (!data.serverTypeIds.every((id: unknown) => typeof id === 'number')) {
+		const serverTypeIds = parseIds(data.serverTypeIds);
+		if (!serverTypeIds) {
 			return json({ error: 'Invalid server type IDs' }, { status: 400 });
 		}
 
-		if (!data.locationIds.every((id: unknown) => typeof id === 'number')) {
+		const locationIds = parseIds(data.locationIds);
+		if (!locationIds) {
 			return json({ error: 'Invalid location IDs' }, { status: 400 });
 		}
 
@@ -91,8 +93,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			env.DB,
 			locals.user.id.toString(),
 			data.name,
-			data.serverTypeIds,
-			data.locationIds,
+			serverTypeIds,
+			locationIds,
 			data.alertOn,
 			data.emailNotifications ?? true,
 			data.discordNotifications ?? false,

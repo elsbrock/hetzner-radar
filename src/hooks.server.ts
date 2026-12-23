@@ -76,7 +76,8 @@ export const handleError: HandleServerError = async ({ error, event, kind }) => 
 	);
 
 	return {
-		message: error instanceof Error ? error.message : 'An unexpected error occurred', // Use error.message for clarity
+		// The error's own text can name tables and services: it stays in the log, under this id.
+		message: 'An unexpected error occurred',
 		errorId
 	};
 };

@@ -140,10 +140,9 @@ export async function GET(event: RequestEvent) {
 		});
 	} catch (e: unknown) {
 		console.error('Failed to export data for user:', userId, e);
-		const errorMessage = e instanceof Error && e.message ? e.message : 'An unknown error occurred.';
 		return json(
 			{
-				message: `An error occurred while exporting your data: ${errorMessage}`
+				message: 'An error occurred while exporting your data. Please try again later.'
 			},
 			{ status: 500 }
 		);

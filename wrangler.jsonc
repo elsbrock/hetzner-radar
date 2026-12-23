@@ -78,6 +78,17 @@
 					"limit": 1,
 					"period": 60
 				}
+			},
+			// Requests to /mcp, by account, or by network when signed out. Generous:
+			// everybody using a hosted client signed out shares its addresses.
+			{
+				"name": "MCP_LIMIT",
+				"type": "ratelimit",
+				"namespace_id": "1003",
+				"simple": {
+					"limit": 300,
+					"period": 60
+				}
 			}
 		]
 	},

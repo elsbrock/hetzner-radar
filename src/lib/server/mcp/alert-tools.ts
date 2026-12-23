@@ -7,6 +7,7 @@
  * drops below X" using the identical parameters.
  */
 
+import { parseFilter } from '@server-radar/core';
 import { requireBrowser } from '#lib/api/backend/push.ts';
 import {
 	createAlert,
@@ -16,6 +17,7 @@ import {
 	MAX_ALERTS,
 	MAX_NAME_LENGTH
 } from '#lib/api/backend/alerts.ts';
+import { ToolError } from './error';
 import { buildServerFilter, netEurToStoredPrice, serializeFilter } from './filter';
 import type { AuctionQuery } from './search';
 import type { ToolDefinition } from './tools';
@@ -37,9 +39,18 @@ function readAlertQuery(args: Record<string, unknown>): AuctionQuery {
 	return q;
 }
 
+/** Null when a parameter has a type the filter cannot even be built from. */
+function buildAlertFilter(args: Record<string, unknown>) {
+	try {
+		return buildServerFilter(readAlertQuery(args));
+	} catch {
+		return null;
+	}
+}
+
 function requireUser(userId: string | null): string {
 	if (!userId) {
-		throw new Error(
+		throw new ToolError(
 			'This tool requires a signed-in Server Radar account. Connect this MCP server with an account first.'
 		);
 	}
@@ -140,25 +151,25 @@ export const createAlertTool: ToolDefinition = {
 		const userId = requireUser(ctx.userId);
 
 		const name = String(args.name ?? '').trim();
-		if (!name) throw new Error('Alert name is required.');
+		if (!name) throw new ToolError('Alert name is required.');
 		if (name.length > MAX_NAME_LENGTH) {
-			throw new Error(`Alert name must be at most ${MAX_NAME_LENGTH} characters.`);
+			throw new ToolError(`Alert name must be at most ${MAX_NAME_LENGTH} characters.`);
 		}
 
 		const netPrice = Number(args.max_price_eur);
 		if (!Number.isFinite(netPrice) || netPrice <= 0) {
-			throw new Error('max_price_eur must be a positive number of euros.');
+			throw new ToolError('max_price_eur must be a positive number of euros.');
 		}
 
 		const vatRate = Number(args.vat_rate_percent ?? 0);
 		if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) {
-			throw new Error(
+			throw new ToolError(
 				'vat_rate_percent must be a percentage between 0 and 100 (e.g. 19), not a decimal.'
 			);
 		}
 
 		if (!(await isBelowMaxAlerts(ctx.env.DB, userId))) {
-			throw new Error(
+			throw new ToolError(
 				`You already have the maximum of ${MAX_ALERTS} active alerts. Delete one with delete_alert before creating another.`
 			);
 		}
@@ -168,11 +179,14 @@ export const createAlertTool: ToolDefinition = {
 		const webhook = args.webhook_notifications === true;
 		const push = args.push_notifications === true;
 		if (!email && !discord && !webhook && !push) {
-			throw new Error('At least one notification method must be enabled.');
+			throw new ToolError('At least one notification method must be enabled.');
 		}
 		if (push) await requireBrowser(ctx.env.DB, userId);
 
-		const filter = buildServerFilter(readAlertQuery(args));
+		const filter = parseFilter(buildAlertFilter(args));
+		if (!filter) {
+			throw new ToolError('A search parameter has the wrong type. See the tool schema.');
+		}
 		const storedPrice = netEurToStoredPrice(netPrice, vatRate);
 
 		try {
@@ -194,7 +208,7 @@ export const createAlertTool: ToolDefinition = {
 			// The UNIQUE indexes on (user_id, name) and (user_id, filter) are the
 			// likely cause; say so rather than surfacing a raw SQL error.
 			console.error('[mcp] create_alert failed:', error);
-			throw new Error(
+			throw new ToolError(
 				'Could not create the alert. An alert with the same name, or the same set of criteria, may already exist.',
 				{ cause: error }
 			);
@@ -227,7 +241,7 @@ export const deleteAlertTool: ToolDefinition = {
 	async handler(args, ctx) {
 		const userId = requireUser(ctx.userId);
 		const id = String(args.id ?? '').trim();
-		if (!id) throw new Error('Alert id is required.');
+		if (!id) throw new ToolError('Alert id is required.');
 
 		// Note the argument order: deleteAlert takes (db, alertId, userId).
 		// Its SQL scopes by user_id, so one user cannot delete another's alert.

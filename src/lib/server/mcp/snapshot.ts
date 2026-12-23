@@ -7,6 +7,7 @@
  * alongside the per-drive sizes, and prices grouped under `pricing`.
  */
 import { hdd, nvme, sata, type Listing } from '@server-radar/core';
+import { ToolError } from './error';
 import { getSnapshot as readSnapshot, type DataNamespace } from '#lib/server/data.ts';
 
 export interface SnapshotPricing {
@@ -120,7 +121,7 @@ export function toAuction(listing: Listing): SnapshotAuction {
 	};
 }
 
-export class SnapshotUnavailableError extends Error {
+export class SnapshotUnavailableError extends ToolError {
 	constructor(message: string) {
 		super(message);
 		this.name = 'SnapshotUnavailableError';
